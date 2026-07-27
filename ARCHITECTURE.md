@@ -24,7 +24,7 @@ src/
   common/           # App-specific bridges and handlers
 
 @packages/
-  cv-val/           # Core data, detectors, hooks, and modules
+  cv-val/           # Analysis core, CLI surface, and GUI adapters/modules
   panel-layout/     # Generic panel layout system
 
 @shared/
@@ -46,18 +46,41 @@ public/
 * `src/_legacy/pages` should be treated as historical or fallback code unless a migration explicitly targets it.
 * `public/external/models` is large by design because model assets are loaded at runtime by the browser/Electron app.
 
+## CV-Val Package Layers
+
+```text
+@packages/cv-val/
+  core/             # Analysis data containers, detector contracts, shared analysis types
+  cli/              # Node CLI commands, option parsing, config loading, JSON contracts
+  gui/              # React modules, hooks, panel components, and browser adapters
+    browser/        # Browser-only Blob/File/ImageBitmap/canvas/MediaBunny processing
+```
+
+Dependency direction is intentionally one-way:
+
+* `core` must not import `cli` or `gui`.
+* `core` must not import React, DOM, or Electron runtime APIs.
+* `cli` may import `core`, but must not import `gui`.
+* `gui` may import `core`, but must not import `cli`.
+
+Public imports should use the explicit aliases:
+
+* `@cv-val/core/*`
+* `@cv-val/cli/*`
+* `@cv-val/gui/*`
+
 ## Data Flow
 
 1. A user loads a video or analysis file through `AppPage`.
 2. `useAppLogic` routes the file by extension and delegates video decoding or data loading.
-3. `useProcessor` wraps `Processor` and exposes processing status, progress, and errors to React.
-4. `Processor` converts video frames through `MediaBunnyVideoToImageList`, initializes the selected detector, and writes feature data into `CVValData`.
+3. `useProcessor` wraps the browser `Processor` from `@cv-val/gui/browser/processor` and exposes processing status, progress, and errors to React.
+4. The browser `Processor` converts video frames through `MediaBunnyVideoToImageList`, initializes the selected detector, and writes feature data into `CVValData`.
 5. `CVValData.set()` stores primary analysis data, moves raw frame ownership into `CVValImageListManager`, and runs registered secondary analysis tools.
 6. Panel modules receive the current `CVValData` and `currentFrame` from `PanelModuleContainer`.
 
 ## Module Lifecycle
 
-Panel modules implement the `AnalysisModule` contract from `@packages/cv-val/types/analysis-module.ts`.
+Panel modules implement the `AnalysisModule` contract from `@cv-val/gui/types/analysis-module.ts`.
 
 * `View` renders the runtime output for the current frame.
 * `Settings` renders module-specific controls.
@@ -74,7 +97,7 @@ Feature data files use feature-specific extensions:
 * `.cvbl` for ball tracking data
 * `.cvbt` for bat tracking data
 
-Unified `.cvval` files are serialized by `CVValFileHandler` as:
+Unified `.cvval` files are serialized by `@cv-val/gui/browser/cvval-file-handler` as:
 
 ```text
 [Header Size (4 bytes)][Header JSON][Video Blob][Analysis Blob...]

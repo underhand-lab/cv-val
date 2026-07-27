@@ -1,6 +1,6 @@
 import React from 'react';
-import { CVValData } from '@packages/cv-val/data/cvval-data';
-import { EditorModulePlugin } from '@packages/cv-val/modules/EditorModule';
+import { CVValData } from '@cv-val/core/data/cvval-data';
+import { EditorModulePlugin } from '@cv-val/gui/modules/EditorModule';
 import { TrackBatData } from '@apps/features/track-bat/data/track-bat-data';
 import { BatDetectedObject } from '@apps/features/track-bat/types';
 import featureName from '@apps/features/track-bat/constant';

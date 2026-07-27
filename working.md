@@ -2,31 +2,32 @@
 
 ## Goal
 
-* Complete all remaining unchecked items in `todo.md`.
+* `todo.md`의 cv-val 패키지 구조 분리를 완료한다.
 
 ## Plan
 
-* [x] Read existing `working.md` and remaining unchecked `todo.md` items.
-* [x] Complete release preparation decisions.
-* [x] Resolve open questions.
-* [x] Finalize suggested milestones.
-* [x] Verify no unchecked items remain in `todo.md`.
+* [x] 현재 `working.md`, `todo.md`, `@packages/cv-val` 구조를 확인한다.
+* [x] `core`, `cli`, `gui`, `gui/browser` 목표 구조로 파일을 이동한다.
+* [x] import 경로와 공개 alias 사용 정책을 반영한다.
+* [x] core에서 GUI/browser 런타임 의존을 제거한다.
+* [x] 문서와 TODO를 갱신하고 검증을 수행한다.
 
 ## Progress
 
-* Remaining unchecked items are in section 10, Open Questions, and Suggested Milestones.
-* Completed section 10 with version, npm publishing, Electron/CLI artifact, CI smoke test, and breaking change policy decisions.
-* Resolved all Open Questions with local AI-agent automation as the first target, data-file commands first, and no immediate Node decoder dependency.
-* Finalized M1-M5 milestones with deliverables and completion criteria.
-* Verified `todo.md` has no unchecked checklist items; `rg "\\[ \\]" todo.md` found no matches.
+* `@packages/cv-val/core`에 data, detector contract, shared core types를 배치했다.
+* `@packages/cv-val/gui`에 React component, hooks, modules, GUI types를 배치했다.
+* `@packages/cv-val/gui/browser`에 browser `Processor`와 `.cvval` browser file handler를 배치했다.
+* 기존 `@packages/cv-val/data|detector|component|hooks|modules|types` import를 `@cv-val/core/*` 또는 `@cv-val/gui/*`로 갱신했다.
+* `ARCHITECTURE.md`에 cv-val package layer와 의존 방향 규칙을 문서화했다.
+* `todo.md`의 M1.5 항목을 완료 처리했다.
 
 ## Decisions
 
-* Keep this task documentation-only.
-* Treat the first CLI target as local developer/AI-agent automation, not external npm distribution.
-* Start implementation with data-file commands before full detector execution.
-* Keep `private: true` and defer npm package publication until CLI contract and model distribution are stable.
-* Do not add a Node video decoder dependency until candidates, license, and build impact are reviewed.
+* `core`는 `cli`/`gui`를 import하지 않는다.
+* `cli`는 `core`만 사용하고 `gui`를 import하지 않는다.
+* 브라우저 `Blob`, `File`, `ImageBitmap`, `canvas`, MediaBunny 처리기는 `gui/browser`에 둔다.
+* `CVValData.toBlob/loadFromFile`은 제거하고 `@cv-val/gui/browser/cvval-file-handler` helper로 대체한다.
+* core locale 등록은 직접 i18n import 대신 `setCVValLocaleRegistrar` callback으로 연결한다.
 
 ## Pending
 
@@ -34,7 +35,8 @@
 
 ## Issues
 
-* None.
+* `npm run lint`는 통과했지만 기존 React hook warning 22개가 남아 있다.
+* `npm run build:web`는 통과했지만 기존 Vite chunk size warning이 남아 있다.
 
 ## Change Log
 
@@ -57,3 +59,9 @@
 * 2026-07-27: Completed the model path, testing, and documentation sections in `todo.md`.
 * 2026-07-27: Started completing all remaining unchecked `todo.md` items.
 * 2026-07-27: Completed all remaining unchecked `todo.md` items.
+* 2026-07-27: Renamed completed CLI planning document to `plan.md` and created new implementation `todo.md`.
+* 2026-07-27: Started M1 data-file CLI implementation.
+* 2026-07-27: Completed M1 data-file CLI implementation and verification.
+* 2026-07-27: Started documenting cv-val package structure split task.
+* 2026-07-27: Added M1.5 cv-val package structure split tasks to `todo.md`.
+* 2026-07-27: Completed cv-val package structure split.

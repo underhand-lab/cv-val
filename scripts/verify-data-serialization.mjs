@@ -13,7 +13,7 @@ import { strict as assert } from 'node:assert';
 import { PoseData } from ${modulePath('@apps/features/pose/core/pose-data.ts')};
 import { TrackBallData } from ${modulePath('@apps/features/track-ball/data/track-ball-data.ts')};
 import { TrackBatData } from ${modulePath('@apps/features/track-bat/data/track-bat-data.ts')};
-import { CVValData } from ${modulePath('@packages/cv-val/data/cvval-data.ts')};
+import { CVValData } from ${modulePath('@packages/cv-val/core/data/cvval-data.ts')};
 
 const metadata = [{ fps: 30, width: 640, height: 480, duration: 1 }];
 const image = { width: 640, height: 480 };

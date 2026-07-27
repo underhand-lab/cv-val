@@ -1,5 +1,5 @@
-import { CVValData } from '@packages/cv-val/data/cvval-data';
-import { IAnalysisTool } from '@packages/cv-val/data/cvval-types';
+import { CVValData } from '@cv-val/core/data/cvval-data';
+import { IAnalysisTool } from '@cv-val/core/data/cvval-types';
 import featureName from '../constant';
 import { TrackBatData } from '../data/track-bat-data';
 

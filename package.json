@@ -6,6 +6,9 @@
   "author": "underhand-lab <skysea001010@gmail.com>",
   "type": "module",
   "main": "./out/main/index.js",
+  "bin": {
+    "cv-val": "./out/cli/index.js"
+  },
   "scripts": {
     "dev": "vite dev --mode web",
     "dev:electron": "electron-vite dev --mode desktop",
@@ -17,6 +20,10 @@
     "dist": "electron-vite build --mode desktop && electron-builder",
     "lint": "eslint .",
     "test:data": "node scripts/verify-data-serialization.mjs",
+    "cli": "node scripts/run-cli.mjs",
+    "build:cli": "node scripts/build-cli.mjs",
+    "test:cli": "node scripts/verify-cli-contract.mjs",
+    "test:cli:options": "node scripts/verify-cli-options.mjs",
     "preview": "vite preview",
     "start": "electron-vite preview",
     "prebuild": "electron-vite build"

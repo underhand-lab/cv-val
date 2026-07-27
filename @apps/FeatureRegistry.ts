@@ -1,9 +1,9 @@
-import { IAnalysisTool } from '@packages/cv-val/data/cvval-types';
-import { AnalysisModule } from '@cv-val/types/analysis-module';
-import { VideoModuleBuilder } from '@cv-val/modules/VideoModule';
-import GraphModule from '@cv-val/modules/GraphModule';
-import TableModule from '@cv-val/modules/TableModule';
-import createEditorModule from '@packages/cv-val/modules/EditorModule';
+import { IAnalysisTool } from '@cv-val/core/data/cvval-types';
+import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
+import { VideoModuleBuilder } from '@cv-val/gui/modules/VideoModule';
+import GraphModule from '@cv-val/gui/modules/GraphModule';
+import TableModule from '@cv-val/gui/modules/TableModule';
+import createEditorModule from '@cv-val/gui/modules/EditorModule';
 
 // Pose 관련
 import { PoseData } from '@apps/features/pose/core/pose-data';

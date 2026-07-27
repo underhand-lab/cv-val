@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 
-import { CVValData } from '@packages/cv-val/data/cvval-data';
+import { CVValData } from '@cv-val/core/data/cvval-data';
 
 import { TrackBallData } from '../data/track-ball-data';
 import { DetectedObject } from '../types';

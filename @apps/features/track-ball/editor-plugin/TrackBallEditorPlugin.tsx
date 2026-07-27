@@ -1,6 +1,6 @@
 import React from 'react';
-import { CVValData } from '@packages/cv-val/data/cvval-data';
-import { EditorModulePlugin } from '@packages/cv-val/modules/EditorModule';
+import { CVValData } from '@cv-val/core/data/cvval-data';
+import { EditorModulePlugin } from '@cv-val/gui/modules/EditorModule';
 import { TrackBallData } from '@apps/features/track-ball/data/track-ball-data';
 import { DetectedObject } from '@apps/features/track-ball/types';
 import featureName from '@apps/features/track-ball/constant';

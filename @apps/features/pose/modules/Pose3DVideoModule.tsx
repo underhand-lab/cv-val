@@ -5,7 +5,7 @@ import { usePose3DFrame } from "../hooks/usePose3DFrame"
 import { Div, InputColor } from '@shared/bridges/UIBridge';
 
 import { AnalysisViewProps, AnalysisSettingsProps, AnalysisModule }
-    from '@packages/cv-val/types/analysis-module';
+    from '@cv-val/gui/types/analysis-module';
 
 /**
  * 모듈 설정 및 기본값

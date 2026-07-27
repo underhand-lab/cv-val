@@ -1,9 +1,10 @@
-import { MediaBunnyVideoToImageList, VideoMetadata }
+import { MediaBunnyVideoToImageList }
     from "@shared/service/video-to-img-list/media-bunny";
+import type { VideoMetadata } from '@cv-val/core/types/video-metadata';
 import { MediabunnyImageListToVideo }
     from "@shared/service/image-list-to-video/media-bunny";
 import { DetectedObject, BallFrameData, AnalysisTool } from "../types";
-import { IAnalysisData } from "@packages/cv-val/data/cvval-data";
+import { IAnalysisData } from "@cv-val/core/data/cvval-types";
 
 export class TrackBallData implements IAnalysisData {
     private videoMetaDataList: VideoMetadata[] = [];

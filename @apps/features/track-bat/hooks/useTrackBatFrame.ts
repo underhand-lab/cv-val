@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { getRgba } from '@shared/utils/getRgba'
-import { CVValData } from '@packages/cv-val/data/cvval-data';
+import { CVValData } from '@cv-val/core/data/cvval-data';
 
 import { TrackBatData } from '../data/track-bat-data';
 import { BatDetectedObject } from '../types';
