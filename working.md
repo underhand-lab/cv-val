@@ -2,45 +2,39 @@
 
 ## Goal
 
-* Process the items listed in `todo.md`.
+* Complete all remaining unchecked items in `todo.md`.
 
 ## Plan
 
-* [x] Read `todo.md`, current `working.md`, lint config, and worktree state.
-* [x] Handle documentation and onboarding TODO items.
-* [x] Handle lint/generated-folder TODO items.
-* [x] Inspect feature and platform TODO items, then implement safe scoped fixes.
-* [x] Run one verification pass and record results.
-* [x] Update `todo.md` checkboxes according to completed work.
+* [x] Read existing `working.md` and remaining unchecked `todo.md` items.
+* [x] Complete release preparation decisions.
+* [x] Resolve open questions.
+* [x] Finalize suggested milestones.
+* [x] Verify no unchecked items remain in `todo.md`.
 
 ## Progress
 
-* Current `todo.md` has documentation, lint quality, feature behavior, platform support, and structure cleanup items.
-* `eslint.config.ts` currently ignores `dist`, `android/**`, and `ios/**`, but not `expo-app/dist`.
-* Expanded `ARCHITECTURE.md` with data flow, module lifecycle, save formats, platform matrix, build asset notes, feature registry loading, and structure cleanup decisions.
-* Renamed `public/guide/tarck-ball.md` to `public/guide/track-ball.md` and updated feature guides for the current UI flow.
-* Added `typescript-eslint`, updated ESLint ignores/config, and verified `npm run lint` exits successfully with warnings only.
-* Added `npm run test:data` for PoseData, TrackBallData, TrackBatData, and CVValData storage smoke coverage.
-* Added processing error messages and common cancellation flow in `useProcessor`/`Processor`/`VideoProcessorModal`.
-* Added a bat analysis tool and aligned `hasEditor` with existing edit modules.
-* Added a Pose 3D empty state when pose data is absent.
-* Measured model/build assets: `public/external/models` is about 1.0GB with 272 files; `dist` is about 1.0GB after web build.
-* Verification passed: `npm run test:data`, `npm run lint`, `npm run build:web`, and sequential `npm run build:electron`.
+* Remaining unchecked items are in section 10, Open Questions, and Suggested Milestones.
+* Completed section 10 with version, npm publishing, Electron/CLI artifact, CI smoke test, and breaking change policy decisions.
+* Resolved all Open Questions with local AI-agent automation as the first target, data-file commands first, and no immediate Node decoder dependency.
+* Finalized M1-M5 milestones with deliverables and completion criteria.
+* Verified `todo.md` has no unchecked checklist items; `rg "\\[ \\]" todo.md` found no matches.
 
 ## Decisions
 
-* Treat `todo.md` as the authoritative task list.
-* Avoid large refactors or public API changes while processing TODO items.
+* Keep this task documentation-only.
+* Treat the first CLI target as local developer/AI-agent automation, not external npm distribution.
+* Start implementation with data-file commands before full detector execution.
+* Keep `private: true` and defer npm package publication until CLI contract and model distribution are stable.
+* Do not add a Node video decoder dependency until candidates, license, and build impact are reviewed.
 
 ## Pending
 
-* None for this TODO processing task.
+* None.
 
 ## Issues
 
-* `npm install -D typescript-eslint` reported existing audit issues: 34 vulnerabilities.
-* Vite still reports large chunk warnings because the main application bundle exceeds 500kB.
-* Detector cancellation stops the common processing flow between async detector steps; immediate abort inside a model's own `process()` call would require a detector-level abort contract.
+* None.
 
 ## Change Log
 
@@ -50,3 +44,16 @@
 * 2026-07-27: Fixed Electron updater import/initialization and fullscreen IPC handler; verified Electron dev startup.
 * 2026-07-27: Started processing `todo.md`.
 * 2026-07-27: Completed `todo.md` implementation, documentation, and verification pass.
+* 2026-07-27: Started CLI support planning documentation task.
+* 2026-07-27: Completed CLI support TODO documentation.
+* 2026-07-27: Completed the CLI requirements definition section in `todo.md`.
+* 2026-07-27: Started the analysis core separation section in `todo.md`.
+* 2026-07-27: Completed the analysis core separation section in `todo.md`.
+* 2026-07-27: Started the CLI entrypoint and command task sections in `todo.md`.
+* 2026-07-27: Completed the CLI entrypoint and command task sections in `todo.md`.
+* 2026-07-27: Started the AI-friendly interface and config file sections in `todo.md`.
+* 2026-07-27: Completed the AI-friendly interface and config file sections in `todo.md`.
+* 2026-07-27: Started the model path, testing, and documentation sections in `todo.md`.
+* 2026-07-27: Completed the model path, testing, and documentation sections in `todo.md`.
+* 2026-07-27: Started completing all remaining unchecked `todo.md` items.
+* 2026-07-27: Completed all remaining unchecked `todo.md` items.
