@@ -1,5 +1,5 @@
-import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { NodeAnalysisStorageAdapter } from './storage';
 import { ParsedAnalysis } from '../schema/types';
 
 function flattenRows(data: ParsedAnalysis): Record<string, unknown>[] {
@@ -29,14 +29,11 @@ export async function exportAnalysis(
   output?: string,
 ): Promise<string> {
   const inputPath = path.resolve(cwd, input);
-  const outputPath = path.resolve(
-    cwd,
-    output ?? `${inputPath.replace(/\.[^/.]+$/, '')}.${format}`,
-  );
+  const storage = new NodeAnalysisStorageAdapter(cwd);
+  const outputPath = output ?? `${inputPath.replace(/\.[^/.]+$/, '')}.${format}`;
   const content = format === 'json'
     ? `${JSON.stringify(data.payload, null, 2)}\n`
     : `${toCsv(flattenRows(data))}\n`;
 
-  await writeFile(outputPath, content);
-  return outputPath;
+  return storage.write(outputPath, content);
 }

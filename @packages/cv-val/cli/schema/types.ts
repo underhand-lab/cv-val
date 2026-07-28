@@ -1,4 +1,4 @@
-export type CliCommand = 'inspect' | 'validate' | 'export';
+export type CliCommand = 'inspect' | 'validate' | 'export' | 'models';
 export type OutputFormat = 'json' | 'csv';
 export type AnalysisKind = 'unified' | 'pose' | 'ball' | 'bat';
 
@@ -7,6 +7,7 @@ export interface CliOptions {
   input?: string;
   output?: string;
   format?: OutputFormat;
+  modelRoot?: string;
   json: boolean;
   quiet: boolean;
   verbose: boolean;
@@ -14,7 +15,7 @@ export interface CliOptions {
   cwd: string;
   help: boolean;
   version: boolean;
-  explicit: Partial<Record<'json' | 'quiet' | 'verbose' | 'format' | 'cwd', boolean>>;
+  explicit: Partial<Record<'json' | 'quiet' | 'verbose' | 'format' | 'cwd' | 'modelRoot', boolean>>;
 }
 
 export interface CliWarning {
@@ -50,7 +51,7 @@ export interface CliFailure {
 export type CliResult<T = unknown> = CliSuccess<T> | CliFailure;
 
 export interface CliConfig {
-  defaults?: Partial<Pick<CliOptions, 'json' | 'quiet' | 'verbose' | 'format'>>;
+  defaults?: Partial<Pick<CliOptions, 'json' | 'quiet' | 'verbose' | 'format' | 'modelRoot'>>;
 }
 
 export interface ParsedAnalysis {

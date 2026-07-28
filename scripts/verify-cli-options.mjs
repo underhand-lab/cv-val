@@ -9,7 +9,7 @@ if (result.status !== 0) {
   process.exit(result.status ?? 1);
 }
 
-for (const token of ['inspect', 'validate', 'export', '--json', '--quiet', '--verbose', '--config', '--cwd']) {
+for (const token of ['inspect', 'validate', 'export', 'models', '--json', '--quiet', '--verbose', '--config', '--cwd', '--model-root']) {
   if (!result.stdout.includes(token)) {
     console.error(`missing help token: ${token}`);
     process.exit(1);

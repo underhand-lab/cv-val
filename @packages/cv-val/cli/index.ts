@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { loadConfig } from './adapters/config';
 import { exportCommand } from './commands/export';
 import { inspectCommand } from './commands/inspect';
+import { modelsCommand } from './commands/models';
 import { validateCommand } from './commands/validate';
 import { CliException, toCliException } from './schema/errors';
 import { failure, printResult } from './schema/output';
@@ -39,7 +40,9 @@ async function run(argv: string[]): Promise<number> {
       ? await inspectCommand(options, startedAt)
       : options.command === 'validate'
         ? await validateCommand(options, startedAt)
-        : await exportCommand(options, startedAt);
+        : options.command === 'models'
+          ? await modelsCommand(options, startedAt)
+          : await exportCommand(options, startedAt);
 
     printResult(result, json);
     return 0;

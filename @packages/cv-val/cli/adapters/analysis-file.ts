@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { NodeCliInputAdapter } from './input';
 import { CliException } from '../schema/errors';
 import { CliWarning, ParsedAnalysis } from '../schema/types';
 
@@ -100,13 +100,14 @@ function parseUnified(buffer: Buffer): ParsedAnalysis {
 }
 
 export async function readAnalysisFile(input: string, cwd: string): Promise<ParsedAnalysis> {
-  const filePath = path.resolve(cwd, input);
+  const adapter = new NodeCliInputAdapter(cwd);
+  const filePath = adapter.resolve(input);
   const ext = path.extname(filePath).toLowerCase();
   const type = EXTENSION_TYPES[ext];
   if (!type) {
     throw new CliException('UNSUPPORTED_EXTENSION', `Unsupported analysis extension: ${ext}`, { input });
   }
 
-  const buffer = await readFile(filePath);
+  const buffer = await adapter.read(input);
   return type === 'unified' ? parseUnified(buffer) : parseSingle(buffer, type);
 }

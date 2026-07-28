@@ -2,32 +2,28 @@
 
 ## Goal
 
-* `todo.md`의 cv-val 패키지 구조 분리를 완료한다.
+* `todo.md`의 M2: Node Adapter와 모델 경로 항목을 수행한다.
 
 ## Plan
 
-* [x] 현재 `working.md`, `todo.md`, `@packages/cv-val` 구조를 확인한다.
-* [x] `core`, `cli`, `gui`, `gui/browser` 목표 구조로 파일을 이동한다.
-* [x] import 경로와 공개 alias 사용 정책을 반영한다.
-* [x] core에서 GUI/browser 런타임 의존을 제거한다.
-* [x] 문서와 TODO를 갱신하고 검증을 수행한다.
+* [x] 현재 `working.md`, `todo.md`, CLI 구조를 확인한다.
+* [x] CLI Node adapter 인터페이스와 기본 구현을 추가한다.
+* [x] 모델 경로 해석과 모델 목록 명령을 추가한다.
+* [x] 모델 관련 오류 코드를 CLI 계약에 반영한다.
+* [x] `todo.md`와 `working.md`를 갱신하고 검증을 수행한다.
 
 ## Progress
 
-* `@packages/cv-val/core`에 data, detector contract, shared core types를 배치했다.
-* `@packages/cv-val/gui`에 React component, hooks, modules, GUI types를 배치했다.
-* `@packages/cv-val/gui/browser`에 browser `Processor`와 `.cvval` browser file handler를 배치했다.
-* 기존 `@packages/cv-val/data|detector|component|hooks|modules|types` import를 `@cv-val/core/*` 또는 `@cv-val/gui/*`로 갱신했다.
-* `ARCHITECTURE.md`에 cv-val package layer와 의존 방향 규칙을 문서화했다.
-* `todo.md`의 M1.5 항목을 완료 처리했다.
+* `CliInputAdapter`, `AnalysisStorageAdapter`, `ProgressReporter`/`Logger` 기본 구현을 추가했다.
+* `ModelResolver`를 추가하고 `--model-root`, `CV_VAL_MODEL_ROOT`, config `defaults.modelRoot`, 기본 `public/external/models` 우선순위를 연결했다.
+* `cv-val models` 명령을 추가했다.
+* 모델 누락 오류 코드 경로를 추가했다.
+* `todo.md`의 M2 항목을 완료 처리했다.
+* `npm run build:cli`, `npm run test:cli:options`, `npm run test:cli`, `node scripts/run-cli.mjs models --json`, `npm run lint` 검증을 완료했다.
 
 ## Decisions
 
-* `core`는 `cli`/`gui`를 import하지 않는다.
-* `cli`는 `core`만 사용하고 `gui`를 import하지 않는다.
-* 브라우저 `Blob`, `File`, `ImageBitmap`, `canvas`, MediaBunny 처리기는 `gui/browser`에 둔다.
-* `CVValData.toBlob/loadFromFile`은 제거하고 `@cv-val/gui/browser/cvval-file-handler` helper로 대체한다.
-* core locale 등록은 직접 i18n import 대신 `setCVValLocaleRegistrar` callback으로 연결한다.
+* M2는 CLI 내부 구현만 수정하고 core/gui 구조는 변경하지 않는다.
 
 ## Pending
 
@@ -35,8 +31,9 @@
 
 ## Issues
 
-* `npm run lint`는 통과했지만 기존 React hook warning 22개가 남아 있다.
-* `npm run build:web`는 통과했지만 기존 Vite chunk size warning이 남아 있다.
+* 이전 작업 기준 `npm run lint`는 통과했지만 기존 React hook warning 22개가 남아 있다.
+* 이전 작업 기준 `npm run build:web`는 통과했지만 기존 Vite chunk size warning이 남아 있다.
+* 이번 작업 기준 `npm run lint`도 통과했지만 동일한 기존 React hook warning 22개가 남아 있다.
 
 ## Change Log
 
@@ -65,3 +62,5 @@
 * 2026-07-27: Started documenting cv-val package structure split task.
 * 2026-07-27: Added M1.5 cv-val package structure split tasks to `todo.md`.
 * 2026-07-27: Completed cv-val package structure split.
+* 2026-07-28: Started M2 Node Adapter and model path implementation.
+* 2026-07-28: Completed M2 Node Adapter and model path implementation.

@@ -43,6 +43,7 @@ export async function loadConfig(options: CliOptions): Promise<CliOptions> {
     quiet: process.env.CV_VAL_QUIET === '1',
     verbose: process.env.CV_VAL_VERBOSE === '1',
     format: process.env.CV_VAL_FORMAT as CliOptions['format'] | undefined,
+    modelRoot: process.env.CV_VAL_MODEL_ROOT,
   };
 
   return {
@@ -51,5 +52,8 @@ export async function loadConfig(options: CliOptions): Promise<CliOptions> {
     quiet: options.explicit.quiet ? options.quiet : (envDefaults.quiet || config.defaults?.quiet || false),
     verbose: options.explicit.verbose ? options.verbose : (envDefaults.verbose || config.defaults?.verbose || false),
     format: options.explicit.format ? options.format : (envDefaults.format ?? config.defaults?.format ?? options.format),
+    modelRoot: options.explicit.modelRoot
+      ? options.modelRoot
+      : (envDefaults.modelRoot ?? config.defaults?.modelRoot ?? options.modelRoot),
   };
 }

@@ -2,11 +2,11 @@ import path from 'node:path';
 import { CliException } from './schema/errors';
 import { CliCommand, CliOptions, OutputFormat } from './schema/types';
 
-const COMMANDS = new Set(['inspect', 'validate', 'export']);
+const COMMANDS = new Set(['inspect', 'validate', 'export', 'models']);
 const FORMATS = new Set(['json', 'csv']);
 
 export function helpText(): string {
-  return `Usage: cv-val <inspect|validate|export> --input <file> [options]
+  return `Usage: cv-val <inspect|validate|export|models> --input <file> [options]
 
 Options:
   --input <file>     Analysis file path
@@ -17,6 +17,7 @@ Options:
   --verbose          Print extra diagnostics to stderr
   --config <file>    Config file path
   --cwd <dir>        Working directory
+  --model-root <dir> Model asset root
   --help             Show help
   --version          Show version`;
 }
@@ -83,6 +84,11 @@ export function parseOptions(args: string[]): CliOptions {
       case '--cwd':
         options.cwd = path.resolve(readValue(args, index, arg));
         options.explicit.cwd = true;
+        index += 1;
+        break;
+      case '--model-root':
+        options.modelRoot = readValue(args, index, arg);
+        options.explicit.modelRoot = true;
         index += 1;
         break;
       case '--help':

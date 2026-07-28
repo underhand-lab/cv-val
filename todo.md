@@ -93,16 +93,16 @@
 
 ## M2: Node Adapter와 모델 경로
 
-- [ ] `CliInputAdapter`를 구현한다.
-- [ ] `AnalysisStorageAdapter`를 구현한다.
-- [ ] `ProgressReporter`/`Logger`를 구현한다.
-- [ ] `ModelResolver`를 구현한다.
+- [x] `CliInputAdapter`를 구현한다.
+- [x] `AnalysisStorageAdapter`를 구현한다.
+- [x] `ProgressReporter`/`Logger`를 구현한다.
+- [x] `ModelResolver`를 구현한다.
   - `--model-root`
   - `CV_VAL_MODEL_ROOT`
   - config `defaults.modelRoot`
   - `public/external/models`
-- [ ] `cv-val models` 명령을 구현한다.
-- [ ] 모델 누락 오류 코드를 구현한다.
+- [x] `cv-val models` 명령을 구현한다.
+- [x] 모델 누락 오류 코드를 구현한다.
   - `MODEL_ROOT_NOT_FOUND`
   - `MODEL_NOT_FOUND`
   - `MODEL_ASSET_MISSING`
