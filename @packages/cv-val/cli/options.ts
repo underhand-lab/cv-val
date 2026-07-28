@@ -1,17 +1,21 @@
 import path from 'node:path';
 import { CliException } from './schema/errors';
-import { CliCommand, CliOptions, OutputFormat } from './schema/types';
+import { AnalysisKind, CliCommand, CliOptions, OutputFormat } from './schema/types';
 
-const COMMANDS = new Set(['inspect', 'validate', 'export', 'models']);
+const COMMANDS = new Set(['inspect', 'validate', 'export', 'models', 'analyze']);
 const FORMATS = new Set(['json', 'csv']);
+const ANALYSIS_TYPES = new Set(['pose', 'ball', 'bat']);
 
 export function helpText(): string {
-  return `Usage: cv-val <inspect|validate|export|models> --input <file> [options]
+  return `Usage: cv-val <inspect|validate|export|models|analyze> --input <file> [options]
 
 Options:
   --input <file>     Analysis file path
   --output <file>    Export output path
   --format <json|csv>
+  --type <pose|ball|bat>
+  --frames <count>   Mock frame count for analyze
+  --mock             Use mock frame source and detector
   --json             Print machine-readable JSON result
   --quiet            Suppress non-result logs
   --verbose          Print extra diagnostics to stderr
@@ -33,6 +37,7 @@ export function parseOptions(args: string[]): CliOptions {
     json: false,
     quiet: false,
     verbose: false,
+    mock: false,
     cwd: process.cwd(),
     help: false,
     version: false,
@@ -65,6 +70,26 @@ export function parseOptions(args: string[]): CliOptions {
         index += 1;
         break;
       }
+      case '--type': {
+        const type = readValue(args, index, arg);
+        if (!ANALYSIS_TYPES.has(type)) throw new CliException('INVALID_ANALYSIS_TYPE', `Invalid analysis type: ${type}`, { type }, 2);
+        options.type = type as Exclude<AnalysisKind, 'unified'>;
+        options.explicit.type = true;
+        index += 1;
+        break;
+      }
+      case '--frames': {
+        const frames = Number(readValue(args, index, arg));
+        if (!Number.isInteger(frames) || frames <= 0) throw new CliException('INVALID_FRAME_COUNT', `Invalid frame count: ${frames}`, { frames }, 2);
+        options.frames = frames;
+        options.explicit.frames = true;
+        index += 1;
+        break;
+      }
+      case '--mock':
+        options.mock = true;
+        options.explicit.mock = true;
+        break;
       case '--json':
         options.json = true;
         options.explicit.json = true;

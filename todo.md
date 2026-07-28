@@ -110,15 +110,15 @@
 
 ## M3: 단일 영상 분석
 
-- [ ] `FrameSourceAdapter` interface를 정의한다.
-- [ ] mock frame source 기반 테스트 runner를 구현한다.
-- [ ] `DetectorFactory`를 구현한다.
-- [ ] `CoreAnalysisRunner`를 구현한다.
-- [ ] `analyze` 명령을 구현한다.
+- [x] `FrameSourceAdapter` interface를 정의한다.
+- [x] mock frame source 기반 테스트 runner를 구현한다.
+- [x] `DetectorFactory`를 구현한다.
+- [x] `CoreAnalysisRunner`를 구현한다.
+- [x] `analyze` 명령을 구현한다.
   - `pose`
   - `ball`
   - `bat`
-- [ ] 실제 Node 영상 디코더 후보를 조사하고 의존성 도입 여부를 결정한다.
+- [x] 실제 Node 영상 디코더 후보를 조사하고 의존성 도입 여부를 결정한다.
 
 ## M4: 배치 분석
 
@@ -148,5 +148,6 @@
 - [x] `npm run test:data`
 - [x] `npm run test:cli:options`
 - [x] `npm run test:cli`
+- [x] `npm run test:cli:analyze`
 - [x] `npm run lint`
 - [x] `npm run build:cli`

@@ -1,4 +1,4 @@
-export type CliCommand = 'inspect' | 'validate' | 'export' | 'models';
+export type CliCommand = 'inspect' | 'validate' | 'export' | 'models' | 'analyze';
 export type OutputFormat = 'json' | 'csv';
 export type AnalysisKind = 'unified' | 'pose' | 'ball' | 'bat';
 
@@ -7,6 +7,9 @@ export interface CliOptions {
   input?: string;
   output?: string;
   format?: OutputFormat;
+  type?: Exclude<AnalysisKind, 'unified'>;
+  frames?: number;
+  mock: boolean;
   modelRoot?: string;
   json: boolean;
   quiet: boolean;
@@ -15,7 +18,7 @@ export interface CliOptions {
   cwd: string;
   help: boolean;
   version: boolean;
-  explicit: Partial<Record<'json' | 'quiet' | 'verbose' | 'format' | 'cwd' | 'modelRoot', boolean>>;
+  explicit: Partial<Record<'json' | 'quiet' | 'verbose' | 'format' | 'cwd' | 'modelRoot' | 'type' | 'frames' | 'mock', boolean>>;
 }
 
 export interface CliWarning {

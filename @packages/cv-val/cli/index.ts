@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 import { loadConfig } from './adapters/config';
+import { analyzeCommand } from './commands/analyze';
 import { exportCommand } from './commands/export';
 import { inspectCommand } from './commands/inspect';
 import { modelsCommand } from './commands/models';
@@ -42,7 +43,9 @@ async function run(argv: string[]): Promise<number> {
         ? await validateCommand(options, startedAt)
         : options.command === 'models'
           ? await modelsCommand(options, startedAt)
-          : await exportCommand(options, startedAt);
+          : options.command === 'analyze'
+            ? await analyzeCommand(options, startedAt)
+            : await exportCommand(options, startedAt);
 
     printResult(result, json);
     return 0;

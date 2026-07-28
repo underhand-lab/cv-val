@@ -52,6 +52,7 @@ export async function loadConfig(options: CliOptions): Promise<CliOptions> {
     quiet: options.explicit.quiet ? options.quiet : (envDefaults.quiet || config.defaults?.quiet || false),
     verbose: options.explicit.verbose ? options.verbose : (envDefaults.verbose || config.defaults?.verbose || false),
     format: options.explicit.format ? options.format : (envDefaults.format ?? config.defaults?.format ?? options.format),
+    mock: options.explicit.mock ? options.mock : options.mock,
     modelRoot: options.explicit.modelRoot
       ? options.modelRoot
       : (envDefaults.modelRoot ?? config.defaults?.modelRoot ?? options.modelRoot),
