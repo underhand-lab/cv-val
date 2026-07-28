@@ -2,27 +2,29 @@
 
 ## Goal
 
-* React hook lint warning을 제거한다.
+* `deploy.yml`에서 Windows/macOS CLI 빌드 artifact를 자동 생성하도록 구성한다.
 
 ## Plan
 
-* [x] 현재 `working.md`와 `npm run lint` warning 목록을 확인한다.
-* [x] 경고 발생 파일을 읽고 원인을 파악한다.
-* [x] hook dependency, cleanup ref capture, 불필요한 eslint-disable을 수정한다.
-* [x] `npm run lint`를 재실행해 warning 0개를 확인한다.
-* [x] `working.md`를 갱신하고 완료 처리한다.
+* [x] 현재 `working.md`와 배포 워크플로, CLI 빌드 스크립트를 확인한다.
+* [x] CLI 빌드 산출물 구조와 릴리스 포함 방식을 결정한다.
+* [x] `.github/workflows/deploy.yml`에 OS별 CLI 빌드 및 artifact 업로드를 추가한다.
+* [x] 릴리스 생성 단계에 CLI artifact를 포함한다.
+* [x] 워크플로 변경 검증을 수행하고 `working.md`를 갱신한다.
 
 ## Progress
 
-* `npm run lint` 기준 React hook warning 22개를 확인했다.
-* cleanup ref capture, hook dependency, unnecessary dependency, unused eslint-disable warning을 수정했다.
-* `npm run lint`가 warning 없이 통과했다.
-* `npm run build:web`가 통과했다.
+* `package.json`에 `build:cli`와 `bin.cv-val`이 이미 정의되어 있음을 확인했다.
+* `scripts/build-cli.mjs`는 `out/cli/index.js` 단일 Node ESM 번들을 생성하고 실행 권한을 부여한다.
+* 현재 `deploy.yml`은 web, Electron desktop, release 생성만 수행하며 CLI artifact 업로드는 없다.
+* `build-cli` matrix job을 추가해 Windows/macOS에서 CLI를 빌드하고 OS별 launcher와 함께 artifact로 업로드하도록 수정했다.
+* release 생성 단계가 Electron artifact와 CLI artifact를 함께 포함하도록 수정했다.
+* `npm run build:cli`, `git diff --check`, YAML parse 검증이 통과했다.
 
 ## Decisions
 
-* 동작 변경을 최소화하고 React hook lint warning 제거 범위만 수정한다.
-* 사용자 요청 없이 기능 리팩토링이나 API 변경은 하지 않는다.
+* CLI 실행 파일은 별도 바이너리 패키징 도구를 추가하지 않고 기존 `npm run build:cli` 산출물을 OS별 artifact로 업로드한다.
+* 사용자 요청 없이 새 의존성이나 packaging 도구를 추가하지 않는다.
 
 ## Pending
 
@@ -30,9 +32,9 @@
 
 ## Issues
 
-* `npm run build:web`는 통과했지만 기존 Vite chunk size warning이 남아 있다.
+* None.
 
 ## Change Log
 
-* 2026-07-28: Started React hook warning cleanup.
-* 2026-07-28: Completed React hook warning cleanup.
+* 2026-07-28: Started CLI artifact workflow update.
+* 2026-07-28: Completed CLI artifact workflow update.

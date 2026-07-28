@@ -84,8 +84,55 @@ jobs:
             dist/*.zip
             dist/*.yml
 
+  build-cli:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            launcher: cv-val-cli-windows.cmd
+            executable: cv-val-cli-windows.js
+          - os: macos-latest
+            platform: macos
+            launcher: cv-val-cli-macos
+            executable: cv-val-cli-macos.js
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build CLI
+        run: npm run build:cli
+
+      - name: Package CLI
+        shell: bash
+        run: |
+          mkdir -p cli-dist
+          cp out/cli/index.js "cli-dist/${{ matrix.executable }}"
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            printf '@echo off\r\nnode "%%~dp0\\%s" %%*\r\n' "${{ matrix.executable }}" > "cli-dist/${{ matrix.launcher }}"
+          else
+            printf '#!/usr/bin/env sh\nDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec node "$DIR/%s" "$@"\n' "${{ matrix.executable }}" > "cli-dist/${{ matrix.launcher }}"
+            chmod 755 "cli-dist/${{ matrix.launcher }}"
+          fi
+
+      - name: Upload CLI Artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: cli-artifacts-${{ matrix.platform }}
+          path: cli-dist/*
+
   create-release:
-    needs: build-electron
+    needs: [build-electron, build-cli]
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -103,6 +150,9 @@ jobs:
             release-files/*.dmg
             release-files/*.zip
             release-files/*.yml
+            release-files/cv-val-cli-*.js
+            release-files/cv-val-cli-*.cmd
+            release-files/cv-val-cli-macos
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.TOKEN }}
