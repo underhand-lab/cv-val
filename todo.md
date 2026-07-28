@@ -134,14 +134,14 @@
 
 ## M5: 테스트, 문서, 릴리스 준비
 
-- [ ] `scripts/verify-cli-options.mjs`를 추가한다.
-- [ ] `scripts/verify-cli-contract.mjs`를 추가한다.
-- [ ] `scripts/verify-cli-models.mjs`를 추가한다.
-- [ ] README에 CLI 사용 섹션을 추가한다.
-- [ ] JSON success/error 예시를 README에 추가한다.
-- [ ] 지원 detector/model 목록을 README에 추가한다.
-- [ ] CLI 제한 사항을 README에 추가한다.
-- [ ] 릴리스 노트용 CLI breaking change 정책을 문서화한다.
+- [x] `scripts/verify-cli-options.mjs`를 추가한다.
+- [x] `scripts/verify-cli-contract.mjs`를 추가한다.
+- [x] `scripts/verify-cli-models.mjs`를 추가한다.
+- [x] README에 CLI 사용 섹션을 추가한다.
+- [x] JSON success/error 예시를 README에 추가한다.
+- [x] 지원 detector/model 목록을 README에 추가한다.
+- [x] CLI 제한 사항을 README에 추가한다.
+- [x] 릴리스 노트용 CLI breaking change 정책을 문서화한다.
 
 ## Verification
 
@@ -149,5 +149,6 @@
 - [x] `npm run test:cli:options`
 - [x] `npm run test:cli`
 - [x] `npm run test:cli:analyze`
+- [x] `npm run test:cli:models`
 - [x] `npm run lint`
 - [x] `npm run build:cli`

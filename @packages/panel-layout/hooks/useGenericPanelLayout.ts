@@ -111,7 +111,7 @@ export function useGenericPanelLayout<T>(
 
   useEffect(() => {
     prevItemsRef.current = items;
-  }, [items]);
+  }, [items, prevItemsRef]);
 
   const getItemByInternalId = useCallback((id: string) => itemsMap[id]?.data, [itemsMap]);
 

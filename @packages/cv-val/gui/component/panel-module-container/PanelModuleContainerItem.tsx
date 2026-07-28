@@ -62,13 +62,13 @@ const ModuleContainerItem = forwardRef<HTMLDivElement, Props>((props, ref) => {
     } else {
       setLocalesLoaded(true);
     }
-  }, [module]);
+  }, [module, moduleType]);
 
   const { View, Settings } = module;
 
   const displayTitle = useMemo(() => {
     return t(`analysisTools.${moduleType}`, module.title);
-  }, [moduleType, module.title, t, localesLoaded]);
+  }, [moduleType, module.title, t]);
 
   // 터치 디바이스 여부 판단 (단순 너비 체크 대신 기능 탐지 사용)
   const isTouchDevice = useMemo(() => {

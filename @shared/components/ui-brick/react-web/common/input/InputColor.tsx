@@ -112,7 +112,7 @@ const InputColor: FC<InputColorProps> = ({ label, value, onChange }) => {
         if (value && value !== localColor) {
             setLocalColor(value);
         }
-    }, [value]);
+    }, [value, localColor]);
 
     const handleColorChange = useCallback((color: RgbaColor) => {
         const newRgba = `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`;

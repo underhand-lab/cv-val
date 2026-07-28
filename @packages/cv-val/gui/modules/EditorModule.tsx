@@ -86,7 +86,7 @@ export const createEditorModule = (
 
       rendererRef.current.updateLayout(canvas.width, canvas.height);
       rendererRef.current.drawImage(canvas);
-    }, [trackData, currentFrame, settings, renderTick, visualContext, editLayer]);
+    }, [trackData, currentFrame, settings, renderTick, visualPlugin, visualContext, editLayer]);
 
     const bg = trackData?.getRawImgList(0)?.[currentFrame];
     const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {

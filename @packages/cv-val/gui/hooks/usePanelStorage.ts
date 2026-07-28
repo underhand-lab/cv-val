@@ -52,10 +52,21 @@ export function usePanelStorage<S = any>(
   const isInitialized = useRef(false);
   const isRestorationPending = useRef(false);
   const expectedModuleCount = useRef(0);
+  const moduleRegistryRef = useRef(moduleRegistry);
+  const onReorderModulesRef = useRef(onReorderModules);
+
+  useEffect(() => {
+    moduleRegistryRef.current = moduleRegistry;
+  }, [moduleRegistry]);
+
+  useEffect(() => {
+    onReorderModulesRef.current = onReorderModules;
+  }, [onReorderModules]);
 
   useEffect(() => {
     const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
-    if (!raw || !onReorderModules) {
+    const reorderModules = onReorderModulesRef.current;
+    if (!raw || !reorderModules) {
       return;
     }
 
@@ -68,7 +79,7 @@ export function usePanelStorage<S = any>(
         const restoredModules: (AnalysisModule<S> & { id: string })[] = [];
 
         Object.entries(savedLayout.panelTypes).forEach(([id, type]) => {
-          const template = Object.values(moduleRegistry).find((mod) => mod.type === type);
+          const template = Object.values(moduleRegistryRef.current).find((mod) => mod.type === type);
           if (template) {
             restoredModules.push({ ...template, id });
           }
@@ -78,7 +89,7 @@ export function usePanelStorage<S = any>(
           isRestorationPending.current = true;
           expectedModuleCount.current = restoredModules.length;
 
-          onReorderModules(restoredModules);
+          reorderModules(restoredModules);
 
           setSettingsMap(savedSettingsMap);
           setInjectedLayout(savedLayout);
@@ -173,7 +184,7 @@ export function usePanelStorage<S = any>(
       console.log('Layout Saved:', dataToSaveObj);
       localStorage.setItem(LAYOUT_STORAGE_KEY, dataToSaveStr);
     }
-  }, [currentLayout, modules, settingsMap]);
+  }, [currentLayout, modules, settingsMap, layoutHandle]);
 
   return {
     injectedLayout,

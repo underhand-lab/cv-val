@@ -73,7 +73,7 @@ const AppPage: React.FC = () => {
 			}, 1000 / fps);
 		}
 		return () => clearInterval(interval);
-	}, [isPlaying, logic.processedData, logic.setCurrentIdx]);
+	}, [isPlaying, logic, logic.processedData, logic.setCurrentIdx]);
 
 	const handleTogglePlay = () => {
 		const frameCnt = logic.processedData ? logic.processedData.getFrameCnt() : 0;

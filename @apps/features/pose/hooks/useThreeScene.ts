@@ -17,7 +17,6 @@ export const useThreeScene = (canvasRef: React.RefObject<HTMLCanvasElement | nul
         const height = canvas.clientHeight;
 
         const scene = sceneRef.current;
-        scene.background = new THREE.Color(backgroundColor);
         scene.add(groupRef.current);
 
         const camera = new THREE.PerspectiveCamera(75, width / height || 1, 0.1, 1000);

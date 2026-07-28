@@ -88,6 +88,95 @@ npm run build:android
 npm run lint
 ```
 
+## CLI 사용
+
+CLI는 GUI 없이 분석 데이터 파일을 검사, 검증, 변환하고 mock frame source 기반 단일 영상 분석 smoke test를 실행하기 위한 Node.js 실행 표면입니다. 개발 중 실행은 다음 스크립트를 사용합니다.
+
+```bash
+npm run cli -- --help
+npm run cli -- inspect --input sample.cvbl --json
+npm run cli -- validate --input sample.cvbl --json
+npm run cli -- export --input sample.cvbl --format csv --json
+npm run cli -- models --json
+npm run cli -- analyze --input sample.mp4 --type pose --frames 3 --mock --json
+```
+
+CLI 빌드와 검증:
+
+```bash
+npm run build:cli
+npm run test:cli:options
+npm run test:cli
+npm run test:cli:models
+npm run test:cli:analyze
+```
+
+### CLI JSON 예시
+
+성공 응답은 stdout에 단일 JSON object로 출력됩니다.
+
+```json
+{
+  "ok": true,
+  "command": "validate",
+  "input": "sample.cvbl",
+  "summary": {
+    "valid": true,
+    "type": "ball",
+    "kind": "ball",
+    "frameCount": 2
+  },
+  "warnings": [],
+  "durationMs": 4
+}
+```
+
+실패 응답은 `ok: false`와 `error.code`를 포함합니다.
+
+```json
+{
+  "ok": false,
+  "command": "analyze",
+  "error": {
+    "code": "MISSING_ANALYSIS_TYPE",
+    "message": "--type is required for analyze"
+  },
+  "warnings": [],
+  "durationMs": 1
+}
+```
+
+### CLI Detector와 모델
+
+현재 `analyze` 명령은 `--type pose|ball|bat`를 지원합니다. Node 영상 디코더와 Node ML backend가 확정되기 전까지 실제 영상 프레임 디코딩 대신 `--mock` frame source와 mock detector를 사용해 `.cvp`, `.cvbl`, `.cvbt` 출력 계약을 검증합니다.
+
+`models` 명령은 모델 root 상태와 발견된 모델 자산을 출력합니다. 모델 root 우선순위는 `--model-root`, `CV_VAL_MODEL_ROOT`, config `defaults.modelRoot`, 기본 `public/external/models` 순서입니다.
+
+대표 모델 자산:
+
+* `pose`: `mediapipe/pose_landmarker_lite.task`, `mediapipe/pose_landmarker_full.task`, `mediapipe/pose_landmarker_heavy.task`
+* `ball`: `yolo11/*_web_model`, `yolo26/yolo26n_web_model`
+* `bat`: `yolo11/*-seg_web_model`
+
+### CLI 제한 사항
+
+* `analyze`는 현재 mock frame source 기반입니다. 실제 Node 영상 디코더 도입은 별도 승인 후 진행합니다.
+* `batch` 명령은 아직 구현되지 않았습니다.
+* `inspect`, `validate`, `export`는 `.cvval`, `.cvp`, `.cvbl`, `.cvbt` 데이터 파일 중심으로 동작합니다.
+* YAML config, stdin 입력, frame range 옵션, overwrite 정책은 후속 작업 범위입니다.
+* `--json` 모드에서 stdout은 최종 JSON object 하나만 출력하고, 일반 로그는 stderr를 사용합니다.
+
+### CLI 릴리스 정책
+
+CLI JSON schema, command 이름, exit code, 기본 출력 확장자, config 우선순위, 모델 id는 자동화 스크립트와 AI 에이전트가 의존할 수 있는 계약입니다. 다음 변경은 릴리스 노트에 breaking change로 기록해야 합니다.
+
+* JSON 응답의 top-level 필드 제거 또는 의미 변경
+* `error.code` 이름 변경
+* 기존 command 또는 option 삭제
+* 기본 output path 또는 확장자 변경
+* 모델 id, model root 우선순위, 지원 파일 포맷 변경
+* exit code 의미 변경
+
 ## 데이터와 모델
 
 분석 기능은 `@apps/FeatureRegistry.ts`에 등록된 detector와 analysis tool 구성을 기준으로 동작합니다. 모델 파일은 저장소의 `public/external/models`에 포함되어 있으며, 빌드 결과에서 상대 경로 `./external/models/...`로 로드됩니다.

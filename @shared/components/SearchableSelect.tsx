@@ -71,7 +71,7 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
       el.focus({ preventScroll: true });
       el.setSelectionRange(el.value.length, el.value.length);
     }
-  }, [isEditable, isMobile]);
+  }, [isEditable, isMobile, mobileInputRef]);
 
   return (
     <Div 

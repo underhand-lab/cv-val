@@ -24,6 +24,7 @@
     "build:cli": "node scripts/build-cli.mjs",
     "test:cli": "node scripts/verify-cli-contract.mjs",
     "test:cli:analyze": "node scripts/verify-cli-analyze.mjs",
+    "test:cli:models": "node scripts/verify-cli-models.mjs",
     "test:cli:options": "node scripts/verify-cli-options.mjs",
     "preview": "vite preview",
     "start": "electron-vite preview",

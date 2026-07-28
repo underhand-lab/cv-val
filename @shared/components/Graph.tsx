@@ -101,7 +101,7 @@ const Graph: React.FC<GraphProps> = ({ data, idx, settings = {}, className }) =>
                     legend: { 
                         display: false 
                     },
-                    hideAfterIndex: { idx: idx }
+                    hideAfterIndex: { idx: 0 }
                 } as any,
                 scales: {
                     x: { 
@@ -156,7 +156,7 @@ const Graph: React.FC<GraphProps> = ({ data, idx, settings = {}, className }) =>
         chartRef.current.data.labels = labels;
         chartRef.current.data.datasets = datasets;
         chartRef.current.update('none');
-    }, [data, settings]);
+    }, [data, settings, t]);
 
     // 3. 인덱스 및 테마(vars) 변경 대응
     useEffect(() => {
@@ -181,7 +181,7 @@ const Graph: React.FC<GraphProps> = ({ data, idx, settings = {}, className }) =>
         }
 
         chartRef.current.update('none');
-    }, [idx, vars.box]);
+    }, [idx]);
 
     return (
         <Div className={className} style={{ 

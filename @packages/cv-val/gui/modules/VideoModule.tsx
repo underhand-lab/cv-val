@@ -92,7 +92,7 @@ export function createVideoModule(
             });
 
             return compositeCanvas;
-        }, [data, settings.moduleSettings, contexts]);
+        }, [data, settings, contexts]);
 
         useEffect(() => {
             if (!data || !rendererRef.current) return;
