@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 import { electronApp, optimizer, is } from "@electron-toolkit/utils";
 import updater from "electron-updater";
+import { registerModelStorage } from "./models/ipc";
 
 const { autoUpdater } = updater;
 
@@ -232,6 +233,7 @@ ipcMain.on('update-native-menu', (event, menuData) => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+	registerModelStorage();
 	// Set app user model id for windows
 	electronApp.setAppUserModelId("com.electron");
 
