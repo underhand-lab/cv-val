@@ -5,7 +5,7 @@ import { usePose3DFrame } from "../hooks/usePose3DFrame"
 import { Div, InputColor } from '@shared/bridges/UIBridge';
 
 import { AnalysisViewProps, AnalysisSettingsProps, AnalysisModule }
-    from '@packages/cv-val/types/analysis-module';
+    from '@cv-val/gui/types/analysis-module';
 
 /**
  * 모듈 설정 및 기본값
@@ -113,7 +113,7 @@ export const Pose3DVideoSettings: React.FC<AnalysisSettingsProps<Pose3DVideoSett
         <Div className="flex-view" style={{ flexDirection: 'column', gap: '15px' }}>
 
             <Div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {Object.entries(colorMap).map(([key, label]) => ( // eslint-disable-line react-hooks/exhaustive-deps
+                {Object.entries(colorMap).map(([key, label]) => (
                     <InputColor
                         key={key}
                         label={label}

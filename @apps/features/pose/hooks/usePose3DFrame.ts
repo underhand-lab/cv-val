@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import * as THREE from 'three';
-import { CVValData } from '@packages/cv-val/data/cvval-data';
+import { CVValData } from '@cv-val/core/data/cvval-data';
 import featureName, { POSE_CONNECTIONS, CONNECTIONS_COLORS_KEY } from '../ constant';
 import { PoseData } from '../core/pose-data';
 import { useThreeScene } from './useThreeScene'
@@ -38,12 +38,15 @@ export const usePose3DFrame = (data: CVValData | null, canvasRef: React.RefObjec
     const sphereGeometryRef = useRef(new THREE.SphereGeometry(0.02, 16, 16));
 
     useEffect(() => {
+        const sphereGeometry = sphereGeometryRef.current;
+        const joints = jointsPool.current;
+        const lines = linesPool.current;
         return () => {
-            sphereGeometryRef.current.dispose();
-            jointsPool.current.forEach(mesh => {
+            sphereGeometry.dispose();
+            joints.forEach(mesh => {
                 (mesh.material as THREE.Material).dispose();
             });
-            linesPool.current.forEach(line => {
+            lines.forEach(line => {
                 line.geometry.dispose();
                 (line.material as THREE.Material).dispose();
             });
@@ -122,7 +125,7 @@ export const usePose3DFrame = (data: CVValData | null, canvasRef: React.RefObjec
                 (line.material as THREE.LineBasicMaterial).color.set(color);
             }
         });
-    }, [data, options]);
+    }, [data, groupRef, options]);
 
     return { options, setOptions, drawPose }
 }

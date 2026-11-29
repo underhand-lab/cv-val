@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Div, InputColor, InputNumber }
     from '@shared/bridges/UIBridge.ts';
     
-import { CVValData } from '@packages/cv-val/data/cvval-data.ts';
-import { AnalysisSettingsProps } from '@packages/cv-val/types/analysis-module';
-import { VideoModulePlugin } from '@packages/cv-val/modules/VideoModule.tsx';
+import { CVValData } from '@cv-val/core/data/cvval-data.ts';
+import { AnalysisSettingsProps } from '@cv-val/gui/types/analysis-module';
+import { VideoModulePlugin } from '@cv-val/gui/modules/VideoModule.tsx';
 
 import { TrackBatData } from '../data/track-bat-data.ts';
 import { useTrackBatFrame } from '../hooks/useTrackBatFrame.ts';

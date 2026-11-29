@@ -3,10 +3,10 @@ import { useGRFFrame, GRFSettings } from "../hooks/useGRFFrame";
 
 import { Div, InputNumber, InputCheckbox }
     from '@shared/bridges/UIBridge.ts';
-import { AnalysisSettingsProps } from '@packages/cv-val/types/analysis-module.ts';
+import { AnalysisSettingsProps } from '@cv-val/gui/types/analysis-module.ts';
 import { useTranslation } from 'react-i18next';
-import { VideoModulePlugin } from '@packages/cv-val/modules/VideoModule.tsx';
-import { CVValData } from '@packages/cv-val/data/cvval-data';
+import { VideoModulePlugin } from '@cv-val/gui/modules/VideoModule.tsx';
+import { CVValData } from '@cv-val/core/data/cvval-data';
 
 const defaultSettings: GRFSettings = {
     showGRF: true,

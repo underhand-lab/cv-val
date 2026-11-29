@@ -1,7 +1,7 @@
-import React, { useEffect, ChangeEvent, useMemo, useState, useRef } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { NavButton } from './WebNavigation';
-import { vars } from '@shared/bridges/UIBridge';
+import { Button, vars, uiTokens } from '@shared/bridges/UIBridge';
 
 
 interface ElectronNavigationProps {
@@ -104,10 +104,6 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
         dragDistance.current += Math.abs(deltaX);
     };
 
-    const handleFeatureChange = (e: ChangeEvent<HTMLSelectElement>) => {
-        navigate(e.target.value);
-    };
-
     // 업데이트 버튼 클릭 핸들러
     const handleUpdateClick = () => {
         const electron = (window as any).electron;
@@ -120,9 +116,9 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
         width: '100%',
         maxWidth: '100vw',
         boxSizing: 'border-box',
-        backgroundColor: 'var(--secondary-color)',
-        color: '#aaaaaa',
-        fontSize: '15px',
+        backgroundColor: vars.secondary,
+        color: vars.navText,
+        fontSize: uiTokens.fontSize.body,
         margin: 0,
         zIndex: 2000,
         transition: 'transform 0.5s ease',
@@ -165,9 +161,6 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
                 flexWrap: 'nowrap',
                 gap: '50px'
             }}>
-                <style>
-                    {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
-                </style>
 
                 {/* 왼쪽 로고 영역: 클릭 가능하도록 no-drag 적용 */}
                 <ul style={{ ...interactiveStyle, display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0, WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none', userSelect: 'none' }}>
@@ -179,22 +172,23 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
 
                 {/* 업데이트 버튼: 업데이트가 가능할 때만 표시 */}
                 {updateAvailable && (
-                    <button
+                    <Button
+                        type="button"
+                        noHover
                         onClick={handleUpdateClick}
                         style={{
                             ...interactiveStyle,
-                            backgroundColor: '#e74c3c',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            padding: '4px 12px',
-                            fontSize: '12px',
-                            cursor: 'pointer',
+                            backgroundColor: uiTokens.update.background,
+                            color: uiTokens.update.text,
+                            boxShadow: 'none',
+                            borderRadius: uiTokens.radius.sm,
+                            padding: `${uiTokens.space.xs}px ${uiTokens.space.lg}px`,
+                            fontSize: uiTokens.fontSize.compact,
                             fontWeight: 'bold'
                         }}
                     >
                         Update Available
-                    </button>
+                    </Button>
                 )}
 
                 <div 
@@ -236,17 +230,19 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
                     <ul style={{ ...interactiveStyle, display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: '0 0 0 auto', width: 'max-content', flexShrink: 0 }}>
                         {fileButtons.map((btn) => (
                             <li key={btn.name} style={{ margin: 0 }}>
-                                <button
-                                    onClick={() => {
+                                <Button
+                                    type="button"
+                                    variant="navigation"
+                                    onClick={(event) => {
                                         // 마우스 이동 거리가 5px 미만일 때만 실제 클릭으로 인정합니다.
-                                        if (dragDistance.current < 5) {
+                                        if (event.detail === 0 || dragDistance.current < 5) {
                                             btn.action();
                                         }
                                     }}
-                                    style={{ ...interactiveStyle, padding: '2px 10px', whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: vars.font  }}
+                                    style={{ ...interactiveStyle, whiteSpace: 'nowrap' }}
                                 >
                                     {btn.name}
-                                </button>
+                                </Button>
                             </li>
                         ))}
                     </ul>

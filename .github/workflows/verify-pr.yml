@@ -1,0 +1,25 @@
+name: Verify pull request
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Test data serialization
+        run: npm run test:data
+      - name: Test CLI
+        run: |
+          npm run test:cli
+          npm run test:cli:analyze
+          npm run test:cli:models
+          npm run test:cli:options

@@ -24,7 +24,7 @@ src/
   common/           # App-specific bridges and handlers
 
 @packages/
-  cv-val/           # Core data, detectors, hooks, and modules
+  cv-val/           # Analysis core, CLI surface, and GUI adapters/modules
   panel-layout/     # Generic panel layout system
 
 @shared/
@@ -46,18 +46,41 @@ public/
 * `src/_legacy/pages` should be treated as historical or fallback code unless a migration explicitly targets it.
 * `public/external/models` is large by design because model assets are loaded at runtime by the browser/Electron app.
 
+## CV-Val Package Layers
+
+```text
+@packages/cv-val/
+  core/             # Analysis data containers, detector contracts, shared analysis types
+  cli/              # Node CLI commands, option parsing, config loading, JSON contracts
+  gui/              # React modules, hooks, panel components, and browser adapters
+    browser/        # Browser-only Blob/File/ImageBitmap/canvas/MediaBunny processing
+```
+
+Dependency direction is intentionally one-way:
+
+* `core` must not import `cli` or `gui`.
+* `core` must not import React, DOM, or Electron runtime APIs.
+* `cli` may import `core`, but must not import `gui`.
+* `gui` may import `core`, but must not import `cli`.
+
+Public imports should use the explicit aliases:
+
+* `@cv-val/core/*`
+* `@cv-val/cli/*`
+* `@cv-val/gui/*`
+
 ## Data Flow
 
 1. A user loads a video or analysis file through `AppPage`.
 2. `useAppLogic` routes the file by extension and delegates video decoding or data loading.
-3. `useProcessor` wraps `Processor` and exposes processing status, progress, and errors to React.
-4. `Processor` converts video frames through `MediaBunnyVideoToImageList`, initializes the selected detector, and writes feature data into `CVValData`.
+3. `useProcessor` wraps the browser `Processor` from `@cv-val/gui/browser/processor` and exposes processing status, progress, and errors to React.
+4. The browser `Processor` converts video frames through `MediaBunnyVideoToImageList`, initializes the selected detector, and writes feature data into `CVValData`.
 5. `CVValData.set()` stores primary analysis data, moves raw frame ownership into `CVValImageListManager`, and runs registered secondary analysis tools.
 6. Panel modules receive the current `CVValData` and `currentFrame` from `PanelModuleContainer`.
 
 ## Module Lifecycle
 
-Panel modules implement the `AnalysisModule` contract from `@packages/cv-val/types/analysis-module.ts`.
+Panel modules implement the `AnalysisModule` contract from `@cv-val/gui/types/analysis-module.ts`.
 
 * `View` renders the runtime output for the current frame.
 * `Settings` renders module-specific controls.
@@ -74,7 +97,7 @@ Feature data files use feature-specific extensions:
 * `.cvbl` for ball tracking data
 * `.cvbt` for bat tracking data
 
-Unified `.cvval` files are serialized by `CVValFileHandler` as:
+Unified `.cvval` files are serialized by `@cv-val/gui/browser/cvval-file-handler` as:
 
 ```text
 [Header Size (4 bytes)][Header JSON][Video Blob][Analysis Blob...]
@@ -102,7 +125,11 @@ The header includes format version, video metadata, video blob size, and ordered
 
 ## Build Asset Notes
 
-Current runtime model assets under `public/external/models` contain 272 files and occupy about 1.0GB. A web build copies those assets into `dist`, so the current `dist` folder is also about 1.0GB. The JavaScript entry chunk is about 2.6MB minified and currently triggers Vite's 500kB chunk-size warning.
+The model assets under `public/external/models` occupy about 1 GiB. Set `VITE_WEB_MODEL_BASE_URL` when building for web to serve model files from a separate HTTP origin. The origin must allow cross-origin requests and preserve the model manifests' relative shard paths. The web build keeps the MediaPipe JavaScript/WASM runtime on the app origin. Model weights are requested when the selected detector initializes.
+
+The GitHub Pages workflow uses the repository variable `WEB_MODEL_BASE_URL` when set, or the exact commit's raw model directory for a public repository. Web development and builds with no configured model origin use the local assets. Electron and Capacitor include all existing model assets and resolve them relative to the app for offline analysis. A configured web build measured about 40 MiB, compared with about 1 GiB for the previous web build.
+
+See [analysis flow and frame memory](docs/analysis/frame-processing.md) for the GUI/CLI boundary, file contracts, and measured frame retention costs.
 
 ## Feature Registry Loading
 
@@ -112,4 +139,6 @@ Current runtime model assets under `public/external/models` contain 272 files an
 
 `src/_legacy` is excluded from lint and should remain read-only reference code until a specific migration or removal task is approved. New work should target `@apps`, `@packages`, and `@shared`.
 
-`@shared/components/ui-brick` owns reusable React UI primitives and theme variables. The root `style/` CSS files provide global layout, navigation, and visual skin styles. New component-level styling should stay with the component or UI bridge unless it is genuinely global page chrome.
+`@shared/components/ui-brick` owns reusable React UI primitives and theme variables. The application installs global layout, focus, and control rules from `variables.ts`. The same module owns theme colors, typography, spacing, radii, and control shadows. Components consume those tokens in their style props. The general, navigation, and icon buttons share one implementation.
+
+See the [design system documentation](docs/design-system/README.md) for token values, usage, and control states.

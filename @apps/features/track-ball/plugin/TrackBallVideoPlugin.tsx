@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { useTrackBallFrame } from '../hooks/useTrackBallFrame';
 import { InputColor, InputCheckbox } from '@shared/bridges/UIBridge';
-import { AnalysisSettingsProps } from '@packages/cv-val/types/analysis-module';
+import { AnalysisSettingsProps } from '@cv-val/gui/types/analysis-module';
 import { useTranslation } from 'react-i18next';
-import { VideoModulePlugin } from '@packages/cv-val/modules/VideoModule';
-import { CVValData } from '@packages/cv-val/data/cvval-data';
+import { VideoModulePlugin } from '@cv-val/gui/modules/VideoModule';
+import { CVValData } from '@cv-val/core/data/cvval-data';
 
 export interface TrackBallSettings {
     showConfidence: boolean;

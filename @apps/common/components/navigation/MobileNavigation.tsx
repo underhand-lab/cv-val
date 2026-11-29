@@ -1,4 +1,4 @@
-import { vars, Button, Div } from '@shared/bridges/UIBridge';
+import { vars, Button, Div, uiTokens } from '@shared/bridges/UIBridge';
 import React from 'react';
 
 export interface NavButton {
@@ -20,8 +20,8 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
         maxWidth: '100vw',
         boxSizing: 'border-box',
         backgroundColor: vars.secondary,
-        color: '#aaaaaa',
-        fontSize: '14px',
+        color: vars.navText,
+        fontSize: uiTokens.fontSize.mobile,
         margin: 0,
         zIndex: 2000,
         transition: 'transform 0.5s ease',
@@ -45,11 +45,8 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
                 gap: '10px',
                 pointerEvents: 'auto'
             }}>
-                <style>
-                    {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
-                </style>
                 <ul style={{ display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0 }}>
-                    <li style={{ margin: 0, fontWeight: 'bold', color: vars.text }}>
+                    <li style={{ margin: 0, fontWeight: 'bold', color: vars.navText }}>
                         CV-Val
                     </li>
                 </ul>
@@ -72,10 +69,12 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
                     <ul style={{ display: 'flex', gap: '6px', listStyle: 'none', padding: 0, margin: '0 0 0 auto', width: 'max-content', flexShrink: 0 }}>
                         {fileButtons.map((btn) => (
                             <li key={btn.name} style={{ margin: 0 }}>
-                                <button
+                                <Button
+                                    type="button"
+                                    variant="navigation"
                                     onClick={btn.action}
-                                    style={{ padding: '2px 10px', whiteSpace: 'nowrap', fontFamily: vars.font  }}                                                                    
-                                >{btn.name}</button>
+                                    style={{ whiteSpace: 'nowrap' }}
+                                >{btn.name}</Button>
                             </li>
                         ))}
                     </ul>

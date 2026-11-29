@@ -1,9 +1,10 @@
-import { IAnalysisTool } from '@packages/cv-val/data/cvval-types';
-import { AnalysisModule } from '@cv-val/types/analysis-module';
-import { VideoModuleBuilder } from '@cv-val/modules/VideoModule';
-import GraphModule from '@cv-val/modules/GraphModule';
-import TableModule from '@cv-val/modules/TableModule';
-import createEditorModule from '@packages/cv-val/modules/EditorModule';
+import { modelAssetUrl } from '@apps/common/modelAssetUrl';
+import { IAnalysisTool } from '@cv-val/core/data/cvval-types';
+import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
+import { VideoModuleBuilder } from '@cv-val/gui/modules/VideoModule';
+import GraphModule from '@cv-val/gui/modules/GraphModule';
+import TableModule from '@cv-val/gui/modules/TableModule';
+import createEditorModule from '@cv-val/gui/modules/EditorModule';
 
 // Pose 관련
 import { PoseData } from '@apps/features/pose/core/pose-data';
@@ -45,9 +46,9 @@ export const FEATURE_REGISTRY: Record<string, FeatureConfig> = {
         description: 'Pose Data File',
         DataClass: PoseData,
         detectors: {
-            "MP Heavy": new PoseDetector.MediaPipePoseDetector("./external/models/mediapipe/pose_landmarker_heavy.task"),
-            "MP Full": new PoseDetector.MediaPipePoseDetector("./external/models/mediapipe/pose_landmarker_full.task"),
-            "MP Lite": new PoseDetector.MediaPipePoseDetector("./external/models/mediapipe/pose_landmarker_lite.task"),
+            "MP Heavy": new PoseDetector.MediaPipePoseDetector(modelAssetUrl("mediapipe/pose_landmarker_heavy.task")),
+            "MP Full": new PoseDetector.MediaPipePoseDetector(modelAssetUrl("mediapipe/pose_landmarker_full.task")),
+            "MP Lite": new PoseDetector.MediaPipePoseDetector(modelAssetUrl("mediapipe/pose_landmarker_lite.task")),
         },
         tools: [
             new PoseAnalysisTool.AngleAnalysisTool(),
@@ -64,11 +65,11 @@ export const FEATURE_REGISTRY: Record<string, FeatureConfig> = {
         description: 'Track Ball Data File',
         DataClass: TrackBallData,
         detectors: {
-            "YOLO11x Ball": new BallDetector.YOLOBallDetector("./external/models/yolo11/yolo11x_web_model/model.json", 32),
-            "YOLO11l Ball": new BallDetector.YOLOBallDetector("./external/models/yolo11/yolo11l_web_model/model.json", 32),
-            "YOLO11m Ball": new BallDetector.YOLOBallDetector("./external/models/yolo11/yolo11m_web_model/model.json", 32),
-            "YOLO11n Ball": new BallDetector.YOLOBallDetector("./external/models/yolo11/yolo11n_web_model/model.json", 32),
-            "YOLO11s Ball": new BallDetector.YOLOBallDetector("./external/models/yolo11/yolo11s_web_model/model.json", 32),
+            "YOLO11x Ball": new BallDetector.YOLOBallDetector(modelAssetUrl("yolo11/yolo11x_web_model/model.json"), 32),
+            "YOLO11l Ball": new BallDetector.YOLOBallDetector(modelAssetUrl("yolo11/yolo11l_web_model/model.json"), 32),
+            "YOLO11m Ball": new BallDetector.YOLOBallDetector(modelAssetUrl("yolo11/yolo11m_web_model/model.json"), 32),
+            "YOLO11n Ball": new BallDetector.YOLOBallDetector(modelAssetUrl("yolo11/yolo11n_web_model/model.json"), 32),
+            "YOLO11s Ball": new BallDetector.YOLOBallDetector(modelAssetUrl("yolo11/yolo11s_web_model/model.json"), 32),
         },
         tools: [new BallAnalysis.BallAnalysisTool()],
         hasEditor: true,
@@ -79,11 +80,11 @@ export const FEATURE_REGISTRY: Record<string, FeatureConfig> = {
         description: 'Track Bat Data File',
         DataClass: TrackBatData,
         detectors: {
-            "YOLO11x Bat": new BatDetector.YOLOBatDetector("./external/models/yolo11/yolo11x-seg_web_model/model.json", 34),
-            "YOLO11l Bat": new BatDetector.YOLOBatDetector("./external/models/yolo11/yolo11l-seg_web_model/model.json", 34),
-            "YOLO11m Bat": new BatDetector.YOLOBatDetector("./external/models/yolo11/yolo11m-seg_web_model/model.json", 34),
-            "YOLO11n Bat": new BatDetector.YOLOBatDetector("./external/models/yolo11/yolo11n-seg_web_model/model.json", 34),
-            "YOLO11s Bat": new BatDetector.YOLOBatDetector("./external/models/yolo11/yolo11s-seg_web_model/model.json", 34),
+            "YOLO11x Bat": new BatDetector.YOLOBatDetector(modelAssetUrl("yolo11/yolo11x-seg_web_model/model.json"), 34),
+            "YOLO11l Bat": new BatDetector.YOLOBatDetector(modelAssetUrl("yolo11/yolo11l-seg_web_model/model.json"), 34),
+            "YOLO11m Bat": new BatDetector.YOLOBatDetector(modelAssetUrl("yolo11/yolo11m-seg_web_model/model.json"), 34),
+            "YOLO11n Bat": new BatDetector.YOLOBatDetector(modelAssetUrl("yolo11/yolo11n-seg_web_model/model.json"), 34),
+            "YOLO11s Bat": new BatDetector.YOLOBatDetector(modelAssetUrl("yolo11/yolo11s-seg_web_model/model.json"), 34),
         },
         tools: [new BatAnalysis.BatAnalysisTool()],
         hasEditor: true,

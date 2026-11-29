@@ -73,7 +73,7 @@ function GenericPanelLayoutComponent<T>(
     });
     return defaults;
     // colSizes를 의존성에 넣으면 리사이즈 중에도 계속 갱신되므로, 구조적 변화시에만 갱신합니다.
-  }, [groups.length, isColChanged]);
+  }, [groups, colSizes]);
 
   const memoizedRowDefaults = useMemo(() => {
     const defaults: Record<string, number> = {};
@@ -83,7 +83,7 @@ function GenericPanelLayoutComponent<T>(
       });
     });
     return defaults;
-  }, [groups, isRowChanged]);
+  }, [groups, rowSizesMap]);
 
   return (
     <Div className="generic-panel-container" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative', backgroundColor: vars.background, boxSizing: 'border-box' }}>

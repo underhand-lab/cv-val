@@ -7,15 +7,20 @@ import koTranslation from './locales/ko/translation.json';
 import { Box, Button, Div, FixedFooter, InputFile, InputSlider, Wrapper } from '@shared/bridges/UIBridge.ts';
 import i18n from '@shared/utils/i18n';
 import { saveBlobWithPicker } from "@shared/utils/save-blob";
+import { setCVValLocaleRegistrar } from '@cv-val/core/data/cvval-analysis-tool-manager';
 
 i18n.addResourceBundle('en', 'translation', enTranslation, true, true);
 i18n.addResourceBundle('ko', 'translation', koTranslation, true, true);
+setCVValLocaleRegistrar((lng, resources) => {
+	i18n.addResourceBundle(lng, 'translation', resources as any, true, true);
+});
 
-import { useModuleLoader } from '@cv-val/hooks/useModuleLoader';
-import PanelModuleContainer from '@packages/cv-val/component/panel-module-container/PanelModuleContainer';
+import { useModuleLoader } from '@cv-val/gui/hooks/useModuleLoader';
+import PanelModuleContainer from '@cv-val/gui/component/panel-module-container/PanelModuleContainer';
 
 import Navigation from '@apps/common/bridges/NavigationBridge';
-import VideoProcessorModal from '@packages/cv-val/component/VideoProcessorModal';
+import VideoProcessorModal from '@cv-val/gui/component/VideoProcessorModal';
+import { toCVValBlob } from '@cv-val/gui/browser/cvval-file-handler';
 import { ToolAddModal, AppSettingsModal } from '@apps/features/app/components';
 
 import { useAppLogic } from '@apps/features/app/hooks/useAppLogic';
@@ -68,7 +73,7 @@ const AppPage: React.FC = () => {
 			}, 1000 / fps);
 		}
 		return () => clearInterval(interval);
-	}, [isPlaying, logic.processedData, logic.setCurrentIdx]);
+	}, [isPlaying, logic, logic.processedData, logic.setCurrentIdx]);
 
 	const handleTogglePlay = () => {
 		const frameCnt = logic.processedData ? logic.processedData.getFrameCnt() : 0;
@@ -131,7 +136,7 @@ const AppPage: React.FC = () => {
 						name: t('navigation.save', '저장'), action: async () => {
 							if (!logic.processedData || logic.processedData.getFrameCnt() === 0) return;
 							try {
-								const blob = await logic.processedData.toBlob();
+								const blob = await toCVValBlob(logic.processedData);
 								await saveBlobWithPicker(blob, logic.processedData.getName(),
 									[{ description: '통합 분석 데이터', accept: { 'application/cvval': ['.cvval'] } }],
 									true, 'cvval');

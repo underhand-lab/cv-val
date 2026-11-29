@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 
-import { CVValData } from '@cv-val/data/cvval-data';
+import { CVValData } from '@cv-val/core/data/cvval-data';
 
 import featureName from '../ constant';
 import { PoseData } from '../core/pose-data';

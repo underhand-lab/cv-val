@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CVValData } from '@packages/cv-val/data/cvval-data';
-import { AnalysisModule } from '@packages/cv-val/types/analysis-module';
-import { useProcessor } from '@packages/cv-val/hooks/useProcessor';
+import { CVValData } from '@cv-val/core/data/cvval-data';
+import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
+import { useProcessor } from '@cv-val/gui/hooks/useProcessor';
+import { loadCVValFromFile } from '@cv-val/gui/browser/cvval-file-handler';
 import { FEATURE_REGISTRY, ALL_DETECTORS, ALL_AVAILABLE_MODULES } from '../../../FeatureRegistry';
 import { useTrackBallFrame } from '@apps/features/track-ball/hooks/useTrackBallFrame';
 import { useTrackBatFrame } from '@apps/features/track-bat/hooks/useTrackBatFrame';
@@ -74,7 +75,7 @@ export const useAppLogic = (): AppLogic => {
       }
       const newData = new CVValData();
       if (type === 'unified') {
-        await newData.loadFromFile(file, FEATURE_REGISTRY, loadVideo);
+        await loadCVValFromFile(file, FEATURE_REGISTRY, loadVideo, newData);
       } else {
         const config = FEATURE_REGISTRY[type];
         const featureData = new config.DataClass();
