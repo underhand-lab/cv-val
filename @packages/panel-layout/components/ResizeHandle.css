@@ -1,0 +1,33 @@
+.panel-resize-handle-line {
+  background-color: var(--cv-primary);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.panel-resize-handle:hover > .panel-resize-handle-line {
+  opacity: 1;
+}
+
+body:has([data-workspace-popup]) .panel-column-group > .panel-resize-handle {
+  cursor: default !important;
+}
+
+body:has([data-workspace-popup]) .panel-resize-handle-line {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-resize-handle-line {
+    transition: none;
+  }
+}
+
+/* Keep the first move and release in the workspace when crossing embedded content. */
+.panel-column-group:has(> .panel-resize-handle[data-separator="active"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 999;
+}

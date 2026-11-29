@@ -82,7 +82,6 @@ const ModuleContainerItem = forwardRef<HTMLDivElement, Props>((props, ref) => {
       style={{ 
         ...moduleItemStyles.card, 
         backgroundColor: vars.box, 
-        borderColor: vars.surface,
         ...style 
       }}
       className={`${className} analysis-grid-item grid-item-card ${isSettingsOpen ? 'isSetting' : ''}`}

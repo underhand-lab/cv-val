@@ -127,7 +127,7 @@ const InputSlider: React.FC<InputSliderProps> = ({
                     width: '100%',
                     height: '6px',
                     borderRadius: '3px',
-                    backgroundColor: vars.surface, // 현재 테마 텍스트 색상의 투명 버전
+                    backgroundColor: vars.sliderTrack,
                 }} />
 
                 {/* 진행 상태 바 */}

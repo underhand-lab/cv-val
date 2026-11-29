@@ -21,7 +21,7 @@ export interface PanelGroupProps<T> {
     e: React.DragEvent,
     zone?: "center",
   ) => void;
-  onPanelDrop: (cIdx: number, rIdx: number) => void;
+  onPanelDrop: (cIdx: number, rIdx: number, event: React.DragEvent, zone?: "center") => void;
   onPanelDragLeave: () => void;
   onTabDragStart: (iIdx: number, e: React.DragEvent) => void;
   onDragEnd: () => void;
@@ -47,16 +47,24 @@ export function PanelGroup<T>({
   onDragEnd,
 }: PanelGroupProps<T>) {
   const { t } = useTranslation();
+  const handleDrop = (event: React.DragEvent, zone?: "center") => {
+    event.preventDefault();
+    event.stopPropagation();
+    onPanelDrop(cIdx, rIdx, event, zone);
+  };
 
   return (
     <Div
+      data-panel-column={cIdx}
+      data-panel-row={rIdx}
       style={{
         display: "flex",
         flexDirection: "column",
         width: "100%",
         height: "100%",
-        backgroundColor: vars.box,
-        border: `none`,
+        backgroundColor: vars.background,
+        borderRadius: uiTokens.radius.md,
+        overflow: "hidden",
         position: "relative",
         minWidth: 0,
         minHeight: 0,
@@ -68,26 +76,28 @@ export function PanelGroup<T>({
         e.preventDefault(); // 드롭 대상임을 브라우저 및 폴리필에 명시적으로 알림
         onPanelDragOver(cIdx, rIdx, e);
       }}
-      onDrop={(e) => {
-        e.preventDefault();
-        e.stopPropagation(); // 드롭 이벤트가 상위로 퍼져나가지 않도록 차단
-        onPanelDrop(cIdx, rIdx);
+      onDrop={handleDrop}
+      onDragLeave={(event) => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+          onPanelDragLeave();
+        }
       }}
-      onDragLeave={onPanelDragLeave}
     >
       {/* Tab Bar: 탭 영역 드래그 시 stopPropagation으로 'center' 드롭 유도 */}
       <Div
+        data-panel-tab-bar
         style={{
           display: "flex",
           backgroundColor: vars.background,
-          borderBottom: `1px solid ${vars.surface}`,
           zIndex: 100,
           minHeight: "32px",
+          paddingTop: uiTokens.space.xs,
           flexDirection: "row",
           WebkitTapHighlightColor: "transparent", // 모바일 터치 하이라이트 제거
           touchAction: "none",
           WebkitUserSelect: "none",
         }}
+        onDrop={(event) => handleDrop(event, "center")}
         onDragOver={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -99,6 +109,7 @@ export function PanelGroup<T>({
           style={{
             display: "flex",
             overflowX: "auto",
+            gap: uiTokens.space.xs,
             minWidth: 0,
             scrollbarWidth: "none",
             flexDirection: "row",
@@ -116,6 +127,7 @@ export function PanelGroup<T>({
             return (
               <Div
                 key={id}
+                data-panel-tab={iIdx}
                 draggable={true}
                 onDragStart={(e) => onTabDragStart(iIdx, e)}
                 onDragEnd={onDragEnd}
@@ -126,11 +138,9 @@ export function PanelGroup<T>({
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  backgroundColor: isActive ? vars.box : "transparent",
-                  borderRight: `1px solid ${vars.surface}`,
-                  borderTop: isActive
-                    ? `2px solid ${vars.primary}`
-                    : "2px solid transparent",
+                  backgroundColor: isActive ? vars.box : vars.surface,
+                  borderTopLeftRadius: uiTokens.radius.sm,
+                  borderTopRightRadius: uiTokens.radius.sm,
                   minWidth: "fit-content",
                   userSelect: "none",
                   transition: "all 0.1s",
@@ -163,7 +173,13 @@ export function PanelGroup<T>({
                     variant="icon"
                     aria-label={t('common.close', 'Close')}
                     onClick={(e) => { e.stopPropagation(); onRemoveItem(id); }}
-                  >✕</Button>
+                    style={{ display: 'flex', alignItems: 'center' }}
+                  >
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="m6 6 12 12M18 6 6 18" />
+                    </svg>
+                  </Button>
                 </Div>
               </Div>
             );
@@ -182,17 +198,24 @@ export function PanelGroup<T>({
               borderRadius: 0,
               display: 'flex',
               alignItems: 'center',
-              borderLeft: `1px solid ${vars.surface}`,
-              fontSize: uiTokens.fontSize.body,
             }}
           >
-            +
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
           </Button>
         )}
       </Div>
 
       {/* Content Area */}
-      <Div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
+      <Div style={{
+        flex: 1,
+        position: "relative",
+        overflow: "hidden",
+        backgroundColor: vars.box,
+        borderTopRightRadius: uiTokens.radius.md,
+      }}>
         {group.map((id) => {
           const item = itemsMap[id];
           if (!item || activeTabId !== id) return null;

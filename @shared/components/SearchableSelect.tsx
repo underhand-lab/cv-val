@@ -75,7 +75,8 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
   return (
     <Div 
-      ref={containerRef} 
+      ref={containerRef}
+      data-input-trigger
       style={{ position: 'relative', width: '100%', opacity: (isMobile && isEditable) ? 0.5 : 1, ...style }}
       onClick={handleActivation}
       onTouchEnd={(e) => {
@@ -102,7 +103,8 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
       
       {isOpen && createPortal(
         <Div 
-          ref={menuRef} 
+          ref={menuRef}
+          data-workspace-popup
           onClick={(e) => e.stopPropagation()} 
           onTouchEnd={(e) => e.stopPropagation()}
           style={{
@@ -116,13 +118,13 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
             bottom: 'auto',
             height: 'auto',
           }),
-          background: vars.surface,
+          backgroundColor: vars.playbackBackground,
           border: (isMobile && isEditable) ? 'none' : `1px solid ${vars.text}33`,
           borderRadius: '0px',
           padding: '4px 0'
         }}>
           {isMobile && isEditable && (
-            <Div style={{ padding: '12px', background: vars.surface, borderTop: `1px solid ${vars.text}22` }}>
+            <Div style={{ padding: '12px', backgroundColor: vars.playbackBackground, borderTop: `1px solid ${vars.text}22` }}>
               <InputText
                 ref={mobileInputRef}
                 type="text"

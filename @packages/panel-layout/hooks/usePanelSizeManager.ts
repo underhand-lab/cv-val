@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { Layout } from 'react-resizable-panels';
 import { SerializedPanelLayout } from './useGenericPanelLayout';
 import { PanelRow } from './usePanelGroups';
+import type { PanelDropZone } from './usePanelLayoutState';
 
 export const extractSizes = (layoutObj: SerializedPanelLayout | undefined) => {
   const colSizes: Layout = {};
@@ -22,14 +23,13 @@ export const extractSizes = (layoutObj: SerializedPanelLayout | undefined) => {
 export function usePanelSizeManager(
   layout: SerializedPanelLayout | undefined,
   groups: PanelRow[][],
-  dropZone: 'top' | 'bottom' | 'left' | 'right' | 'center' | null,
-  originalOnPanelDrop: (cIdx: number, rIdx: number) => void
+  originalOnPanelDrop: (cIdx: number, rIdx: number, targetZone: PanelDropZone) => void
 ) {
   const [colSizes, setColSizes] = useState<Layout>(() => extractSizes(layout).colSizes);
   const [rowSizesMap, setRowSizesMap] = useState<Record<number, Layout>>(() => extractSizes(layout).rowSizesMap);
 
-  const onPanelDrop = useCallback((cIdx: number, rIdx: number) => {
-    if (dropZone && dropZone !== 'center') {
+  const onPanelDrop = useCallback((cIdx: number, rIdx: number, dropZone: PanelDropZone) => {
+    if (dropZone !== 'center') {
       if (dropZone === 'left' || dropZone === 'right') {
         const currentColWidths: number[] = [];
         for (let i = 0; i < groups.length; i++) {
@@ -70,8 +70,8 @@ export function usePanelSizeManager(
         }
       }
     }
-    originalOnPanelDrop(cIdx, rIdx);
-  }, [dropZone, originalOnPanelDrop, groups, colSizes, rowSizesMap]);
+    originalOnPanelDrop(cIdx, rIdx, dropZone);
+  }, [originalOnPanelDrop, groups, colSizes, rowSizesMap]);
 
   // 레이아웃 정보 주입 시 상태 동기화
   const [lastInjectedLayout, setLastInjectedLayout] = useState<SerializedPanelLayout | undefined>(layout);

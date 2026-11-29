@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
-import { usePanelLayoutState } from './usePanelLayoutState';
+import { usePanelLayoutState, type PanelDropPoint } from './usePanelLayoutState';
 import { usePanelRegistry } from './usePanelRegistry';
 import { usePanelSizeManager } from './usePanelSizeManager';
 
@@ -84,15 +84,21 @@ export function useGenericPanelLayout<T>(
   const state = usePanelLayoutState(wrappedItems, handleReorder, maxColumns, maxRows, layout);
   const { 
     groups, itemsMap, activeTabMap, setActiveTabMap, 
-    lastInteractedItemId, onPanelDrop: originalOnPanelDrop, dropZone 
+    lastInteractedItemId, onPanelDrop: originalOnPanelDrop, getPanelDropZone
   } = state;
 
   const {
     colSizes, setColSizes,
     rowSizesMap, setRowSizesMap,
-    onPanelDrop,
+    onPanelDrop: applyPanelDrop,
     updateFromLayout
-  } = usePanelSizeManager(layout, groups, dropZone, originalOnPanelDrop);
+  } = usePanelSizeManager(layout, groups, originalOnPanelDrop);
+
+  const commitPanelDrop = (cIdx: number, rIdx: number, point: PanelDropPoint, zone?: 'center') => {
+    const targetZone = getPanelDropZone(cIdx, rIdx, point, zone);
+    if (targetZone) applyPanelDrop(cIdx, rIdx, targetZone);
+    else state.handleDragEnd();
+  };
 
   // [요구사항 1] 구조 변경 감지 (key 전환 및 균등 배분용)
   const lastStructureRef = useRef({ colCount: groups.length, rowCounts: groups.map(g => g.length) });
@@ -168,7 +174,9 @@ export function useGenericPanelLayout<T>(
 
   return {
     ...state,
-    onPanelDrop,
+    commitPanelDrop,
+    onPanelDrop: (cIdx: number, rIdx: number, event: React.DragEvent, zone?: 'center') =>
+      commitPanelDrop(cIdx, rIdx, { element: event.currentTarget, clientX: event.clientX, clientY: event.clientY }, zone),
     colSizes,
     setColSizes,
     rowSizesMap,

@@ -1,5 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type DragEvent } from 'react';
 import { usePanelGroups, PanelRow } from './usePanelGroups';
+
+export type PanelDropZone = 'top' | 'bottom' | 'left' | 'right' | 'center';
+export type PanelDropPoint = { element: Element; clientX: number; clientY: number; tabBar?: boolean };
 
 export function usePanelLayoutState<T extends { id: string }>(
   items: T[],
@@ -18,9 +21,9 @@ export function usePanelLayoutState<T extends { id: string }>(
     pendingInsertTargetRef
   } = usePanelGroups(items, onReorderItems, layout);
 
-  const [draggedPos, setDraggedPos] = useState<{ cIdx: number; rIdx: number; iIdx: number } | null>(null);
+  const draggedPosRef = useRef<{ cIdx: number; rIdx: number; iIdx: number } | null>(null);
   const [dragOverPos, setDragOverPos] = useState<{ cIdx: number; rIdx: number } | null>(null);
-  const [dropZone, setDropZone] = useState<'top' | 'bottom' | 'left' | 'right' | 'center' | null>(null);
+  const [dropZone, setDropZone] = useState<PanelDropZone | null>(null);
 
   const pendingAddTargetRef = useRef<string | null>(null);
   const lastInteractedItemId = useRef<string | null>(null);
@@ -115,26 +118,21 @@ export function usePanelLayoutState<T extends { id: string }>(
     prevGroupsRef.current = groups;
   }, [groups, items, setActiveTabMap, onReorderItems]);
 
-  const onPanelDragOver = (cIdx: number, rIdx: number, e: React.DragEvent, zone?: 'center') => {
-    e.preventDefault();
-    if (draggedPos?.cIdx === cIdx && draggedPos?.rIdx === rIdx && groups[cIdx][rIdx].tabs.length === 1) return;
+  const getPanelDropZone = (cIdx: number, rIdx: number, point: PanelDropPoint, zone?: 'center') => {
+    const draggedPos = draggedPosRef.current;
+    if (!draggedPos || (draggedPos.cIdx === cIdx && draggedPos.rIdx === rIdx && groups[cIdx][rIdx].tabs.length === 1)) return null;
+    if (zone === 'center') return zone;
 
-    if (zone === 'center') {
-      setDragOverPos({ cIdx, rIdx });
-      setDropZone('center');
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const rect = point.element.getBoundingClientRect();
+    const x = point.clientX - rect.left;
+    const y = point.clientY - rect.top;
     const edge = 0.2;
-    let targetZone: typeof dropZone = 'center';
+    let targetZone: PanelDropZone = 'center';
 
     if (x < rect.width * edge) targetZone = 'left';
     else if (x > rect.width * (1 - edge)) targetZone = 'right';
-    else if (y < rect.height * edge) targetZone = 'top';
-    else if (y > rect.height * (1 - edge)) targetZone = 'bottom';
+    else if (!point.tabBar && y < rect.height * edge) targetZone = 'top';
+    else if (!point.tabBar && y > rect.height * (1 - edge)) targetZone = 'bottom';
 
     if (maxColumns && (targetZone === 'left' || targetZone === 'right') && groups.length >= maxColumns) {
       targetZone = 'center';
@@ -143,21 +141,28 @@ export function usePanelLayoutState<T extends { id: string }>(
       targetZone = 'center';
     }
 
-    setDragOverPos({ cIdx, rIdx });
+    return targetZone;
+  };
+
+  const previewPanelDrop = (cIdx: number, rIdx: number, point: PanelDropPoint, zone?: 'center') => {
+    const targetZone = getPanelDropZone(cIdx, rIdx, point, zone);
+    setDragOverPos(targetZone ? { cIdx, rIdx } : null);
     setDropZone(targetZone);
   };
 
-  const onPanelDrop = (cIdx: number, rIdx: number) => {
-  if (draggedPos && dropZone) {
+  const onPanelDrop = (cIdx: number, rIdx: number, targetZone: PanelDropZone) => {
+    const draggedPos = draggedPosRef.current;
+    if (!draggedPos) return;
+
     const draggedId = groups[draggedPos.cIdx][draggedPos.rIdx].tabs[draggedPos.iIdx];
     const targetRowId = groups[cIdx][rIdx].id;
     lastInteractedItemId.current = draggedId;
-    handleDropLogic(draggedPos, { cIdx, rIdx }, dropZone);
-    // Ensure the target row receives focus on the dragged item after merge
-    setActiveTabMap(prev => ({ ...prev, [targetRowId]: draggedId }));
-  }
-  handleDragEnd();
-};
+    handleDropLogic(draggedPos, { cIdx, rIdx }, targetZone);
+    if (targetZone === 'center') {
+      setActiveTabMap(prev => ({ ...prev, [targetRowId]: draggedId }));
+    }
+    handleDragEnd();
+  };
 
   const onPanelDragLeave = () => {
     setDragOverPos(null);
@@ -165,7 +170,7 @@ export function usePanelLayoutState<T extends { id: string }>(
   };
 
   const handleDragEnd = () => {
-    setDraggedPos(null);
+    draggedPosRef.current = null;
     onPanelDragLeave();
   };
 
@@ -174,14 +179,16 @@ export function usePanelLayoutState<T extends { id: string }>(
     itemsMap,
     activeTabMap,
     setActiveTabMap,
-    draggedPos,
-    setDraggedPos,
+    setDraggedPos: (position: NonNullable<typeof draggedPosRef.current>) => { draggedPosRef.current = position; },
+    getPanelDropZone,
     dragOverPos,
     dropZone,
     pendingAddTargetRef,
     pendingInsertTargetRef,
     lastInteractedItemId,
-    onPanelDragOver,
+    previewPanelDrop,
+    onPanelDragOver: (cIdx: number, rIdx: number, event: DragEvent, zone?: 'center') =>
+      previewPanelDrop(cIdx, rIdx, { element: event.currentTarget, clientX: event.clientX, clientY: event.clientY }, zone),
     onPanelDrop,
     onPanelDragLeave,
     handleDragEnd,

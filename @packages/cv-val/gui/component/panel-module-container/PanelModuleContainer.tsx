@@ -81,12 +81,17 @@ const PanelModuleContainer: React.FC<Props> = ({
       variant="icon"
       aria-label={t('settings.title')}
       aria-expanded={!!settingsOpenMap[id]}
+      style={{ display: 'flex', alignItems: 'center' }}
       onClick={(event) => {
         event.stopPropagation();
         handleToggleSettings(id);
       }}
     >
-      <span aria-hidden="true">⚙️</span>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+        <path d="M10 3h4l.6 2.6 1.7 1 2.6-.8 2 3.4-2 1.8v2l2 1.8-2 3.4-2.6-.8-1.7 1L14 21h-4l-.6-2.6-1.7-1-2.6.8-2-3.4 2-1.8v-2l-2-1.8 2-3.4 2.6.8 1.7-1z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
     </Button>
   );
 
