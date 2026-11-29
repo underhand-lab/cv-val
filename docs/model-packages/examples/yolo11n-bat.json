@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "yolo11n-bat",
+  "version": "1.0.0",
+  "label": "YOLO11n Bat",
+  "resultType": "bat",
+  "adapter": {
+    "id": "tfjs-yolo-bat",
+    "apiVersion": 1
+  },
+  "entrypoint": "assets/model.json",
+  "files": [
+    {
+      "path": "assets/model.json",
+      "size": 346740,
+      "sha256": "0eec2e669a105da8137baedc787e0e826c6501f061173cb358d8bf3c1ddc481d"
+    },
+    {
+      "path": "assets/group1-shard1of3.bin",
+      "size": 4194304,
+      "sha256": "f9ff91b638417b60372d40736bf30b2293af2bffc34187011c4b4fb6fb37f227"
+    },
+    {
+      "path": "assets/group1-shard2of3.bin",
+      "size": 4194304,
+      "sha256": "f372d2f5c6a7b1bb66e23b5bced2c567a94c433397be0d3b99b05e99f0b4daca"
+    },
+    {
+      "path": "assets/group1-shard3of3.bin",
+      "size": 3255912,
+      "sha256": "b5acaffc931308109c2959a19dca115d56cebc2aaeccb3e19f0360624f659ea8"
+    }
+  ]
+}
