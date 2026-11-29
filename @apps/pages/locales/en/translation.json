@@ -1,4 +1,28 @@
 {
+  "models": {
+    "title": "Model management",
+    "importFolder": "Import folder",
+    "importZip": "Import ZIP",
+    "working": "Updating models…",
+    "installed": "Installed packages",
+    "empty": "No installed packages",
+    "remove": "Remove",
+    "unavailable": "Adapter unavailable",
+    "catalog": "Catalog",
+    "download": "Download",
+    "cancelling": "Cancelling…",
+    "cancelled": "Transfer cancelled",
+    "noSpace": "There is not enough space to install the model.",
+    "isInstalled": "Installed",
+    "replace": "Install this version",
+    "bundled": "Included with app",
+    "phase": {
+      "preparing": "Preparing model…",
+      "downloading": "Downloading model…",
+      "installing": "Installing model…",
+      "committing": "Saving installation…"
+    }
+  },
   "settings": {
     "title": "Settings",
     "themeMode": "Theme Mode",

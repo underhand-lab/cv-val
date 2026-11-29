@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "yolo11n-ball-onnx",
+  "version": "1.0.0",
+  "label": "YOLO11n Ball ONNX",
+  "resultType": "ball",
+  "adapter": {
+    "id": "onnx-yolo11-ball",
+    "apiVersion": 1
+  },
+  "entrypoint": "assets/yolo11n-ball.onnx",
+  "files": [
+    {
+      "path": "assets/yolo11n-ball.onnx",
+      "size": 10718363,
+      "sha256": "cc3f8ba6223d4a92072e6872c3b17f2aaab95ad574f7802475ce3e457659c753"
+    }
+  ]
+}

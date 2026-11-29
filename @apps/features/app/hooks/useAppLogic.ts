@@ -1,10 +1,13 @@
-import { useState, useCallback, useEffect, ChangeEvent, Dispatch, SetStateAction } from 'react';
+import { useState, useRef, useCallback, useEffect, ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CVValData } from '@cv-val/core/data/cvval-data';
 import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
 import { useProcessor } from '@cv-val/gui/hooks/useProcessor';
 import { loadCVValFromFile } from '@cv-val/gui/browser/cvval-file-handler';
-import { FEATURE_REGISTRY, ALL_DETECTORS, ALL_AVAILABLE_MODULES } from '../../../FeatureRegistry';
+import { FEATURE_REGISTRY, ALL_AVAILABLE_MODULES } from '../../../FeatureRegistry';
+import { openAnalysisDetector } from '@apps/models/desktop';
+import { useModelTransfer } from '@apps/models/useModelTransfer';
+import type { ModelProgress } from '@shared/models/contract';
 import { useTrackBallFrame } from '@apps/features/track-ball/hooks/useTrackBallFrame';
 import { useTrackBatFrame } from '@apps/features/track-bat/hooks/useTrackBatFrame';
 
@@ -23,6 +26,8 @@ export interface AppLogic {
   errorMessage: string | null;
   progress: { current: number; total: number };
   isProcessing: boolean;
+  modelProgress: ModelProgress | null;
+  cancellingModel: boolean;
   cancelProcessing: () => void;
   ballFrame: ReturnType<typeof useTrackBallFrame>;
   batFrame: ReturnType<typeof useTrackBatFrame>;
@@ -47,6 +52,8 @@ export const useAppLogic = (): AppLogic => {
     { ...ALL_AVAILABLE_MODULES["Video"] }
   ]);
   const [confValue, setConfValue] = useState(0.5);
+  const analysisRunning = useRef(false);
+  const modelTransfer = useModelTransfer();
   const [editingType, setEditingType] = useState<'ball' | 'bat' | null>(null);
 
   const { status, progress, isProcessing, errorMessage, loadVideo, runInference, cancelProcessing } = useProcessor();
@@ -113,13 +120,28 @@ export const useAppLogic = (): AppLogic => {
   };
 
   const handleProcessVideo = async (type: string, modelKey: string) => {
-    const config = FEATURE_REGISTRY[type];
-    const featureData = new config.DataClass();
-    const result = await runInference(ALL_DETECTORS[type][modelKey], type, processedData, featureData);
-    if (config.tools.length > 0) result.addAnalysisTools(type, config.tools);
-    if (featureData.setConf) featureData.setConf(config.defaultConf || 0.5);
-    setProcessedData(result);
-    setCurrentIdx(0);
+    if (analysisRunning.current) throw new Error('Analysis is already running');
+    analysisRunning.current = true;
+    try {
+      const config = FEATURE_REGISTRY[type];
+      const featureData = new config.DataClass();
+      const { detector, release } = await modelTransfer.run(options => openAnalysisDetector(type, modelKey, options));
+      try {
+        const result = await runInference(detector, type, processedData, featureData);
+        if (config.tools.length > 0) result.addAnalysisTools(type, config.tools);
+        if (featureData.setConf) featureData.setConf(config.defaultConf || 0.5);
+        setProcessedData(result);
+        setCurrentIdx(0);
+      } finally {
+        try {
+          await detector.dispose();
+        } finally {
+          await release();
+        }
+      }
+    } finally {
+      analysisRunning.current = false;
+    }
   };
 
   const handleAddModule = (type: string) => {
@@ -168,8 +190,10 @@ export const useAppLogic = (): AppLogic => {
     status,
     errorMessage,
     progress,
-    isProcessing,
-    cancelProcessing,
+    isProcessing: isProcessing || modelTransfer.progress !== null,
+    modelProgress: modelTransfer.progress,
+    cancellingModel: modelTransfer.cancelling,
+    cancelProcessing: modelTransfer.progress ? modelTransfer.cancel : cancelProcessing,
     ballFrame,
     batFrame,
     loadData,

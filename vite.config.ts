@@ -7,9 +7,12 @@ import { cpSync } from 'node:fs';
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd());
   const remoteModels = command === 'build' && mode === 'web' && Boolean(env.VITE_WEB_MODEL_BASE_URL?.trim());
+  const mobileModels = command === 'build' && mode === 'mobile';
+  const filterModels = remoteModels || mobileModels;
   const publicDir = path.resolve(__dirname, 'public');
   const models = path.join(publicDir, 'external/models');
   const runtime = path.join(models, 'mediapipe/wasm');
+  const poseStarter = path.join(models, 'mediapipe/pose_landmarker_lite.task');
   // 빌드 모드에 따른 base 경로 설정
   const getBase = () => {
     if (mode === 'web') {
@@ -26,12 +29,12 @@ export default defineConfig(({ command, mode }) => {
   };
 
   return {
-    publicDir: remoteModels ? false : publicDir,
+    publicDir: filterModels ? false : publicDir,
     plugins: [
       react(),
       {
-        name: 'copy-web-public-assets',
-        apply: () => remoteModels,
+        name: 'copy-platform-public-assets',
+        apply: () => filterModels,
         writeBundle({ dir }) {
           if (!dir) throw new Error('Web build output directory is required');
           cpSync(publicDir, dir, {
@@ -39,7 +42,8 @@ export default defineConfig(({ command, mode }) => {
             filter(source) {
               if (source === models || runtime.startsWith(source + path.sep)) return true;
               return !source.startsWith(models + path.sep) ||
-                source === runtime || source.startsWith(runtime + path.sep);
+                source === runtime || source.startsWith(runtime + path.sep) ||
+                (mobileModels && source === poseStarter);
             },
           });
         },

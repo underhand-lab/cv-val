@@ -9,7 +9,7 @@ export class YOLOBatDetector {
     private topK: number;
     private detector: tf.GraphModel | null = null;
 
-    constructor(weightURL: string, classId: number, topK: number = 5) {
+    constructor(weightURL: string, classId: number, topK: number = 5, private readonly weightUrlConverter?: (name: string) => Promise<string>) {
         this.weightURL = weightURL;
         this.offscreenCanvas = document.createElement('canvas');
         this.inputSize = 640;
@@ -20,7 +20,14 @@ export class YOLOBatDetector {
     async initialize(): Promise<void> {
         await tf.setBackend('webgl');
         await tf.ready();
-        this.detector = await tf.loadGraphModel(this.weightURL);
+        this.detector = await tf.loadGraphModel(this.weightURL, this.weightUrlConverter
+            ? { weightUrlConverter: this.weightUrlConverter }
+            : undefined);
+    }
+
+    dispose(): void {
+        this.detector?.dispose();
+        this.detector = null;
     }
 
     async process(imageSource: ImageSource): Promise<BatDetectedObject[]> {
