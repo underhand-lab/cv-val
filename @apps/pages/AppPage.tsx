@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import enTranslation from './locales/en/translation.json';
@@ -20,20 +20,41 @@ import PanelModuleContainer from '@cv-val/gui/component/panel-module-container/P
 
 import Navigation from '@apps/common/bridges/NavigationBridge';
 import VideoProcessorModal from '@cv-val/gui/component/VideoProcessorModal';
+import { ANALYSIS_FILE_EXTENSIONS } from '@apps/features/app/analysis-file-converters';
 import { toCVValBlob } from '@cv-val/gui/browser/cvval-file-handler';
 import { ToolAddModal, AppSettingsModal } from '@apps/features/app/components';
 
-import { useAppLogic } from '@apps/features/app/hooks/useAppLogic';
+import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/features/app/hooks/useAppLogic';
 
-import { ALL_AVAILABLE_MODULES, ALL_DETECTORS } from '../FeatureRegistry';
+import { ALL_AVAILABLE_MODULES } from '../FeatureRegistry';
+import { listAnalysisModels } from '@apps/models/catalog';
+import { CANCELLED } from '@shared/models/transfer';
+import { getModelStorage } from '@apps/models/desktop';
+import ModelStorageModal from '@apps/models/ModelStorageModal';
+import type { InstalledModel } from '@shared/models/contract';
 import { vars, getSystemTheme, setThemeMode, setGlobalFont } from '@shared/bridges/UIBridge.ts';
 
-const ALL_EXTENSIONS = '.cvp,.cvbl,.cvbt,.cvval,.mp4,.mov,.avi,.mkv,.webm';
+const ALL_EXTENSIONS = [...ANALYSIS_FILE_EXTENSIONS, ...VIDEO_EXTENSIONS].join(',');
 
 const AppPage: React.FC = () => {
 	const { t } = useTranslation();
 	const logic = useAppLogic();
 	const [isProcessModalOpen, setProcessModalOpen] = useState(false);
+	const [modelError, setModelError] = useState<string | null>(null);
+	const [isModelStorageOpen, setModelStorageOpen] = useState(false);
+	const [installedModels, setInstalledModels] = useState<InstalledModel[]>([]);
+	const modelStorage = getModelStorage();
+	const analysisModels = useMemo(() => listAnalysisModels(installedModels), [installedModels]);
+	const refreshModels = useCallback(async () => {
+		setInstalledModels(await modelStorage.list());
+	}, [modelStorage]);
+
+	useEffect(() => {
+		const refresh = () => { void refreshModels().catch(console.error); };
+		refresh();
+		window.addEventListener('focus', refresh);
+		return () => window.removeEventListener('focus', refresh);
+	}, [refreshModels]);
 	const [isToolModalOpen, setToolModalOpen] = useState(false);
 	const [isSettingsModalOpen, setSettingsModalOpen] = useState(false);
 	const [toolModalResolve, setToolModalResolve] = useState<((value: string | undefined) => void) | null>(null);
@@ -130,6 +151,7 @@ const AppPage: React.FC = () => {
 			<Navigation
 				fileButtons={[
 					{ name: t('settings.title'), action: () => setSettingsModalOpen(true) },
+					{ name: t('models.title', 'Model management'), action: () => { void refreshModels().catch(console.error); setModelStorageOpen(true); } },
 					{ name: t('navigation.newAnalysis', '새 분석'), action: () => { if (logic.processedData.getFrameCnt() > 0) setProcessModalOpen(true); else videoInputRef.current?.click(); } },
 					{ name: t('navigation.load', '불러오기'), action: () => dataInputRef.current?.click() },
 					{
@@ -197,21 +219,27 @@ const AppPage: React.FC = () => {
 				/>
 			</Div></Box></FixedFooter><VideoProcessorModal
 				isOpen={isProcessModalOpen}
-				onClose={() => setProcessModalOpen(false)}
-				analysisMap={ALL_DETECTORS}
+				onClose={() => { setModelError(null); setProcessModalOpen(false); }}
+				analysisMap={analysisModels}
 				onCancel={logic.cancelProcessing}
 				onProcess={async (type, model) => {
+					setModelError(null);
 					try {
 						await logic.handleProcessVideo(type, model);
 						setProcessModalOpen(false);
+						void refreshModels().catch(console.error);
 					} catch (error) {
-						console.error(error);
+						const message = error instanceof Error ? error.message : String(error);
+						if (message.endsWith(CANCELLED)) setModelError(t('models.cancelled'));
+						else if (message !== 'Processing cancelled') setModelError(message);
 					}
 				}}
 				isProcessing={logic.isProcessing}
 				progress={logic.progress}
+				modelProgress={logic.modelProgress}
+				cancellingModel={logic.cancellingModel}
 				statusKey={`label-${logic.status}`}
-				errorMessage={logic.errorMessage}
+				errorMessage={modelError ?? logic.errorMessage}
 			/>
 
 			<ToolAddModal
@@ -219,6 +247,14 @@ const AppPage: React.FC = () => {
 				onClose={() => handleToolModalSelection(undefined)}
 				onToolSelect={handleToolModalSelection}
 				pluginInputRef={pluginInputRef}
+			/>
+
+			<ModelStorageModal
+				isOpen={isModelStorageOpen}
+				close={() => setModelStorageOpen(false)}
+				storage={modelStorage}
+				installed={installedModels}
+				refresh={refreshModels}
 			/>
 
 			<AppSettingsModal

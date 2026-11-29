@@ -1,61 +1,63 @@
 import * as tf from '@tensorflow/tfjs';
-import { DetectedObject } from '../../types';
+import type { BallEngineCandidate } from '@apps/models/engine-contract';
 
 export type ImageSource = HTMLCanvasElement | HTMLImageElement | HTMLVideoElement | ImageBitmap | OffscreenCanvas;
+
+export interface BallGraph {
+    execute(input: tf.Tensor4D): tf.Tensor | tf.Tensor[] | Promise<tf.Tensor | tf.Tensor[]>;
+    dispose(): void | Promise<void>;
+}
 
 export class YOLOBallDetector {
     private weightURL: string;
     private offscreenCanvas: HTMLCanvasElement;
     private classId: number;
-    private threshold: number;
-    private detector: tf.GraphModel | null = null;
+    private detector: BallGraph | null = null;
 
-    constructor(weightURL: string, classId: number) {
+    constructor(
+        weightURL: string, classId: number,
+        private readonly weightUrlConverter?: (name: string) => Promise<string>,
+        private readonly loadGraph?: (url: string) => Promise<BallGraph>,
+    ) {
         this.weightURL = weightURL;
         this.offscreenCanvas = document.createElement('canvas');
         this.classId = classId;
-        this.threshold = 0.25; // 최소 신뢰도 기준 추가
     }
 
     async initialize(): Promise<void> {
         await tf.setBackend('webgl');
         await tf.ready();
-        this.detector = await tf.loadGraphModel(this.weightURL);
+        if (this.loadGraph) {
+            this.detector = await this.loadGraph(this.weightURL);
+            return;
+        }
+        this.detector = await tf.loadGraphModel(this.weightURL, this.weightUrlConverter
+            ? { weightUrlConverter: this.weightUrlConverter }
+            : undefined);
     }
 
-    async process(imageSource: ImageSource): Promise<DetectedObject[]> {
-        if (!this.detector) {
-            throw new Error("Detector not initialized. Call initialize() first.");
-        }
+    dispose(): void | Promise<void> {
+        const graph = this.detector;
+        this.detector = null;
+        return graph?.dispose();
+    }
+
+    async process(imageSource: ImageSource): Promise<BallEngineCandidate[]> {
+        if (!this.detector) throw new Error('Detector not initialized. Call initialize() first.');
 
         const inputTensor = await this.preProcess(imageSource);
-
-        const resizedTensor = tf.tidy(() => {
-            return tf.image.resizeBilinear(inputTensor, [640, 640])
-                .div(255.0)
-                .expandDims(0) as tf.Tensor4D;
-        });
-
-        const predictions = await this.detector.execute(resizedTensor);
-        
-        const width = (imageSource as any).width || (imageSource as any).videoWidth;
-        const height = (imageSource as any).height || (imageSource as any).videoHeight;
-
-        const detectedObjects = await this.postProcess(
-            predictions, 
-            width,
-            height
-        );
-
-        inputTensor.dispose();
-        resizedTensor.dispose();
-        if (Array.isArray(predictions)) {
-            predictions.forEach(p => p.dispose());
-        } else {
-            predictions.dispose();
+        let resizedTensor: tf.Tensor4D | undefined;
+        let predictions: tf.Tensor | tf.Tensor[] | undefined;
+        try {
+            resizedTensor = tf.tidy(() => tf.image.resizeBilinear(inputTensor, [640, 640])
+                .div(255.0).expandDims(0) as tf.Tensor4D);
+            predictions = await this.detector.execute(resizedTensor);
+            const width = (imageSource as any).width || (imageSource as any).videoWidth;
+            const height = (imageSource as any).height || (imageSource as any).videoHeight;
+            return await this.postProcess(predictions, width, height);
+        } finally {
+            tf.dispose([inputTensor, resizedTensor, predictions]);
         }
-
-        return detectedObjects; // 이제 배열을 반환합니다.
     }
 
     private async preProcess(imageSource: ImageSource): Promise<tf.Tensor3D> {
@@ -80,7 +82,7 @@ export class YOLOBallDetector {
         predictions: tf.Tensor | tf.Tensor[], 
         originalWidth: number, 
         originalHeight: number
-    ): Promise<DetectedObject[]> {
+    ): Promise<BallEngineCandidate[]> {
         const outputTensor = Array.isArray(predictions) ? predictions[0] : predictions;
         const originalSize = Math.max(originalWidth, originalHeight);
         const scale = originalSize / 640;
@@ -88,7 +90,7 @@ export class YOLOBallDetector {
         const transposedTensor = tf.transpose(outputTensor, [0, 2, 1]);
         const detections = await transposedTensor.array() as number[][][];
 
-        const candidates: DetectedObject[] = []; 
+        const candidates: BallEngineCandidate[] = [];
         const classIdToFilter = this.classId;
         const [allDetections] = detections;
 

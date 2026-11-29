@@ -61,6 +61,11 @@ export class MediaPipePoseDetector {
     /**
      * @param {ImageBitmap} image - 입력 이미지 비트맵
      */
+    dispose(): void {
+        this.poseDetector?.close();
+        this.poseDetector = undefined;
+    }
+
     async process(image: ImageBitmap): Promise<PoseDetectionResult | null> {
         if (!this.poseDetector) {
             console.error('PoseLandmarker가 초기화되지 않았습니다.');

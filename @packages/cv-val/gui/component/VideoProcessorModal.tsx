@@ -5,6 +5,8 @@ import SearchableSelect from '@shared/components/SearchableSelect';
 import vars from '@shared/components/ui-brick/variables';
 
 import { useTranslation } from 'react-i18next';
+import type { ModelProgress } from '@shared/models/contract';
+import { ModelTransferStatus } from '@shared/models/ModelTransferStatus';
 
 interface VideoProcessorModalProps {
 	isOpen: boolean;
@@ -16,6 +18,8 @@ interface VideoProcessorModalProps {
 	isProcessing: boolean;
 	progress: { current: number; total: number };
 	statusKey?: string;
+	modelProgress?: ModelProgress | null;
+	cancellingModel?: boolean;
 	errorMessage?: string | null;
 }
 
@@ -29,6 +33,8 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 	isProcessing,
 	progress,
 	statusKey,
+	modelProgress,
+	cancellingModel = false,
 	errorMessage
 }) => {
 	const { t } = useTranslation();
@@ -36,20 +42,13 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 	const [selectedType, setSelectedType] = useState<string>('');
 	const [selectedModel, setSelectedModel] = useState<string>('');
 
-	// 초기값 설정 및 맵 변경 대응
 	useEffect(() => {
-		if (types.length > 0 && !selectedType) {
-			setSelectedType(types[0]);
-		}
-	}, [analysisMap, types, selectedType]);
+		setSelectedType(type => Object.hasOwn(analysisMap, type) ? type : Object.keys(analysisMap)[0] ?? '');
+	}, [analysisMap]);
 
 	useEffect(() => {
-		if (selectedType && analysisMap[selectedType]) {
-			const models = Object.keys(analysisMap[selectedType]);
-			if (models.length > 0) {
-				setSelectedModel(models[0]);
-			}
-		}
+		const models = analysisMap[selectedType] ?? {};
+		setSelectedModel(model => Object.hasOwn(models, model) ? model : Object.keys(models)[0] ?? '');
 	}, [selectedType, analysisMap]);
 
 	const handleStart = () => {
@@ -58,7 +57,10 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 		}
 	};
 
-	const currentModels = selectedType ? Object.keys(analysisMap[selectedType] || {}) : [];
+	const currentModels = Object.entries(analysisMap[selectedType] ?? {}).map(([id, model]) => ({
+		label: typeof model === 'string' ? model : id,
+		value: id,
+	}));
 
 	return (
 		<Modal
@@ -90,7 +92,7 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 							<SearchableSelect
 								value={selectedModel}
 								sections={[{ 
-									options: currentModels.map(m => ({ label: m, value: m })) 
+									options: currentModels
 								}]}
 								onChange={setSelectedModel}
 								placeholder={t('settings.searchModel', '모델 검색...')}
@@ -103,31 +105,35 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 					<Button
 						style={{ width: '100%', margin: '0px', padding: '12px 24px', fontSize: '16px' }}
 						onClick={handleStart}
-						disabled={!selectedType || !selectedModel || isProcessing}
+						disabled={!currentModels.some(model => model.value === selectedModel) || isProcessing}
 					>
 						{isProcessing ? t('shared.processing', '처리 중...') : t('shared.startAnalysis', '분석 시작')}
 					</Button>
-					{isProcessing && onCancel && (
+					{isProcessing && onCancel && modelProgress?.phase !== 'committing' && (
 						<Button
 							style={{ width: '100%', margin: '8px 0 0', padding: '10px 24px', fontSize: '14px' }}
 							onClick={onCancel}
+							disabled={cancellingModel}
 						>
 							{t('shared.cancel', '취소')}
 						</Button>
 					)}
 
 					<Div id="status-section" style={{ marginTop: '15px' }}>
-						<p style={{ fontSize: '14px', color: '#666' }}>
-							{statusKey ? t(`status.${statusKey}`, statusKey) : ''}
-							{isProcessing && progress.total > 0 && ` : ${progress.current} / ${progress.total}`}
-						</p>
+						{modelProgress && <ModelTransferStatus progress={modelProgress} cancelling={cancellingModel} />}
+						{!modelProgress && (
+							<p style={{ fontSize: '14px', color: '#666' }}>
+								{statusKey ? t(`status.${statusKey}`, statusKey) : ''}
+								{isProcessing && progress.total > 0 && ` : ${progress.current} / ${progress.total}`}
+							</p>
+						)}
 						{errorMessage && (
 							<p style={{ fontSize: '13px', color: '#c0392b', marginTop: '6px' }}>
 								{t('status.errorDetail', 'Error detail')}: {errorMessage}
 							</p>
 						)}
 
-						<Div id="progress-bar-container" style={{
+						{!modelProgress && <Div id="progress-bar-container" style={{
 							width: 'calc(100% - 20px)', height: '10px', background: vars.surface, borderRadius: '5px', overflow: 'hidden'
 						}}>
 							<Div
@@ -139,7 +145,7 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 									transition: 'width 0.3s ease'
 								}}
 							></Div>
-						</Div>
+						</Div>}
 					</Div>
 				</Div>
 			</Div>

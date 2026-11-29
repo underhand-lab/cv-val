@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "yolo11n-ball",
+  "version": "1.0.0",
+  "label": "YOLO11n Ball",
+  "resultType": "ball",
+  "adapter": {
+    "id": "tfjs-yolo-ball",
+    "apiVersion": 1
+  },
+  "entrypoint": "assets/model.json",
+  "files": [
+    {
+      "path": "assets/model.json",
+      "size": 320799,
+      "sha256": "249ea5415456efbf769893317f704e9887776fd9d1ac2d94bfc1bd980ae73ac7"
+    },
+    {
+      "path": "assets/group1-shard1of3.bin",
+      "size": 4194304,
+      "sha256": "6501dee815f84160159d3585717be1bbb3a1e01ad0b0cd07b2258e062b21c4e8"
+    },
+    {
+      "path": "assets/group1-shard2of3.bin",
+      "size": 4194304,
+      "sha256": "bf4babc9638d4f1f1a2147dbb63ce59575378477d20ff4179ffb2a500fba8fea"
+    },
+    {
+      "path": "assets/group1-shard3of3.bin",
+      "size": 2246140,
+      "sha256": "a68bd3baa1593c095133321324352370317d24c22e2198d9f962008c798a59e3"
+    }
+  ]
+}

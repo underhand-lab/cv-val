@@ -1,13 +1,26 @@
-import { contextBridge } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 
-type IpcApiResponse<T = void> = Promise<{
-  success: boolean;
-  data?: T;
-  message?: string;
-}>;
-// Custom APIs for renderer
-const api = {}
+import type { DesktopModels, ModelProgress } from '../@shared/models/contract';
+
+const models: DesktopModels = {
+  list: () => ipcRenderer.invoke('models:list'),
+  importPackage: (kind, requestId) => ipcRenderer.invoke('models:import', kind, requestId),
+  catalog: () => ipcRenderer.invoke('models:catalog'),
+  download: (id, version, requestId) => ipcRenderer.invoke('models:download', id, version, requestId),
+  remove: id => ipcRenderer.invoke('models:remove', id),
+  acquire: id => ipcRenderer.invoke('models:acquire', id),
+  onProgress(requestId, listener) {
+    const receive = (_event: Electron.IpcRendererEvent, id: string, progress: ModelProgress) => {
+      if (id === requestId) listener(progress);
+    };
+    ipcRenderer.on('models:progress', receive);
+    return () => { ipcRenderer.removeListener('models:progress', receive); };
+  },
+  cancelTransfer: requestId => ipcRenderer.send('models:cancel', requestId),
+  release: token => ipcRenderer.invoke('models:release', token),
+};
+const api = { models };
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.

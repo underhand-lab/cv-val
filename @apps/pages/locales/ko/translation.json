@@ -1,4 +1,28 @@
 {
+  "models": {
+    "title": "모델 관리",
+    "importFolder": "폴더 가져오기",
+    "importZip": "ZIP 가져오기",
+    "working": "모델 처리 중…",
+    "installed": "설치된 패키지",
+    "empty": "설치된 패키지가 없습니다",
+    "remove": "삭제",
+    "unavailable": "어댑터 연결 대기",
+    "catalog": "카탈로그",
+    "download": "다운로드",
+    "cancelling": "취소 중…",
+    "cancelled": "모델 설치를 취소했습니다.",
+    "noSpace": "모델을 설치할 저장 공간이 부족합니다.",
+    "isInstalled": "설치됨",
+    "replace": "이 버전 설치",
+    "bundled": "앱에 포함됨",
+    "phase": {
+      "preparing": "모델 준비 중…",
+      "downloading": "모델 다운로드 중…",
+      "installing": "모델 설치 중…",
+      "committing": "설치 정보 저장 중…"
+    }
+  },
   "settings": {
     "title": "설정",
     "themeMode": "테마 모드",
