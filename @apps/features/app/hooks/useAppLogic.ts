@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CVValData } from '@cv-val/core/data/cvval-data';
 import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
 import { useProcessor } from '@cv-val/gui/hooks/useProcessor';
-import { loadCVValFromFile } from '@cv-val/gui/browser/cvval-file-handler';
+import { convertAnalysisFile } from '../analysis-file-converters';
 import { FEATURE_REGISTRY, ALL_AVAILABLE_MODULES } from '../../../FeatureRegistry';
 import { openAnalysisDetector } from '@apps/models/desktop';
 import { useModelTransfer } from '@apps/models/useModelTransfer';
@@ -11,7 +11,7 @@ import type { ModelProgress } from '@shared/models/contract';
 import { useTrackBallFrame } from '@apps/features/track-ball/hooks/useTrackBallFrame';
 import { useTrackBatFrame } from '@apps/features/track-bat/hooks/useTrackBatFrame';
 
-const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
+export const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
 
 export interface AppLogic {
   processedData: CVValData;
@@ -60,38 +60,16 @@ export const useAppLogic = (): AppLogic => {
   const ballFrame = useTrackBallFrame(processedData);
   const batFrame = useTrackBatFrame(processedData);
 
-  const getFeatureTypeByFile = (fileName: string) => {
-    const name = fileName.toLowerCase();
-    if (name.endsWith('.cvp')) return 'pose';
-    if (name.endsWith('.cvbl')) return 'ball';
-    if (name.endsWith('.cvbt')) return 'bat';
-    if (name.endsWith('.cvval')) return 'unified';
-    if (VIDEO_EXTENSIONS.some(ext => name.endsWith(ext))) return 'video';
-    return 'pose';
-  };
-
   const loadData = useCallback(async (file: File) => {
     if (!file) return;
-    const type = getFeatureTypeByFile(file.name);
     try {
-      if (type === 'video') {
-        const result = await loadVideo([file] as any, new CVValData());
+      if (VIDEO_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext))) {
+        const result = await loadVideo([file], new CVValData());
         setProcessedData(result);
         setCurrentIdx(0);
         return "openProcessModal";
       }
-      const newData = new CVValData();
-      if (type === 'unified') {
-        await loadCVValFromFile(file, FEATURE_REGISTRY, loadVideo, newData);
-      } else {
-        const config = FEATURE_REGISTRY[type];
-        const featureData = new config.DataClass();
-        await featureData.loadFromFile(file);
-        newData.set(type, featureData);
-        newData.setName(file.name);
-        if (config.tools.length > 0) newData.addAnalysisTools(type, config.tools);
-      }
-      setProcessedData(newData);
+      setProcessedData(await convertAnalysisFile(file, loadVideo));
       setCurrentIdx(0);
     } catch (err) {
       console.error(err);

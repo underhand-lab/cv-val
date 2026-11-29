@@ -20,10 +20,11 @@ import PanelModuleContainer from '@cv-val/gui/component/panel-module-container/P
 
 import Navigation from '@apps/common/bridges/NavigationBridge';
 import VideoProcessorModal from '@cv-val/gui/component/VideoProcessorModal';
+import { ANALYSIS_FILE_EXTENSIONS } from '@apps/features/app/analysis-file-converters';
 import { toCVValBlob } from '@cv-val/gui/browser/cvval-file-handler';
 import { ToolAddModal, AppSettingsModal } from '@apps/features/app/components';
 
-import { useAppLogic } from '@apps/features/app/hooks/useAppLogic';
+import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/features/app/hooks/useAppLogic';
 
 import { ALL_AVAILABLE_MODULES } from '../FeatureRegistry';
 import { listAnalysisModels } from '@apps/models/catalog';
@@ -33,7 +34,7 @@ import ModelStorageModal from '@apps/models/ModelStorageModal';
 import type { InstalledModel } from '@shared/models/contract';
 import { vars, getSystemTheme, setThemeMode, setGlobalFont } from '@shared/bridges/UIBridge.ts';
 
-const ALL_EXTENSIONS = '.cvp,.cvbl,.cvbt,.cvval,.mp4,.mov,.avi,.mkv,.webm';
+const ALL_EXTENSIONS = [...ANALYSIS_FILE_EXTENSIONS, ...VIDEO_EXTENSIONS].join(',');
 
 const AppPage: React.FC = () => {
 	const { t } = useTranslation();
