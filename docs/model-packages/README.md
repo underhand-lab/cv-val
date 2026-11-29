@@ -95,3 +95,5 @@ assets/
 [`onnx-yolo11-ball` 예제 매니페스트](examples/yolo11n-ball-onnx.json)는 자체 포함 ONNX 파일 하나를 사용한다. 입력은 FP32 NHWC `[1,640,640,3]`, 출력은 FP32 `[1,84,8400]`이어야 한다. 이 출력 계약은 변환한 YOLO11n 모델을 대상으로 한다.
 
 ONNX 파일을 매니페스트에 지정한 `assets/yolo11n-ball.onnx`에 넣고 ZIP으로 설치한다. 추론은 앱에 포함된 ONNX Runtime Web의 CPU Wasm 백엔드에서 실행하며, 전·후처리와 결과 데이터는 기존 공 검출 경로를 사용한다. ONNX 모델 파일은 사용자가 설치한 패키지에서 읽는다.
+
+새 모델 어댑터를 구현할 때는 [분석 엔진 추가 가이드](analysis-engines.md)의 유형별 결과 계약과 검증 절차를 참고한다.

@@ -1,4 +1,4 @@
-import { Vector3 } from "@common/lib/math/vector"
+import type { Vector3 } from '@shared/lib/math/vector';
 
 export interface JointCoordinate {
     x: number;

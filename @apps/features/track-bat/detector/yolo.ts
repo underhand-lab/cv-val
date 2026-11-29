@@ -1,5 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
-import { BatDetectedObject, ImageSource } from '../../types';
+import type { BatDetectedObject, ImageSource } from '../types';
 
 export class YOLOBatDetector {
     private weightURL: string;

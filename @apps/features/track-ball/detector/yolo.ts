@@ -1,5 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
-import { DetectedObject } from '../../types';
+import type { BallEngineCandidate } from '@apps/models/engine-contract';
 
 export type ImageSource = HTMLCanvasElement | HTMLImageElement | HTMLVideoElement | ImageBitmap | OffscreenCanvas;
 
@@ -42,7 +42,7 @@ export class YOLOBallDetector {
         return graph?.dispose();
     }
 
-    async process(imageSource: ImageSource): Promise<DetectedObject[]> {
+    async process(imageSource: ImageSource): Promise<BallEngineCandidate[]> {
         if (!this.detector) throw new Error('Detector not initialized. Call initialize() first.');
 
         const inputTensor = await this.preProcess(imageSource);
@@ -82,7 +82,7 @@ export class YOLOBallDetector {
         predictions: tf.Tensor | tf.Tensor[], 
         originalWidth: number, 
         originalHeight: number
-    ): Promise<DetectedObject[]> {
+    ): Promise<BallEngineCandidate[]> {
         const outputTensor = Array.isArray(predictions) ? predictions[0] : predictions;
         const originalSize = Math.max(originalWidth, originalHeight);
         const scale = originalSize / 640;
@@ -90,7 +90,7 @@ export class YOLOBallDetector {
         const transposedTensor = tf.transpose(outputTensor, [0, 2, 1]);
         const detections = await transposedTensor.array() as number[][][];
 
-        const candidates: DetectedObject[] = []; 
+        const candidates: BallEngineCandidate[] = [];
         const classIdToFilter = this.classId;
         const [allDetections] = detections;
 
