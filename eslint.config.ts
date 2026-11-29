@@ -14,7 +14,6 @@ export default defineConfig([
     'out/**',
     'android/**',
     'ios/**',
-    'expo-app/dist/**',
     'public/external/**',
     'src/_legacy/**',
   ]),
