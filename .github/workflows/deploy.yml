@@ -32,6 +32,8 @@ jobs:
 
       - name: Build
         run: npm run build:web
+        env:
+          VITE_WEB_MODEL_BASE_URL: ${{ vars.WEB_MODEL_BASE_URL || (github.event.repository.private == false && format('https://raw.githubusercontent.com/{0}/{1}/public/external/models', github.repository, github.sha)) || '' }}
 
       # 빌드 결과물(dist)을 Artifact로 업로드
       - name: Upload artifact

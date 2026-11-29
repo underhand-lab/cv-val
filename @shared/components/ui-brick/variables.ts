@@ -6,11 +6,49 @@ export interface ThemeVars {
     box: string;
     text: string;
     font: string;
+    navText: string;
 }
 
-export const lightTheme: ThemeVars = {
+const brand = {
     primary: '#6799fa',
     secondary: 'rgb(28, 36, 74)',
+    navText: '#c6cbdc',
+};
+
+export const uiTokens = {
+    fontSize: { compact: 12, mobile: 14, body: 15, control: 16, heading: 20 },
+    space: { xxs: 2, xs: 4, sm: 8, md: 10, lg: 16, xl: 20 },
+    radius: { sm: 5, md: 10 },
+    button: {
+        text: '#111827',
+        hover: '#5a8be0',
+        shadow: '0 4px 6px rgb(103 153 250 / 30%)',
+        hoverShadow: '0 6px 10px rgb(103 153 250 / 60%)',
+        hoverTransform: 'translateY(-3px)',
+        transition: 'background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease',
+        navTransition: 'color 0.2s linear',
+        disabledOpacity: 0.45,
+        focus: '2px solid currentColor',
+    },
+    update: { background: '#e74c3c', text: '#111827' },
+    glass: {
+        background: 'rgb(255 255 255 / 40%)',
+        boxShadow: '0 4px 30px rgb(0 0 0 / 10%)',
+        backdropFilter: 'blur(5px)',
+        WebkitBackdropFilter: 'blur(5px)',
+    },
+    checkbox: {
+        width: 32,
+        height: 18,
+        thumb: 14,
+        thumbColor: '#fff',
+        thumbShadow: '0 1px 3px rgb(0 0 0 / 20%)',
+        animation: '0.2s ease-in-out',
+    },
+};
+
+export const lightTheme: ThemeVars = {
+    ...brand,
     background: '#ccc',
     surface: '#f8f8f8',
     box: '#f0f0f0',
@@ -19,8 +57,7 @@ export const lightTheme: ThemeVars = {
 };
 
 export const darkTheme: ThemeVars = {
-    primary: '#6799fa',
-    secondary: 'rgb(28, 36, 74)',
+    ...brand,
     background: '#101010',
     surface: '#313131',
     box: '#212121',
@@ -65,18 +102,305 @@ export const setThemeMode = (mode: 'light' | 'dark') => {
     const target = mode === 'light' ? lightTheme : darkTheme;
     Object.assign(vars, target);
 
-    // 테마 변경 시 기본 글꼴로 덮어씌워지는 것을 방지하기 위해 저장된 글꼴 재적용
-    const savedFont = localStorage.getItem(FONT_STORAGE_KEY);
-    if (savedFont) vars.font = savedFont;
-
     if (typeof window !== 'undefined') {
+        const savedFont = localStorage.getItem(FONT_STORAGE_KEY);
+        if (savedFont) vars.font = savedFont;
         localStorage.setItem(THEME_STORAGE_KEY, mode);
+        applyDocumentTheme();
     }
 };
 
 export const setGlobalFont = (font: string) => {
     vars.font = font;
     localStorage.setItem(FONT_STORAGE_KEY, font);
+    applyDocumentTheme();
 };
 
+function applyDocumentTheme() {
+    const root = document.documentElement.style;
+    root.setProperty('--cv-primary', vars.primary);
+    root.setProperty('--cv-secondary', vars.secondary);
+    root.setProperty('--cv-background', vars.background);
+    root.setProperty('--cv-text', vars.text);
+    root.setProperty('--cv-surface', vars.surface);
+    root.setProperty('--cv-font', vars.font);
+}
+
+export function installDocumentStyles() {
+    applyDocumentTheme();
+    const style = document.createElement('style');
+    style.textContent = documentStyles;
+    document.head.append(style);
+}
+
 export default vars;
+
+const { checkbox } = uiTokens;
+
+const documentStyles = `
+@font-face {
+  font-family: "Giants";
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2307-1@1.1/Giants-Regular.woff2")
+    format("woff2");
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Giants_Bold";
+  src: url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2307-1@1.1/Giants-Bold.woff2")
+    format("woff2");
+  font-weight: 500;
+  font-style: normal;
+}
+
+input[type="color"] {
+  width: 25px;
+}
+
+body {
+  width: 100%;
+  height: 100%;
+  background-color: var(--cv-background);
+  color: var(--cv-text);
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  text-align: center;
+  line-height: 180%;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  word-break: keep-all;
+}
+
+:root {
+  color: var(--cv-text);
+  background-color: var(--cv-background);
+  font-family: var(--cv-font);
+}
+
+ul {
+  list-style-type: circle;
+  list-style-position: inside;
+  margin: 0;
+  padding: 0;
+}
+
+ol {
+  list-style-position: inside;
+  padding-inline-start: 0px;
+}
+
+hr {
+  width: 100%;
+  border-top: 1px dashed #ccc;
+  margin: 5px 0;
+}
+
+ol li,
+ul li {
+  margin: 20px auto;
+}
+
+a,
+a:visited {
+  text-decoration: none;
+  color: inherit;
+}
+
+h1 {
+  font-size: ${uiTokens.fontSize.heading}px;
+}
+
+button {
+  display: inline-block;
+  font-size: ${uiTokens.fontSize.body}px;
+  background-color: var(--cv-primary);
+  color: ${uiTokens.button.text};
+  border: none;
+  border-radius: ${uiTokens.radius.sm}px;
+  padding: 5px 10px;
+  margin: 5px;
+  line-height: normal;
+  user-select: none;
+}
+
+select {
+  padding: 6px 12px;
+}
+
+details > div {
+  padding-bottom: 10px;
+}
+
+summary h1 {
+  display: inline-block;
+  font-size: ${uiTokens.fontSize.heading}px;
+}
+
+table {
+  width: 100%;
+  margin: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  border: 1px solid var(--cv-surface);
+  padding: ${uiTokens.space.sm}px;
+  overflow-x: auto;
+}
+
+#boxes > .container {
+  padding: 0;
+}
+
+.container {
+  width: calc(100% - 60px);
+  text-align: center;
+  position: relative;
+  padding: 10px 15px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.slider > .container {
+  padding: 10px 15px;
+}
+
+canvas {
+  display: block;
+}
+
+#wrapper {
+  width: 100%;
+  height: 100%;
+  background-color: var(--cv-background);
+  color: var(--cv-text);
+  align-items: center;
+  margin: 0;
+  text-align: center;
+  line-height: 180%;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  word-break: keep-all;
+}
+
+#boxes {
+  display: flex;
+  gap: ${uiTokens.space.xl}px;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  padding: 20px 0;
+}
+
+#status-section {
+  margin-top: ${uiTokens.space.xl}px;
+}
+
+#progress-bar-container {
+  background-color: var(--cv-secondary);
+  border-radius: ${uiTokens.radius.sm}px;
+  height: 10px;
+  margin: ${uiTokens.space.md}px;
+}
+
+#progress-bar {
+  background-color: var(--cv-primary);
+  height: 100%;
+  width: 0;
+  border-radius: ${uiTokens.radius.sm}px;
+  transition: width 0.3s ease;
+}
+
+#download-section {
+  margin-top: ${uiTokens.space.xl}px;
+}
+
+#download-link {
+  background-color: var(--cv-primary);
+  color: ${uiTokens.button.text};
+  padding: 10px 20px;
+  text-decoration: none;
+  border-radius: ${uiTokens.radius.sm}px;
+  transition: background-color 0.3s;
+}
+
+.viewer-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: ${uiTokens.space.xl}px;
+}
+
+#frameInfo {
+  margin-top: ${uiTokens.space.md}px;
+  font-size: 1.2em;
+}
+
+.divide {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: ${uiTokens.space.md}px;
+  overflow-x: auto;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-view {
+  display: flex;
+  flex-direction: column;
+  gap: ${uiTokens.space.md}px;
+}
+
+nav h1, .nav h1 { font-weight: normal; font-size: ${uiTokens.fontSize.body}px; margin: 0; }
+nav a, .nav a { transition: ${uiTokens.button.navTransition}; }
+nav a:hover, .nav a:hover { color: var(--cv-primary); }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+#root { height: 100%; width: 100%; background: var(--cv-background); }
+.ui-brick-button:focus-visible,
+.ui-brick-toggle-trigger:focus-visible { outline: ${uiTokens.button.focus}; }
+.ui-brick-button:focus-visible { outline-offset: -${uiTokens.space.xxs}px; }
+.ui-brick-toggle-trigger:focus-visible { outline-offset: ${uiTokens.space.xxs}px; }
+
+.ui-brick-toggle-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  width: ${checkbox.width}px;
+  height: ${checkbox.height}px;
+  background-color: var(--cv-background);
+  border-radius: ${checkbox.height / 2}px;
+  position: relative;
+  transition: background-color ${checkbox.animation};
+  margin: 0;
+  border: 1px solid var(--cv-surface);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.ui-brick-toggle-checkbox::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: ${checkbox.thumb}px;
+  height: ${checkbox.thumb}px;
+  background-color: ${checkbox.thumbColor};
+  border-radius: 50%;
+  transition: transform ${checkbox.animation};
+  box-shadow: ${checkbox.thumbShadow};
+}
+.ui-brick-toggle-checkbox:checked {
+  background-color: var(--cv-primary);
+  border-color: var(--cv-primary);
+}
+.ui-brick-toggle-checkbox:checked::after { transform: translateX(${checkbox.thumb}px); }
+.ui-brick-toggle-checkbox:focus-visible {
+  outline: ${uiTokens.button.focus};
+  outline-offset: ${uiTokens.space.xxs}px;
+}
+`;

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '@shared/utils/i18n';
-import { Div, vars } from "@shared/bridges/UIBridge";
+import { Button, Div, vars, uiTokens } from "@shared/bridges/UIBridge";
 import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
 import { GenericPanelLayout, GenericPanelLayoutHandle } from '@packages/panel-layout/components/GenericPanelLayout';
 import ModuleContainerItem, { registeredModuleTypes } from '@cv-val/gui/component/panel-module-container/PanelModuleContainerItem';
@@ -75,6 +75,21 @@ const PanelModuleContainer: React.FC<Props> = ({
     return t(`analysisTools.${moduleType}`, module.title);
   };
 
+  const renderSettingsButton = (id: string) => (
+    <Button
+      type="button"
+      variant="icon"
+      aria-label={t('settings.title')}
+      aria-expanded={!!settingsOpenMap[id]}
+      onClick={(event) => {
+        event.stopPropagation();
+        handleToggleSettings(id);
+      }}
+    >
+      <span aria-hidden="true">⚙️</span>
+    </Button>
+  );
+
   return (
     <GenericPanelLayout
       ref={layoutRef}
@@ -91,27 +106,17 @@ const PanelModuleContainer: React.FC<Props> = ({
       maxColumns={maxColumns}
       maxRows={maxRows}
       renderTabLabel={(module, isActive, id) => (
-        <Div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '12px', color: vars.text, fontWeight: isActive ? 'bold' : 'normal' }}>
+        <Div style={{ display: 'flex', alignItems: 'center', gap: uiTokens.space.sm }}>
+          <span style={{ fontSize: uiTokens.fontSize.compact, color: vars.text, fontWeight: isActive ? 'bold' : 'normal' }}>
             {getModuleTitle(module)}
           </span>
-          {isActive && (
-            <button
-              onClick={(e) => { e.stopPropagation(); handleToggleSettings(id); }}
-              style={{
-                background: 'none', border: 'none', cursor: 'pointer', padding: '2px',
-                fontSize: '10px', opacity: settingsOpenMap[id] ? 1 : 0.6
-              }}
-            >
-              ⚙️
-            </button>
-          )}
+          {isActive && renderSettingsButton(id)}
         </Div>
       )}
       emptyPlaceholder={
         <Div style={{
           flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: vars.text, opacity: 0.5, fontSize: '14px'
+          color: vars.text, opacity: 0.5, fontSize: uiTokens.fontSize.mobile
         }}>
           활성화된 분석 도구가 없습니다. 상단 메뉴에서 도구를 추가해주세요.
         </Div>
@@ -128,9 +133,9 @@ const PanelModuleContainer: React.FC<Props> = ({
           settings={settingsMap[id] ?? module.defaultSettings}
           onSettingsChange={(newSettings) => handleSettingsChange(id, newSettings)}
           titleNode={
-            <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 8px', borderBottom: `1px solid ${vars.surface}` }}>
-              <span style={{ fontSize: '12px', fontWeight: 'bold' }}>{getModuleTitle(module)}</span>
-              <button onClick={() => handleToggleSettings(id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>⚙️</button>
+            <Div style={{ display: 'flex', alignItems: 'center', gap: uiTokens.space.sm, padding: '4px 8px', borderBottom: `1px solid ${vars.surface}` }}>
+              <span style={{ fontSize: uiTokens.fontSize.compact, fontWeight: 'bold' }}>{getModuleTitle(module)}</span>
+              {renderSettingsButton(id)}
             </Div>
           }
           style={{

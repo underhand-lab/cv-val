@@ -1,4 +1,4 @@
-import { vars } from '@shared/bridges/UIBridge';
+import { Button, vars, uiTokens } from '@shared/bridges/UIBridge';
 import React from 'react';
 
 export interface NavButton {
@@ -20,8 +20,8 @@ const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolBut
         maxWidth: '100vw',
         boxSizing: 'border-box',
         backgroundColor: vars.secondary,
-        color: '#aaaaaa',
-        fontSize: '15px',
+        color: vars.navText,
+        fontSize: uiTokens.fontSize.body,
         margin: 0,
         zIndex: 2000,
         transition: 'transform 0.5s ease',
@@ -43,9 +43,6 @@ const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolBut
                 flexWrap: 'nowrap',
                 gap: '50px'
             }}>
-                <style>
-                    {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
-                </style>
                 <ul style={{ display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0 }}>
                     <li style={{ margin: 0 }}>
                         CV-Val
@@ -72,12 +69,14 @@ const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolBut
                     <ul style={{ display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: '0 0 0 auto', width: 'max-content', flexShrink: 0 }}>
                         {fileButtons.map((btn) => (
                             <li key={btn.name} style={{ margin: 0 }}>
-                                <button
+                                <Button
+                                    type="button"
+                                    variant="navigation"
                                     onClick={btn.action}
-                                    style={{ padding: '2px 10px', whiteSpace: 'nowrap', fontFamily: vars.font  }}
+                                    style={{ whiteSpace: 'nowrap' }}
                                 >
                                     {btn.name}
-                                </button>
+                                </Button>
                             </li>
                         ))}
                     </ul>

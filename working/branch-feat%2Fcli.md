@@ -38,3 +38,31 @@
 
 * 2026-07-28: Started CLI artifact workflow update.
 * 2026-07-28: Completed CLI artifact workflow update.
+
+## feat/cli 통합 PR · 2026-11-29
+
+### Plan
+
+- [x] 작업 내용을 보존한 뒤 feat/cli로 이동한다.
+- [x] CLI 구조에 맞춰 코드 및 문서 충돌을 해결한다.
+- [x] 통합 빌드와 데이터·CLI 스모크 테스트를 확인한다.
+- [x] 검증 결과와 브랜치 변경을 커밋·PR에 포함할 준비를 마친다.
+
+### Progress
+
+- 작업 트리를 stash에 보존하고 feat/cli로 옮겼다.
+- 충돌 5건을 해결했다. GUI 경로에 모델 주소와 공용 버튼을 반영하고, CLI TODO와 개선 TODO를 함께 보존했다. 기존 루트 작업 기록을 브랜치별 파일로 보존했다.
+
+### Verification
+
+- 원격 모델 주소를 지정한 웹 빌드와 CLI 빌드가 통과했다.
+- 데이터 스모크와 CLI 스모크 4개가 통과했다. 문서 링크와 diff 공백도 확인했다.
+- PR 워크플로에서 다섯 가지 스모크 테스트를 항상 실행하도록 설정했다.
+
+### Pending
+
+- GitHub PR에서 원격 검증 결과를 확인한다. 배포 환경의 원격 웹 모델 및 Electron 오프라인 초기화와 플랫폼별 테마·버튼 런타임 검증은 TODO에 남겼다.
+
+### Change Log
+
+- 2026-11-29 — feat/cli에 UI, 모델 배포, 문서 변경을 통합하고 로컬 검증을 마쳤다.

@@ -125,7 +125,11 @@ The header includes format version, video metadata, video blob size, and ordered
 
 ## Build Asset Notes
 
-Current runtime model assets under `public/external/models` contain 272 files and occupy about 1.0GB. A web build copies those assets into `dist`, so the current `dist` folder is also about 1.0GB. The JavaScript entry chunk is about 2.6MB minified and currently triggers Vite's 500kB chunk-size warning.
+The model assets under `public/external/models` occupy about 1 GiB. Set `VITE_WEB_MODEL_BASE_URL` when building for web to serve model files from a separate HTTP origin. The origin must allow cross-origin requests and preserve the model manifests' relative shard paths. The web build keeps the MediaPipe JavaScript/WASM runtime on the app origin. Model weights are requested when the selected detector initializes.
+
+The GitHub Pages workflow uses the repository variable `WEB_MODEL_BASE_URL` when set, or the exact commit's raw model directory for a public repository. Web development and builds with no configured model origin use the local assets. Electron and Capacitor include all existing model assets and resolve them relative to the app for offline analysis. A configured web build measured about 40 MiB, compared with about 1 GiB for the previous web build.
+
+See [analysis flow and frame memory](docs/analysis/frame-processing.md) for the GUI/CLI boundary, file contracts, and measured frame retention costs.
 
 ## Feature Registry Loading
 
@@ -135,4 +139,6 @@ Current runtime model assets under `public/external/models` contain 272 files an
 
 `src/_legacy` is excluded from lint and should remain read-only reference code until a specific migration or removal task is approved. New work should target `@apps`, `@packages`, and `@shared`.
 
-`@shared/components/ui-brick` owns reusable React UI primitives and theme variables. The root `style/` CSS files provide global layout, navigation, and visual skin styles. New component-level styling should stay with the component or UI bridge unless it is genuinely global page chrome.
+`@shared/components/ui-brick` owns reusable React UI primitives and theme variables. The application installs global layout, focus, and control rules from `variables.ts`. The same module owns theme colors, typography, spacing, radii, and control shadows. Components consume those tokens in their style props. The general, navigation, and icon buttons share one implementation.
+
+See the [design system documentation](docs/design-system/README.md) for token values, usage, and control states.

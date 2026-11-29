@@ -52,7 +52,7 @@ public/
   guide/                # 기능별 Markdown 가이드
 ```
 
-상세한 책임 분리는 [ARCHITECTURE.md](./ARCHITECTURE.md)를 함께 참고하세요.
+상세한 책임 분리는 [아키텍처](ARCHITECTURE.md), 테마와 공용 UI는 [디자인 시스템](docs/design-system/README.md), 진행 기록은 [브랜치별 작업 기록](working/README.md)을 참고하세요.
 
 ## 실행 방법
 

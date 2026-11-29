@@ -1,52 +1,57 @@
-import React, { forwardRef, useState, ButtonHTMLAttributes, ReactNode } from 'react';
-import vars from '../../variables'
+import React, { forwardRef, useState, ButtonHTMLAttributes } from 'react';
+import vars, { uiTokens } from '../../variables';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-    children?: ReactNode;
     noHover?: boolean;
+    variant?: 'primary' | 'navigation' | 'icon';
 }
 
-const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ children, style, noHover, ...props }, ref) => {
+const { button, fontSize, radius, space } = uiTokens;
+
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
+    className, style, noHover, variant = 'primary', disabled,
+    onMouseEnter, onMouseLeave, ...props
+}, ref) => {
     const [isHovered, setIsHovered] = useState(false);
+    const hover = isHovered && !noHover && !disabled;
+    const primary = variant === 'primary';
+    const foreground = primary ? button.text : variant === 'navigation' ? vars.navText : vars.text;
+    const background = primary ? (hover ? button.hover : vars.primary) : 'transparent';
 
     return (
-        <button 
-            ref={ref} 
-            style={{ 
-                ...styles.button, 
+        <button
+            ref={ref}
+            className={className ? `ui-brick-button ${className}` : 'ui-brick-button'}
+            disabled={disabled}
+            style={{
                 fontFamily: vars.font,
-                backgroundColor: vars.primary,
-                ...(isHovered && !noHover ? styles.buttonHover : {}), // noHover가 아닐 때만 hover 스타일 추가
-                ...style 
+                fontSize: variant === 'icon' ? fontSize.compact : fontSize.body,
+                border: 0,
+                borderRadius: primary ? radius.md : radius.sm,
+                padding: primary ? `${space.sm}px ${space.lg}px` :
+                    variant === 'navigation' ? `${space.xxs}px ${space.md}px` : space.xs,
+                margin: 0,
+                boxShadow: primary ? (hover ? button.hoverShadow : button.shadow) : 'none',
+                transform: primary && hover ? button.hoverTransform : undefined,
+                transition: primary ? button.transition : button.navTransition,
+                ...style,
+                backgroundColor: style?.backgroundColor ?? background,
+                color: style?.color ?? (hover && variant === 'navigation' ? vars.primary : foreground),
+                opacity: disabled ? button.disabledOpacity : style?.opacity,
+                cursor: disabled ? 'not-allowed' : style?.cursor ?? 'pointer',
             }}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
+            onMouseEnter={event => {
+                setIsHovered(true);
+                onMouseEnter?.(event);
+            }}
+            onMouseLeave={event => {
+                setIsHovered(false);
+                onMouseLeave?.(event);
+            }}
             {...props}
-        >
-            {children}
-        </button>
+        />
     );
 });
-
-const styles: { [key: string]: React.CSSProperties } = {
-    button: {
-        fontFamily: vars.font,
-        fontSize: '15px',
-        color: 'white',
-        border: 'none',
-        borderRadius: '10px', // Box.jsx와 일치
-        padding: '8px 16px',
-        margin: 0,
-        boxShadow: '0 4px 6px rgba(103, 153, 250, 0.3)', // 브랜드 색상에 맞춘 부드러운 그림자
-        cursor: 'pointer',
-    },
-    buttonHover: {
-        backgroundColor: '#5a8be0', // hover 시 약간 더 어두운 색상
-        boxShadow: '0 6px 10px rgba(103, 153, 250, 0.6)', // hover 시 그림자 강조
-        transform: 'translateY(-3px)', // 약간 위로 올라가는 효과
-        transition: 'background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease',
-    }
-};
 
 Button.displayName = 'Button';
 export default Button;

@@ -1,5 +1,6 @@
-import React from "react";
-import { Div, vars } from "@shared/bridges/UIBridge";
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Div, uiTokens, vars } from "@shared/bridges/UIBridge";
 
 export interface PanelGroupProps<T> {
   cIdx: number;
@@ -45,6 +46,8 @@ export function PanelGroup<T>({
   onTabDragStart,
   onDragEnd,
 }: PanelGroupProps<T>) {
+  const { t } = useTranslation();
+
   return (
     <Div
       style={{
@@ -154,26 +157,13 @@ export function PanelGroup<T>({
                     {(item as any).title ?? ((item as any).name || id)}
                   </span>
                 )}
-                <Div
-                  style={{ display: "flex", alignItems: "center", gap: "4px" }}
-                >
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRemoveItem(id);
-                    }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: vars.text,
-                      cursor: "pointer",
-                      padding: "2px",
-                      fontSize: "10px",
-                      opacity: 0.6,
-                    }}
-                  >
-                    ✕
-                  </button>
+                <Div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <Button
+                    type="button"
+                    variant="icon"
+                    aria-label={t('common.close', 'Close')}
+                    onClick={(e) => { e.stopPropagation(); onRemoveItem(id); }}
+                  >✕</Button>
                 </Div>
               </Div>
             );
@@ -181,28 +171,23 @@ export function PanelGroup<T>({
         </Div>
 
         {onAddItem && (
-          <Div
-            onClick={(e) => {
-              e.stopPropagation();
-              onAddItem();
-            }}
+          <Button
+            type="button"
+            variant="icon"
+            aria-label={t('common.addTool', 'Add Tool')}
+            onClick={(e) => { e.stopPropagation(); onAddItem(); }}
             style={{
               flexShrink: 0,
-              padding: "6px 14px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              backgroundColor: "transparent",
+              padding: `0 ${uiTokens.space.md}px`,
+              borderRadius: 0,
+              display: 'flex',
+              alignItems: 'center',
               borderLeft: `1px solid ${vars.surface}`,
-              color: vars.text,
-              opacity: 0.6,
-              fontSize: "16px",
-              userSelect: "none",
-              transition: "opacity 0.1s",
+              fontSize: uiTokens.fontSize.body,
             }}
           >
             +
-          </Div>
+          </Button>
         )}
       </Div>
 
