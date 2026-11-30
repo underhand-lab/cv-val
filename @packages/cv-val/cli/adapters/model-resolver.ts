@@ -1,5 +1,7 @@
 import { access, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CliException } from '../schema/errors';
 import { CliOptions } from '../schema/types';
 
@@ -34,10 +36,14 @@ async function exists(filePath: string): Promise<boolean> {
 }
 
 export class ModelResolver {
-  constructor(private options: CliOptions) {}
+  constructor(private options: Pick<CliOptions, 'cwd' | 'modelRoot'>) {}
 
   root(): string {
-    return path.resolve(this.options.cwd, this.options.modelRoot ?? 'public/external/models');
+    if (this.options.modelRoot) return path.resolve(this.options.cwd, this.options.modelRoot);
+    const local = path.resolve(this.options.cwd, 'public/external/models');
+    if (existsSync(local)) return local;
+    const bundled = fileURLToPath(new URL('./models/', import.meta.url));
+    return existsSync(bundled) ? bundled : local;
   }
 
   async requireRoot(): Promise<string> {

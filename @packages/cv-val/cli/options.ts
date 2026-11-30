@@ -14,8 +14,10 @@ Options:
   --output <file>    Export output path
   --format <json|csv>
   --type <pose|ball|bat>
-  --frames <count>   Mock frame count for analyze
-  --mock             Use mock frame source and detector
+  --model <id>       Model ID for analysis
+  --add-model <path> Install a model package folder or ZIP (models command)
+  --frames <count>   Maximum number of frames to analyze
+  --mock             No longer supported
   --json             Print machine-readable JSON result
   --quiet            Suppress non-result logs
   --verbose          Print extra diagnostics to stderr
@@ -56,6 +58,14 @@ export function parseOptions(args: string[]): CliOptions {
     switch (arg) {
       case '--input':
         options.input = readValue(args, index, arg);
+        index += 1;
+        break;
+      case '--model':
+        options.model = readValue(args, index, arg);
+        index += 1;
+        break;
+      case '--add-model':
+        options.addModel = readValue(args, index, arg);
         index += 1;
         break;
       case '--output':
