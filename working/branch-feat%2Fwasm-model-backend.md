@@ -159,3 +159,58 @@ Android는 후순위 지원 대상이다. 빌드 설정은 유지되지만 설�
 - [x] 브랜치 이력, 변경 트리 및 작업 트리 상태를 확인하고 새 커밋 참조를 기록한다.
 - 커밋 메시지 재작성 후 모든 브랜치 전용 커밋이 `feat: ...` 형식이고, 리베이스 전후 최종 트리 해시가 동일함을 확인했다.
 - 정리된 작업 커밋: `ee77adc`, `051676d`, `c883617`, `79608a0`, `13fed14`, `10acd37`, `347ebad`, `8675827`.
+
+## PR CLI 분석 테스트 빌드 누락 수정
+
+- [x] 실패 로그와 CI 순서, ignore 및 픽스처 추적 여부를 확인한다.
+- [x] `test:cli:analyze`가 CLI 빌드 후 분석 검증기를 실행하도록 수정한다.
+- [x] PR CI에 MediaPipe Python 런타임을 고정 버전으로 설치한다.
+- [x] 수정된 CLI 분석 테스트를 실행하고 결과를 기록한다.
+- 확인 결과 `out/`은 의도된 빌드 산출물 ignore 대상이고, `scripts/fixtures/cli-video.webm`은 Git 추적 중이다. PR 워크플로가 빌드 없이 분석 검증기를 실행한 것이 실패 원인이다.
+- 빌드를 테스트 명령에 연결해 재실행하자 검증기는 자세 추론까지 진행했고, 로컬 Python에 MediaPipe가 없는 점을 확인했다. CI에서 Python 3.11과 `requirements-cli-test.txt`를 설치하도록 구성한다. 모델 패키지 자산은 `public/external/models`에서 Git 추적 중이다.
+- 임시 Python MediaPipe 환경을 지정한 `npm run test:cli:analyze`가 통과했다. CLI 빌드와 자세·공·배트·ONNX 분석 검증이 모두 완료됐다.
+
+## CLI 외부 런타임 의존성 제거 계획
+
+목표: 배포된 CLI를 사용할 때 사용자가 별도로 Node.js, FFmpeg/ffprobe, Python/MediaPipe를 설치하지 않아도 분석할 수 있게 한다. npm 라이브러리 의존성은 허용하되 필요한 Node 런타임, 네이티브 애드온, Wasm 및 모델 자산은 배포물에 포함한다. 현재 진행 중인 CI 빌드 누락 수정은 이 계획과 별개의 미커밋 변경으로 보존한다.
+
+### 1. 지원 범위와 기술 검증
+
+- [ ] CLI 배포 대상 OS/아키텍처, 입력 컨테이너·코덱, 프레임 타임스탬프·회전 처리, 기존 `.task` 모델 호환성을 기준선으로 정리한다.
+- [ ] Node에서 `@mediabunny/server`/NodeAV 디코더를 호출하는 소형 실험을 지원 OS에서 검증하고, 네이티브 애드온 및 동봉 FFmpeg 라이브러리 배포·라이선스 조건을 확인한다.
+- [ ] `@mediapipe/tasks-vision`의 Node Wasm 실행 가능성을 Chromium 없이 실험한다. 지원이 확인되지 않으면 현재 `.task` 모델을 유지하는 독립 실행형 MediaPipe helper 번들 경로를 대안으로 비교한다.
+- 완료 기준: 디코더와 자세 런타임의 채택 경로, 플랫폼별 패키징 방법, 유지할 기존 모델 호환 범위를 결정한다.
+
+### 2. 영상 디코더 내장
+
+- [ ] `ffmpeg`/`ffprobe` 프로세스 호출을 라이브러리 API 기반 Node 디코더로 교체한다.
+- [ ] 분석 코어가 사용하는 RGB 프레임, 회전 보정, 실제 타임스탬프, 취소·진행률 계약을 유지한다.
+- [ ] 외부 FFmpeg 없는 환경에서 MP4/MOV/WebM 등 지원 입력의 디코딩 결과와 기존 결과를 비교한다.
+- 완료 기준: 일반 CLI 분석에 시스템 FFmpeg 실행 파일이 필요하지 않고 지원 코덱 범위가 문서화된다.
+
+### 3. 자세 추론의 Python 환경 제거
+
+- [ ] 1단계 결과에 따라 Node Wasm 기반 MediaPipe 실행기 또는 독립 실행형 MediaPipe helper를 구현한다.
+- [ ] 기본 Lite/Full/Heavy 자세 모델, 표준 랜드마크 출력, 오류·취소·종료 동작을 유지한다.
+- [ ] Python 미설치 환경에서 자세 추론을 검증하고 기존 CLI 결과와 허용 오차를 비교한다.
+- 완료 기준: 최종 사용자 시스템에 Python과 pip 설치를 요구하지 않는다. 기존 `.task` 패키지 지원 범위와 변환 필요 여부를 명시한다.
+
+### 4. 독립 실행형 CLI 배포
+
+- [ ] Node.js 런타임을 포함하는 OS별 CLI 패키지를 만든다. Node 단일 실행 파일 방식의 네이티브 애드온/외부 리소스 제약을 검토해 실행 파일 또는 완결된 앱 디렉터리 형식을 결정한다.
+- [ ] 디코더 네이티브 애드온, Wasm, 자세 모델, 기본 모델을 패키지에 포함하고 현재 Windows/macOS 배포 작업과 연결한다.
+- [ ] 새 머신 또는 PATH를 최소화한 환경에서 Node, FFmpeg, Python 없이 설치·교체·분석을 검증한다.
+- 완료 기준: 배포 CLI 실행에 사용자 설치 시스템 프로그램이 필요하지 않다.
+
+### 5. 회귀 검증 및 운영 문서
+
+- [ ] CLI 및 Electron CLI 분석, v1 `.task`, v1 YOLO/ONNX, v2 Wasm 사용자 모델 회귀를 확인한다.
+- [ ] CI에서 Python 설치 단계를 제거하고 외부 런타임 없는 패키지 검증을 추가한다.
+- [ ] 다운로드 크기, 지원 OS/코덱, 모델 호환성, 라이선스 고지와 설치·업데이트 방법을 문서화한다.
+- 완료 기준: 정리된 배포물이 지원 플랫폼별로 검증되고 CLI 요구사항이 README와 릴리스 산출물에 일치한다.
+
+### 기술 근거와 주의 사항
+
+- Mediabunny의 서버 확장은 Node/Bun/Deno에서 NodeAV를 통해 FFmpeg C API를 호출하는 방식이므로 시스템 `ffmpeg` 실행 파일 의존성을 없애는 후보지만, 플랫폼별 네이티브 애드온과 라이선스 검증이 선행되어야 한다. [Mediabunny 서버 확장 문서](https://mediabunny.dev/guide/extensions/server)
+- MediaPipe Tasks JavaScript는 공식 안내상 웹·Wasm 사용 경로다. CLI의 Node 단독 실행은 지원 여부를 먼저 검증해야 하며 Chromium을 다시 요구하는 설계는 목표에서 제외한다. [MediaPipe Tasks 웹 설정 문서](https://ai.google.dev/edge/mediapipe/solutions/setup_web)
+- 현재 릴리스 워크플로는 `.js`와 launcher만 내보내고 `node`를 호출하므로, FFmpeg/Python 제거만으로는 완전 독립 실행이 되지 않는다. Node 번들이 별도 단계다. Node SEA는 독립 Node 배포를 지원하지만 내장 스크립트 형식과 리소스 제약이 있어 네이티브 애드온 패키징을 따로 검증한다. [Node.js 단일 실행 파일 문서](https://nodejs.org/docs/latest-v24.x/api/single-executable-applications.html)
