@@ -1,7 +1,8 @@
+import { validatePackageEntrypoint } from '@shared/models/package-manifest';
 import { Capacitor } from '@capacitor/core';
-import { describeModel, type InstalledModel, type ModelLease, type ModelManifest, type ModelStorage, type ModelTransfer } from '@shared/models/contract';
+import { describeModel, type InstalledModel, type ModelLease, type PackageManifest, type ModelStorage, type ModelTransfer } from '@shared/models/contract';
 import { checkTransfer, reportBytes, transferError } from '@shared/models/transfer';
-import { PACKAGE_LIMIT, httpsUrl, validateEntrypoint } from '@shared/models/validation';
+import { PACKAGE_LIMIT, httpsUrl } from '@shared/models/validation';
 import { assetStorage, preferredBackend } from './assets';
 import { bytesToBlob, checkedBytes, fetchBytes } from './bytes';
 import { databaseRequest, findModel, forgetModel, listStoredModels, saveModel, type StoredModel } from './database';
@@ -76,7 +77,7 @@ class PortableModels implements ModelStorage {
     }
 
     private async publish(
-        manifest: ModelManifest, source: PackageSource, transfer?: ModelTransfer,
+        manifest: PackageManifest, source: PackageSource, transfer?: ModelTransfer,
         phase: 'installing' | 'downloading' = 'installing',
     ): Promise<InstalledModel> {
         checkTransfer(transfer);
@@ -95,7 +96,8 @@ class PortableModels implements ModelStorage {
                 await source(file, async bytes => backend.write(key(file.path),
                     await checkedBytes(bytes, file.size, file, transfer?.signal, progress)));
             }
-            await validateEntrypoint(manifest, async () => (await backend.read(key(manifest.entrypoint))).text());
+            await validatePackageEntrypoint(manifest, async path => (await backend.read(key(path))).text(),
+                async path => new Uint8Array(await (await backend.read(key(path))).arrayBuffer()));
             checkTransfer(transfer);
             transfer?.onProgress?.({ phase: 'committing', received: 0 });
             await saveModel(entry);

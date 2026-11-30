@@ -3,7 +3,7 @@ import type { BatDetectedObject, ImageSource } from '../types';
 
 export class YOLOBatDetector {
     private weightURL: string;
-    private offscreenCanvas: HTMLCanvasElement;
+    private offscreenCanvas?: HTMLCanvasElement;
     private inputSize: number;
     private batClassId: number;
     private topK: number;
@@ -11,7 +11,6 @@ export class YOLOBatDetector {
 
     constructor(weightURL: string, classId: number, topK: number = 5, private readonly weightUrlConverter?: (name: string) => Promise<string>) {
         this.weightURL = weightURL;
-        this.offscreenCanvas = document.createElement('canvas');
         this.inputSize = 640;
         this.batClassId = classId;
         this.topK = topK;
@@ -60,12 +59,13 @@ export class YOLOBatDetector {
         const width = (imageSource as any).width || (imageSource as any).videoWidth;
         const height = (imageSource as any).height || (imageSource as any).videoHeight;
         const size = Math.max(width, height);
-        const ctx = this.offscreenCanvas.getContext('2d');
+        const canvas = this.offscreenCanvas ??= document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
 
         if (!ctx) throw new Error("Failed to get 2D context");
 
-        this.offscreenCanvas.width = size;
-        this.offscreenCanvas.height = size;
+        canvas.width = size;
+        canvas.height = size;
 
         ctx.fillStyle = 'black';
         ctx.fillRect(0, 0, size, size);
@@ -73,10 +73,10 @@ export class YOLOBatDetector {
         const yOffset = (size - height) / 2;
         ctx.drawImage(imageSource as CanvasImageSource, xOffset, yOffset, width, height);
 
-        return tf.browser.fromPixels(this.offscreenCanvas);
+        return tf.browser.fromPixels(canvas);
     }
 
-    private async postProcess(predictions: tf.Tensor[], originalWidth: number, originalHeight: number): Promise<BatDetectedObject[]> {
+    async postProcess(predictions: tf.Tensor[], originalWidth: number, originalHeight: number): Promise<BatDetectedObject[]> {
         const [output0, proto] = predictions;
         const originalSize = Math.max(originalWidth, originalHeight);
 

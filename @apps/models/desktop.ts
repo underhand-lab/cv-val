@@ -70,6 +70,10 @@ export async function openAnalysisDetector(type: string, modelId: string, transf
         checkTransfer(transfer);
         const { model, asset, release } = lease;
         if (type !== model.resultType) throw new Error('This model is unavailable for the selected analysis type');
+        if (model.wasm) {
+            const { createWasmDetector } = await import('./wasm-detector');
+            return { detector: createWasmDetector(model.wasm, asset), release };
+        }
         const directory = model.entrypoint.slice(0, model.entrypoint.lastIndexOf('/') + 1);
         const detector = createModelDetector(model, asset, async name => asset(directory + name));
         return { detector, release };
