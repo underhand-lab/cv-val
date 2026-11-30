@@ -1,4 +1,7 @@
 import React from 'react';
+import closeIcon from '@shared/assets/icons/close.svg';
+import addIcon from '@shared/assets/icons/add.svg';
+import '@shared/assets/icons/icon-mask.css';
 import { useTranslation } from 'react-i18next';
 import { Button, Div, uiTokens, vars } from "@shared/bridges/UIBridge";
 
@@ -175,10 +178,9 @@ export function PanelGroup<T>({
                     onClick={(e) => { e.stopPropagation(); onRemoveItem(id); }}
                     style={{ display: 'flex', alignItems: 'center' }}
                   >
-                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                      stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-                      <path d="m6 6 12 12M18 6 6 18" />
-                    </svg>
+                    <span aria-hidden="true" className="asset-icon" style={{
+                      width: 14, height: 14, '--icon-mask': `url("${closeIcon}")`,
+                    } as React.CSSProperties} />
                   </Button>
                 </Div>
               </Div>
@@ -200,10 +202,9 @@ export function PanelGroup<T>({
               alignItems: 'center',
             }}
           >
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <span aria-hidden="true" className="asset-icon" style={{
+              width: 16, height: 16, '--icon-mask': `url("${addIcon}")`,
+            } as React.CSSProperties} />
           </Button>
         )}
       </Div>
