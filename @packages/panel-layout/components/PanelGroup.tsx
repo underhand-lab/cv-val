@@ -176,7 +176,7 @@ export function PanelGroup<T>({
                     style={{ display: 'flex', alignItems: 'center' }}
                   >
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                      stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
                       <path d="m6 6 12 12M18 6 6 18" />
                     </svg>
                   </Button>
