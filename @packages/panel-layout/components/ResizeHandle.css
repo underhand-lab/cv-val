@@ -1,5 +1,5 @@
 .panel-resize-handle-line {
-  background-color: var(--cv-primary);
+  background-color: var(--panel-primary, #6799fa);
   opacity: 0;
   transition: opacity 300ms ease;
 }
@@ -8,11 +8,11 @@
   opacity: 1;
 }
 
-body:has([data-workspace-popup]) .panel-column-group > .panel-resize-handle {
+.generic-panel-container[data-resize-locked] .panel-column-group > .panel-resize-handle {
   cursor: default !important;
 }
 
-body:has([data-workspace-popup]) .panel-resize-handle-line {
+.generic-panel-container[data-resize-locked] .panel-resize-handle-line {
   visibility: hidden;
   opacity: 0;
   transition: none;

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useWorkspacePopup } from './useWorkspacePopup';
 import settingsIcon from '@shared/assets/icons/settings.svg';
 import '@shared/assets/icons/icon-mask.css';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +32,7 @@ const PanelModuleContainer: React.FC<Props> = ({
   onAddModule,
 }) => {
   const { t } = useTranslation();
+  const popupOpen = useWorkspacePopup();
   const layoutRef = useRef<GenericPanelLayoutHandle<AnalysisModule<any>>>(null);
   const [settingsOpenMap, setSettingsOpenMap] = useState<Record<string, boolean>>({});
 
@@ -97,6 +99,13 @@ const PanelModuleContainer: React.FC<Props> = ({
 
   return (
     <GenericPanelLayout
+      resizeLocked={popupOpen}
+      controlLabels={{ close: t('common.close', 'Close'), add: t('common.addTool', 'Add Tool') }}
+      style={{
+        '--panel-background': vars.background, '--panel-surface': vars.surface,
+        '--panel-box': vars.box, '--panel-text': vars.text,
+        '--panel-primary': vars.primary, '--panel-font': vars.font,
+      } as React.CSSProperties}
       ref={layoutRef}
       items={modules}
       onItemInit={(module, id) => {

@@ -1,0 +1,19 @@
+.generic-panel-container {
+  color: var(--panel-text, #1c244a);
+  font-family: var(--panel-font, sans-serif);
+}
+
+.panel-layout-icon-button {
+  border: 0;
+  border-radius: 5px;
+  padding: 4px;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.panel-layout-icon-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

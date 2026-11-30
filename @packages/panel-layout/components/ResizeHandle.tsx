@@ -1,6 +1,8 @@
 import React from 'react';
 import { Separator } from 'react-resizable-panels';
-import { Div, uiTokens } from "@shared/bridges/UIBridge";
+import { panelTokens as uiTokens } from '../theme';
+
+const Div = 'div';
 
 import './ResizeHandle.css';
 

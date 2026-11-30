@@ -1,11 +1,13 @@
 import React from 'react';
-import closeIcon from '@shared/assets/icons/close.svg';
-import addIcon from '@shared/assets/icons/add.svg';
-import '@shared/assets/icons/icon-mask.css';
-import { useTranslation } from 'react-i18next';
-import { Button, Div, uiTokens, vars } from "@shared/bridges/UIBridge";
+import closeIcon from '../assets/close.svg';
+import addIcon from '../assets/add.svg';
+import '../assets/icon-mask.css';
+import { panelTokens as uiTokens, panelColors as vars } from '../theme';
+
+const Div = 'div';
 
 export interface PanelGroupProps<T> {
+  labels: { close: string; add: string };
   cIdx: number;
   rIdx: number;
   group: string[];
@@ -31,6 +33,7 @@ export interface PanelGroupProps<T> {
 }
 
 export function PanelGroup<T>({
+  labels,
   cIdx,
   rIdx,
   group,
@@ -49,7 +52,6 @@ export function PanelGroup<T>({
   onTabDragStart,
   onDragEnd,
 }: PanelGroupProps<T>) {
-  const { t } = useTranslation();
   const handleDrop = (event: React.DragEvent, zone?: "center") => {
     event.preventDefault();
     event.stopPropagation();
@@ -171,17 +173,16 @@ export function PanelGroup<T>({
                   </span>
                 )}
                 <Div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Button
+                  <button
                     type="button"
-                    variant="icon"
-                    aria-label={t('common.close', 'Close')}
+                    aria-label={labels.close}
                     onClick={(e) => { e.stopPropagation(); onRemoveItem(id); }}
-                    style={{ display: 'flex', alignItems: 'center' }}
+                    className="panel-layout-icon-button" style={{ display: 'flex', alignItems: 'center' }}
                   >
-                    <span aria-hidden="true" className="asset-icon" style={{
+                    <span aria-hidden="true" className="panel-layout-asset-icon" style={{
                       width: 14, height: 14, '--icon-mask': `url("${closeIcon}")`,
                     } as React.CSSProperties} />
-                  </Button>
+                  </button>
                 </Div>
               </Div>
             );
@@ -189,11 +190,11 @@ export function PanelGroup<T>({
         </Div>
 
         {onAddItem && (
-          <Button
+          <button
             type="button"
-            variant="icon"
-            aria-label={t('common.addTool', 'Add Tool')}
+            aria-label={labels.add}
             onClick={(e) => { e.stopPropagation(); onAddItem(); }}
+            className="panel-layout-icon-button"
             style={{
               flexShrink: 0,
               padding: `0 ${uiTokens.space.md}px`,
@@ -202,10 +203,10 @@ export function PanelGroup<T>({
               alignItems: 'center',
             }}
           >
-            <span aria-hidden="true" className="asset-icon" style={{
+            <span aria-hidden="true" className="panel-layout-asset-icon" style={{
               width: 16, height: 16, '--icon-mask': `url("${addIcon}")`,
             } as React.CSSProperties} />
-          </Button>
+          </button>
         )}
       </Div>
 

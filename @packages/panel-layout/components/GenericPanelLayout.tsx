@@ -1,6 +1,9 @@
-import React, { forwardRef, useMemo, useSyncExternalStore } from 'react';
+import React, { forwardRef, useMemo } from 'react';
 import { Panel, Group, Layout } from 'react-resizable-panels';
-import { Div, vars } from "@shared/bridges/UIBridge";
+import { panelColors as vars } from '../theme';
+import '../panel-layout.css';
+
+const Div = 'div';
 import { 
   useGenericPanelLayout, 
   GenericPanelLayoutHandle, 
@@ -20,6 +23,9 @@ export type {
 
 export interface GenericPanelLayoutProps<T> {
   items: T[];
+  resizeLocked?: boolean;
+  controlLabels?: { close: string; add: string };
+  style?: React.CSSProperties;
   renderItem: (
     item: T,
     id: string, // 내부에서 발급한 ID를 외부로 전달
@@ -44,15 +50,6 @@ export interface GenericPanelLayoutProps<T> {
   onLayoutChangeEnd?: (layoutJson: PanelLayout<T>) => void;
 }
 
-function subscribeToPopups(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.body, { childList: true, subtree: true });
-  return () => observer.disconnect();
-}
-
-const hasOpenPopup = () => document.querySelector('[data-workspace-popup]') !== null;
-const noOpenPopup = () => false;
-
 /**
  * GenericPanelLayout은 도메인 데이터 T를 내부 관리용 ID와 함께 래핑하여 레이아웃을 구성합니다.
  */
@@ -62,7 +59,7 @@ function GenericPanelLayoutComponent<T>(
 ) {
   const layoutResult = useGenericPanelLayout(props, ref);
   const tabPointerHandlers = usePanelTabPointerDrag(layoutResult);
-  const popupOpen = useSyncExternalStore(subscribeToPopups, hasOpenPopup, noOpenPopup);
+  const popupOpen = props.resizeLocked ?? false;
 
   const {
     groups,
@@ -92,7 +89,7 @@ function GenericPanelLayoutComponent<T>(
   }), [groups, rowSizesMap]);
 
   return (
-    <Div className="generic-panel-container" {...tabPointerHandlers} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative', backgroundColor: vars.background, boxSizing: 'border-box', paddingInline: panelGap, paddingBottom: panelGap }}>
+    <Div className="generic-panel-container" data-resize-locked={popupOpen || undefined} {...tabPointerHandlers} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative', backgroundColor: vars.background, boxSizing: 'border-box', paddingInline: panelGap, paddingBottom: panelGap, ...props.style }}>
       <Group 
         orientation="horizontal" 
         disabled={popupOpen}
