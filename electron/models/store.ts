@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describeModel, type InstalledModel, type ModelManifest, type ModelTransfer } from '../../@shared/models/contract';
+import { describeModel, type InstalledModel, type PackageManifest, type ModelTransfer } from '../../@shared/models/contract';
 import { readFolder, readZip } from './package-source';
 import { checkTransfer, transferError } from '../../@shared/models/transfer';
-import { readManifest } from '../../@shared/models/validation';
+import { readPackageManifest } from '../../@shared/models/package-manifest';
 import { stagePackage } from './validate';
 
 interface Version {
     key: string;
-    manifest: ModelManifest;
+    manifest: PackageManifest;
 }
 
 export class ModelStore {
@@ -30,7 +30,7 @@ export class ModelStore {
             if (typeof key !== 'string' || !/^version-[a-zA-Z0-9]+$/.test(key)) {
                 throw new Error('Invalid model storage index');
             }
-            const validated = readManifest(JSON.stringify(manifest));
+            const validated = readPackageManifest(JSON.stringify(manifest));
             this.active.set(validated.id, { key, manifest: validated });
         }
     }

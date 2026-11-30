@@ -11,6 +11,16 @@ import type { ModelProgress } from '@shared/models/contract';
 import { useTrackBallFrame } from '@apps/features/track-ball/hooks/useTrackBallFrame';
 import { useTrackBatFrame } from '@apps/features/track-bat/hooks/useTrackBatFrame';
 
+interface DesktopAnalysis {
+  run(file: Blob, type: string, model: string): Promise<{ results: unknown[] }>;
+  cancel(): void;
+  onProgress(listener: (current: number) => void): () => void;
+}
+
+function getDesktopAnalysis() {
+  return (window as Window & { api?: { analysis?: DesktopAnalysis } }).api?.analysis;
+}
+
 export const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
 
 export interface AppLogic {
@@ -52,11 +62,17 @@ export const useAppLogic = (): AppLogic => {
     { ...ALL_AVAILABLE_MODULES["Video"] }
   ]);
   const [confValue, setConfValue] = useState(0.5);
+  const videoSource = useRef<Blob | undefined>(undefined);
   const analysisRunning = useRef(false);
   const modelTransfer = useModelTransfer();
   const [editingType, setEditingType] = useState<'ball' | 'bat' | null>(null);
 
-  const { status, progress, isProcessing, errorMessage, loadVideo, runInference, cancelProcessing } = useProcessor();
+  const { status, progress, isProcessing, errorMessage, loadVideo, runInference, runRemoteInference, cancelProcessing } = useProcessor();
+  const loadVideoWithSource: typeof loadVideo = useCallback(async (files, data) => {
+    const result = await loadVideo(files, data);
+    videoSource.current = files[0];
+    return result;
+  }, [loadVideo]);
   const ballFrame = useTrackBallFrame(processedData);
   const batFrame = useTrackBatFrame(processedData);
 
@@ -64,18 +80,19 @@ export const useAppLogic = (): AppLogic => {
     if (!file) return;
     try {
       if (VIDEO_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext))) {
-        const result = await loadVideo([file], new CVValData());
+        const result = await loadVideoWithSource([file], new CVValData());
         setProcessedData(result);
         setCurrentIdx(0);
         return "openProcessModal";
       }
-      setProcessedData(await convertAnalysisFile(file, loadVideo));
+      videoSource.current = undefined;
+      setProcessedData(await convertAnalysisFile(file, loadVideoWithSource));
       setCurrentIdx(0);
     } catch (err) {
       console.error(err);
       alert("데이터 파일을 불러오는 데 실패했습니다.");
     }
-  }, [loadVideo]);
+  }, [loadVideoWithSource]);
 
   useEffect(() => {
     if (state?.externalFile) {
@@ -87,7 +104,7 @@ export const useAppLogic = (): AppLogic => {
   const handleVideoSelect = async (files: FileList | null) => {
     if (!files || files.length < 1) return;
     try {
-      const result = await loadVideo(files, processedData);
+      const result = await loadVideoWithSource(files, processedData);
       setProcessedData(result);
       setCurrentIdx(0);
       return true;
@@ -103,6 +120,24 @@ export const useAppLogic = (): AppLogic => {
     try {
       const config = FEATURE_REGISTRY[type];
       const featureData = new config.DataClass();
+      const desktop = getDesktopAnalysis();
+      if (desktop) {
+        const source = videoSource.current;
+        if (!source) throw new Error('Load the source video before running analysis');
+        const result = await runRemoteInference(async report => {
+          const detach = desktop.onProgress(report);
+          try {
+            return (await desktop.run(source, type, modelKey)).results;
+          } finally {
+            detach();
+          }
+        }, type, processedData, featureData);
+        if (config.tools.length > 0) result.addAnalysisTools(type, config.tools);
+        if (featureData.setConf) featureData.setConf(config.defaultConf || 0.5);
+        setProcessedData(result);
+        setCurrentIdx(0);
+        return;
+      }
       const { detector, release } = await modelTransfer.run(options => openAnalysisDetector(type, modelKey, options));
       try {
         const result = await runInference(detector, type, processedData, featureData);
@@ -171,7 +206,11 @@ export const useAppLogic = (): AppLogic => {
     isProcessing: isProcessing || modelTransfer.progress !== null,
     modelProgress: modelTransfer.progress,
     cancellingModel: modelTransfer.cancelling,
-    cancelProcessing: modelTransfer.progress ? modelTransfer.cancel : cancelProcessing,
+    cancelProcessing: modelTransfer.progress ? modelTransfer.cancel : () => {
+      const desktop = getDesktopAnalysis();
+      if (desktop && analysisRunning.current) desktop.cancel();
+      else cancelProcessing();
+    },
     ballFrame,
     batFrame,
     loadData,

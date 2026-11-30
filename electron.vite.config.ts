@@ -4,6 +4,7 @@ import { externalizeDepsPlugin, defineConfig } from "electron-vite";
 
 export default defineConfig({
   main: {
+    resolve: { alias: { '@shared': path.resolve(__dirname, './@shared') } },
     build: {
       rollupOptions: {
         input: {

@@ -73,6 +73,44 @@ export function useProcessor() {
         }
     }, [processor]);
 
+    const runRemoteInference = useCallback(async (
+        work: (report: (current: number) => void) => Promise<unknown[]>,
+        type: string,
+        cvval: CVValData,
+        data: any,
+    ): Promise<CVValData> => {
+        const images = cvval.getRawImgList(0);
+        if (!images?.length) throw new Error("Load the source video before running analysis");
+        setIsProcessing(true);
+        setErrorMessage(null);
+        setStatus("model-loading");
+        setProgress({ current: 0, total: images.length });
+        try {
+            const results = await work(current => {
+                setStatus("on-process");
+                setProgress({ current, total: images.length });
+            });
+            if (results.length !== images.length) throw new Error("Analysis and playback frame counts differ");
+            data.initialize([cvval.getVideoMetadata(0)]);
+            results.forEach((result, index) => {
+                const frame = result ?? { landmarks3d: null, landmarks2dList: [null], visibilityScoreList: [null] };
+                data.addDataAt(0, images[index], frame);
+            });
+            cvval.set(type, data);
+            setStatus("completed");
+            return Object.assign(Object.create(Object.getPrototypeOf(cvval)), cvval);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            const cancelled = message.includes("Processing cancelled");
+            setStatus(cancelled ? "cancelled" : "error");
+            setErrorMessage(cancelled ? null : message);
+            if (cancelled) throw new Error("Processing cancelled");
+            throw error;
+        } finally {
+            setIsProcessing(false);
+        }
+    }, []);
+
     const reset = useCallback(() => {
         setStatus("before-process");
         setProgress({ current: 0, total: 0 });
@@ -85,5 +123,5 @@ export function useProcessor() {
         setStatus("cancelled");
     }, [processor]);
 
-    return { status, progress, isProcessing, errorMessage, loadVideo, runInference, cancelProcessing, reset };
+    return { status, progress, isProcessing, errorMessage, loadVideo, runInference, runRemoteInference, cancelProcessing, reset };
 }

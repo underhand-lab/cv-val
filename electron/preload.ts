@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 
 import type { DesktopModels, ModelProgress } from '../@shared/models/contract';
@@ -20,7 +20,19 @@ const models: DesktopModels = {
   cancelTransfer: requestId => ipcRenderer.send('models:cancel', requestId),
   release: token => ipcRenderer.invoke('models:release', token),
 };
-const api = { models };
+const analysis = {
+  async run(file: File | Blob, type: string, model: string) {
+    const source = webUtils.getPathForFile(file as File) || new Uint8Array(await file.arrayBuffer());
+    return ipcRenderer.invoke('analysis:run', source, type, model);
+  },
+  cancel: () => ipcRenderer.send('analysis:cancel'),
+  onProgress(listener: (current: number) => void) {
+    const receive = (_event: Electron.IpcRendererEvent, current: number) => listener(current);
+    ipcRenderer.on('analysis:progress', receive);
+    return () => ipcRenderer.removeListener('analysis:progress', receive);
+  },
+};
+const api = { models, analysis };
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.

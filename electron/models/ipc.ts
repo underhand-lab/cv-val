@@ -1,7 +1,9 @@
+import { registerAnalysis } from '../analysis';
+import { DesktopCli } from '../desktop-cli';
 import { app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { modelCatalog, downloadModel } from './catalog-download';
+import { modelCatalog } from './catalog-download';
 import { ModelStore } from './store';
 import { DesktopTransfers } from './transfers';
 
@@ -11,7 +13,14 @@ protocol.registerSchemesAsPrivileged([{
 }]);
 
 export function registerModelStorage(): void {
-    const store = new ModelStore(join(app.getPath('userData'), 'models'));
+    const root = join(app.getPath('userData'), 'models');
+    const cliEntry = app.isPackaged
+        ? join(process.resourcesPath, 'app.asar.unpacked/out/desktop-cli/desktop-worker.mjs')
+        : undefined;
+    const cli = new DesktopCli(root, cliEntry);
+    let store = new ModelStore(root);
+    registerAnalysis(cli);
+    const activeLeases = new Map<string, number>();
     const owners = new Set<number>();
     const transfers = new DesktopTransfers();
     const catalogSource = process.env.CVVAL_MODEL_CATALOG_URL;
@@ -30,17 +39,21 @@ export function registerModelStorage(): void {
         return new Response(response.body, { status: response.status, headers });
     });
 
-    ipcMain.handle('models:list', () => store.list());
+    function mutate<T>(request: Parameters<DesktopCli['run']>[0], transfer?: Parameters<DesktopCli['run']>[1]) {
+        return cli.sequence(async () => {
+            if (activeLeases.size) throw new Error('Release active model leases before changing installed models');
+            const result = await cli.run<T>(request, transfer);
+            store = new ModelStore(root);
+            return result;
+        });
+    }
+
+    ipcMain.handle('models:list', () => cli.sequence(() => cli.run({ op: 'list' })));
     ipcMain.handle('models:catalog', () => modelCatalog(catalogSource));
     ipcMain.on('models:cancel', (event, requestId: string) => transfers.cancel(event.sender, requestId));
     ipcMain.handle('models:download', (event, id: string, version: string, requestId?: string) =>
-        transfers.run(event.sender, requestId, async transfer => {
-            const model = (await modelCatalog(catalogSource, transfer?.signal))
-                .find(entry => entry.id === id && entry.version === version);
-            if (!model) throw new Error('Model is unavailable in the configured catalog');
-            return downloadModel(store, model, transfer);
-        }));
-    ipcMain.handle('models:remove', (_event, id: string) => store.remove(id));
+        transfers.run(event.sender, requestId, transfer => mutate({ op: 'download', id, version }, transfer)));
+    ipcMain.handle('models:remove', (_event, id: string) => mutate({ op: 'remove', id }));
     ipcMain.handle('models:import', (event, kind: 'folder' | 'zip', requestId?: string) =>
         transfers.run(event.sender, requestId, async transfer => {
             if (kind !== 'folder' && kind !== 'zip') throw new Error('Unsupported model package source');
@@ -49,7 +62,7 @@ export function registerModelStorage(): void {
             const result = await dialog.showOpenDialog(window, kind === 'folder'
                 ? { properties: ['openDirectory'] }
                 : { properties: ['openFile'], filters: [{ name: 'Model package', extensions: ['zip'] }] });
-            return result.canceled ? null : store.install(result.filePaths[0], kind, undefined, transfer);
+            return result.canceled ? null : mutate({ op: 'install', source: result.filePaths[0], kind }, transfer);
         }));
     ipcMain.handle('models:acquire', async (event, id: string) => {
         const owner = event.sender.id;
@@ -57,10 +70,22 @@ export function registerModelStorage(): void {
             owners.add(owner);
             event.sender.once('destroyed', () => {
                 owners.delete(owner);
-                void store.releaseOwner(owner).catch(console.error);
+                void cli.sequence(async () => {
+                    for (const [token, sender] of activeLeases) if (sender === owner) activeLeases.delete(token);
+                    await store.releaseOwner(owner);
+                }).catch(console.error);
             });
         }
-        return store.acquire(id, owner);
+        return cli.sequence(async () => {
+            if (event.sender.isDestroyed()) return null;
+            const lease = await store.acquire(id, owner);
+            if (lease) activeLeases.set(lease.token, owner);
+            return lease;
+        });
     });
-    ipcMain.handle('models:release', (event, token: string) => store.release(token, event.sender.id));
+    ipcMain.handle('models:release', (event, token: string) => cli.sequence(async () => {
+        if (activeLeases.get(token) !== event.sender.id) return;
+        await store.release(token, event.sender.id);
+        activeLeases.delete(token);
+    }));
 }

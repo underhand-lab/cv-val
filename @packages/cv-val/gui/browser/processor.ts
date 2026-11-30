@@ -30,6 +30,7 @@ export class Processor {
 
     cancel(): void {
         this.cancelled = true;
+        this.detector?.cancel?.();
     }
 
     private throwIfCancelled(): void {
@@ -106,7 +107,7 @@ export class Processor {
             }
             
             const image = imageList[i];
-            const frameData = await this.detector.process(image);
+            const frameData = await this.detector.process(image, i * 1000 / (metadata.fps || 30));
             this.throwIfCancelled();
             data.addDataAt(0, image, frameData);
 

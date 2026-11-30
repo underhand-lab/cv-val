@@ -11,13 +11,13 @@
   },
   "scripts": {
     "dev": "vite dev --mode web",
-    "dev:electron": "electron-vite dev --mode desktop",
+    "dev:electron": "node scripts/build-cli.mjs --desktop && electron-vite dev --mode desktop",
     "build:web": "vite build --mode web",
-    "build:electron": "vite build --mode desktop && electron-vite build --mode desktop",
+    "build:electron": "vite build --mode desktop && electron-vite build --mode desktop && node scripts/build-cli.mjs --desktop",
     "build:mobile": "npx capacitor-assets generate & vite build --mode mobile",
     "build:ios": "npm run build:mobile && npx cap sync ios && npx cap open ios",
     "build:android": "npm run build:mobile && npx cap sync android && npx cap open android",
-    "dist": "electron-vite build --mode desktop && electron-builder",
+    "dist": "electron-vite build --mode desktop && node scripts/build-cli.mjs --desktop && electron-builder",
     "lint": "eslint .",
     "test:data": "node scripts/verify-data-serialization.mjs",
     "cli": "node scripts/run-cli.mjs",
@@ -45,8 +45,12 @@
       "buildResources": "public"
     },
     "files": [
-      "out/**"
+      "out/main/**",
+      "out/preload/**",
+      "out/renderer/**",
+      "out/desktop-cli/**"
     ],
+    "asarUnpack": ["out/desktop-cli/**"],
     "icon": "desktop-ico.png",
     "win": {
       "icon": "desktop-ico.png",
