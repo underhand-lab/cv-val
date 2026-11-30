@@ -1,12 +1,10 @@
 import React from 'react';
-import vars from '@shared/components/ui-brick/variables';
 
 export const moduleItemStyles: { [key: string]: React.CSSProperties } = {
   card: {
     borderRadius: '12px',
     boxShadow: '0 4px 6px rgba(0,0,0,0.05)',
     overflow: 'hidden',
-    border: '1px solid',
   },
   header: {
     position: 'absolute',
@@ -43,6 +41,6 @@ export const moduleItemStyles: { [key: string]: React.CSSProperties } = {
     zIndex: 20,
     overflowY: 'auto',
     borderLeft: '1px solid rgba(255,255,255,0.3)',
-    color: '#222',
+    color: 'var(--cv-text)',
   }
 };

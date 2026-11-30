@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import './AppPage.css';
 
 import enTranslation from './locales/en/translation.json';
 import koTranslation from './locales/ko/translation.json';
@@ -25,6 +26,7 @@ import { toCVValBlob } from '@cv-val/gui/browser/cvval-file-handler';
 import { ToolAddModal, AppSettingsModal } from '@apps/features/app/components';
 
 import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/features/app/hooks/useAppLogic';
+import { usePlaybackControlsTap } from '@apps/features/app/hooks/usePlaybackControlsTap';
 
 import { ALL_AVAILABLE_MODULES } from '../FeatureRegistry';
 import { listAnalysisModels } from '@apps/models/catalog';
@@ -59,6 +61,9 @@ const AppPage: React.FC = () => {
 	const [isSettingsModalOpen, setSettingsModalOpen] = useState(false);
 	const [toolModalResolve, setToolModalResolve] = useState<((value: string | undefined) => void) | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
+	const { controlsVisible, playbackTapHandlers } = usePlaybackControlsTap(
+		!isProcessModalOpen && !isModelStorageOpen && !isToolModalOpen && !isSettingsModalOpen,
+	);
 
 	// 전역 UI 상태를 AppPage에서 관리
 	const [themeMode, setThemeModeState] = useState<'light' | 'dark'>(getSystemTheme);
@@ -140,7 +145,7 @@ const AppPage: React.FC = () => {
 	};
 
 	return (
-		<Wrapper style={{ fontFamily: currentFont }}>
+		<Wrapper style={{ fontFamily: currentFont, position: 'relative' }} {...playbackTapHandlers}>
 			<InputFile ref={dataInputRef} style={{ display: 'none' }} accept={ALL_EXTENSIONS} onChange={async (e) => {
 				const file = e.target.files?.[0]; if (file) { const res = await logic.loadData(file); if (res === "openProcessModal") setProcessModalOpen(true); }
 			}} />
@@ -188,7 +193,12 @@ const AppPage: React.FC = () => {
 					return undefined; // If no module selected, return undefined
 				}}
 			/>
-			<FixedFooter><Box className="container"><Div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+			<FixedFooter className="playback-controls" data-playback-controls aria-hidden={!controlsVisible} inert={!controlsVisible} style={{
+				position: 'absolute',
+				bottom: 'env(safe-area-inset-bottom, 0px)',
+				zIndex: 1100,
+				pointerEvents: 'none',
+			}}><Box className="container" style={{ backgroundColor: vars.playbackBackground, pointerEvents: controlsVisible ? 'auto' : 'none' }}><Div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
 				<Div style={{ display: 'flex', gap: '8px', alignItems: 'center'}}>
 					<Button
 						onClick={handlePrevFrame}
@@ -217,7 +227,8 @@ const AppPage: React.FC = () => {
 					onChange={(val) => { setIsPlaying(false); logic.setCurrentIdx(val); }}
 					style={{ flex: 1 }}
 				/>
-			</Div></Box></FixedFooter><VideoProcessorModal
+			</Div></Box></FixedFooter>
+			<VideoProcessorModal
 				isOpen={isProcessModalOpen}
 				onClose={() => { setModelError(null); setProcessModalOpen(false); }}
 				analysisMap={analysisModels}

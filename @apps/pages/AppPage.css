@@ -1,0 +1,17 @@
+.playback-controls {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 300ms ease, visibility 0s;
+}
+
+.playback-controls[aria-hidden="true"] {
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .playback-controls {
+        transition: none;
+    }
+}

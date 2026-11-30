@@ -1,23 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Separator } from 'react-resizable-panels';
-import { Div, vars } from "@shared/bridges/UIBridge";
+import { panelTokens as uiTokens } from '../theme';
+
+const Div = 'div';
+
+import './ResizeHandle.css';
+
+export const panelGap = uiTokens.space.xs;
 
 interface ResizeHandleProps {
   direction: 'horizontal' | 'vertical';
 }
 
 export const ResizeHandle: React.FC<ResizeHandleProps> = ({ direction }) => {
-  const [isHovered, setIsHovered] = useState(false);
   const isHorizontal = direction === 'horizontal';
 
   return (
     <Separator
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      className="panel-resize-handle"
       style={{
-        height: isHorizontal ? '12px' : undefined, // 터치 영역 확장 (시각적으론 2px 유지)
+        height: isHorizontal ? '12px' : undefined, // 터치 영역 확장
         width: isHorizontal ? '100%' : '12px',
-        margin: isHorizontal ? '-5px 0' : '0 -5px', // 실제 레이아웃 영향 최소화
+        margin: isHorizontal ? '-4px 0' : '0 -4px', // 12px 터치 영역, 4px 분할 간격
         backgroundColor: 'transparent',
         cursor: isHorizontal ? 'row-resize' : 'col-resize',
         display: 'flex',
@@ -29,11 +33,13 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({ direction }) => {
         pointerEvents: 'auto' // 이벤트를 확실히 수신
       }}
     >
-      <Div style={{
-        height: isHorizontal ? '2px' : '100%', // 시각적 실선 두께
-        width: isHorizontal ? '100%' : '2px',
-        backgroundColor: isHovered ? vars.primary : '',
-        transition: 'all 0.15s'
+      <Div className="panel-resize-handle-line" style={{
+        height: isHorizontal ? panelGap : undefined,
+        width: isHorizontal ? '100%' : panelGap,
+        alignSelf: isHorizontal ? undefined : 'stretch',
+        marginTop: isHorizontal ? undefined : uiTokens.radius.sm,
+        borderRadius: uiTokens.radius.md,
+        pointerEvents: 'none',
       }} />
     </Separator>
   );

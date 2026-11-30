@@ -1,0 +1,16 @@
+{
+  "name": "@underland-lab/panel-layout",
+  "version": "0.1.0",
+  "type": "module",
+  "files": ["dist", "README.md"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./style.css": "./dist/panel-layout.css"
+  },
+  "sideEffects": ["**/*.css"],
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-resizable-panels": "^4.27.0"
+  }
+}

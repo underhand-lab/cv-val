@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useWorkspacePopup } from './useWorkspacePopup';
+import settingsIcon from '@shared/assets/icons/settings.svg';
+import '@shared/assets/icons/icon-mask.css';
 import { useTranslation } from 'react-i18next';
 import i18n from '@shared/utils/i18n';
 import { Button, Div, vars, uiTokens } from "@shared/bridges/UIBridge";
@@ -29,6 +32,7 @@ const PanelModuleContainer: React.FC<Props> = ({
   onAddModule,
 }) => {
   const { t } = useTranslation();
+  const popupOpen = useWorkspacePopup();
   const layoutRef = useRef<GenericPanelLayoutHandle<AnalysisModule<any>>>(null);
   const [settingsOpenMap, setSettingsOpenMap] = useState<Record<string, boolean>>({});
 
@@ -81,17 +85,27 @@ const PanelModuleContainer: React.FC<Props> = ({
       variant="icon"
       aria-label={t('settings.title')}
       aria-expanded={!!settingsOpenMap[id]}
+      style={{ display: 'flex', alignItems: 'center' }}
       onClick={(event) => {
         event.stopPropagation();
         handleToggleSettings(id);
       }}
     >
-      <span aria-hidden="true">⚙️</span>
+      <span aria-hidden="true" className="asset-icon" style={{
+        width: 14, height: 14, '--icon-mask': `url("${settingsIcon}")`,
+      } as React.CSSProperties} />
     </Button>
   );
 
   return (
     <GenericPanelLayout
+      resizeLocked={popupOpen}
+      controlLabels={{ close: t('common.close', 'Close'), add: t('common.addTool', 'Add Tool') }}
+      style={{
+        '--panel-background': vars.background, '--panel-surface': vars.surface,
+        '--panel-box': vars.box, '--panel-text': vars.text,
+        '--panel-primary': vars.primary, '--panel-font': vars.font,
+      } as React.CSSProperties}
       ref={layoutRef}
       items={modules}
       onItemInit={(module, id) => {

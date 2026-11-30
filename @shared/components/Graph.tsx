@@ -65,6 +65,7 @@ interface GraphProps {
 
 const Graph: React.FC<GraphProps> = ({ data, idx, settings = {}, className }) => {
     const { t } = useTranslation();
+    const { surface, text } = vars;
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const chartRef = useRef<Chart | null>(null);
     const customColorsRef = useRef<Record<string, string>>({});
@@ -105,7 +106,7 @@ const Graph: React.FC<GraphProps> = ({ data, idx, settings = {}, className }) =>
                 } as any,
                 scales: {
                     x: { 
-                        grid: { color: vars.surface }, // 텍스트 색상에 투명도(22) 추가
+                        grid: { color: vars.surface },
                         ticks: { color: vars.text }
                     },
                     y: { 
@@ -171,17 +172,17 @@ const Graph: React.FC<GraphProps> = ({ data, idx, settings = {}, className }) =>
         if (chart.options.scales) {
             const { x, y } = chart.options.scales;
             if (x) {
-                if (x.grid) x.grid.color = vars.surface; // 텍스트 색상에 투명도 추가
-                if (x.ticks) x.ticks.color = vars.text;
+                if (x.grid) x.grid.color = surface;
+                if (x.ticks) x.ticks.color = text;
             }
             if (y) {
-                if (y.grid) y.grid.color = vars.surface;
-                if (y.ticks) y.ticks.color = vars.text;
+                if (y.grid) y.grid.color = surface;
+                if (y.ticks) y.ticks.color = text;
             }
         }
 
         chartRef.current.update('none');
-    }, [idx]);
+    }, [idx, surface, text]);
 
     return (
         <Div className={className} style={{ 

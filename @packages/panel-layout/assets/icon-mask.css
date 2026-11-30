@@ -1,0 +1,7 @@
+.panel-layout-asset-icon {
+  display: inline-block;
+  flex: none;
+  background-color: currentColor;
+  mask: var(--icon-mask) center / contain no-repeat;
+  -webkit-mask: var(--icon-mask) center / contain no-repeat;
+}

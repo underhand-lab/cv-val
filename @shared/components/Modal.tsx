@@ -22,12 +22,13 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, style }
   // 이식성을 위해 body 바로 아래에 렌더링 (Portal 사용)
   return createPortal(
     <Div
+      data-workspace-popup
       className="panel frostedglassmorphism"
       style={{...overlayStyle, fontFamily: vars.font}}
       onClick={onClose}>
       <Box
         className="pop-up container" 
-        style={{...modalStyle, color: vars.text, ...style}} 
+        style={{...modalStyle, backgroundColor: vars.playbackBackground, color: vars.text, ...style}}
         onClick={(e: MouseEvent) => e.stopPropagation()} // 내부 클릭 시 닫힘 방지
       >
         <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

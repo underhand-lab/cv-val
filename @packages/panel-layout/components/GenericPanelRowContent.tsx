@@ -1,5 +1,5 @@
 import React from 'react';
-import { vars } from "@shared/bridges/UIBridge";
+import { panelColors as vars } from '../theme';
 import { PanelGroup } from './PanelGroup';
 import { PanelItemLifecycleWrapper } from './PanelItemLifecycleWrapper';
 import { GenericPanelLayoutProps } from './GenericPanelLayout';
@@ -35,6 +35,7 @@ export function GenericPanelRowContent<T>({
 
   return (
     <PanelGroup
+      labels={{ close: externalProps.controlLabels?.close ?? 'Close', add: externalProps.controlLabels?.add ?? 'Add tool' }}
       cIdx={cIdx} rIdx={rIdx} group={row.tabs} itemsMap={itemsMap}
       activeTabId={activeTabMap[row.id]}
       onSelectTab={(id) => setActiveTabMap(prev => ({ ...prev, [row.id]: id }))}

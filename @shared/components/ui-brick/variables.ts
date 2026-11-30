@@ -4,6 +4,8 @@ export interface ThemeVars {
     background: string;
     surface: string;
     box: string;
+    playbackBackground: string;
+    sliderTrack: string;
     text: string;
     font: string;
     navText: string;
@@ -20,7 +22,7 @@ export const uiTokens = {
     space: { xxs: 2, xs: 4, sm: 8, md: 10, lg: 16, xl: 20 },
     radius: { sm: 5, md: 10 },
     button: {
-        text: '#111827',
+        text: '#fff',
         hover: '#5a8be0',
         shadow: '0 4px 6px rgb(103 153 250 / 30%)',
         hoverShadow: '0 6px 10px rgb(103 153 250 / 60%)',
@@ -49,18 +51,22 @@ export const uiTokens = {
 
 export const lightTheme: ThemeVars = {
     ...brand,
-    background: '#ccc',
-    surface: '#f8f8f8',
-    box: '#f0f0f0',
+    background: '#e9edf5',
+    surface: '#f3f6fc',
+    box: '#fff',
+    playbackBackground: '#dae4f5',
+    sliderTrack: '#70829f',
     text: '#1c244a',
     font: "'Default', Arial, sans-serif",
 };
 
 export const darkTheme: ThemeVars = {
     ...brand,
-    background: '#101010',
-    surface: '#313131',
-    box: '#212121',
+    background: '#0c0f17',
+    surface: '#242b39',
+    box: '#151923',
+    playbackBackground: '#26334c',
+    sliderTrack: '#7185a6',
     text: '#ddd',
     font: "'Default', Arial, sans-serif",
 };

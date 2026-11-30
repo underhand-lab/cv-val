@@ -15,7 +15,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
     const [isHovered, setIsHovered] = useState(false);
     const hover = isHovered && !noHover && !disabled;
     const primary = variant === 'primary';
-    const foreground = primary ? button.text : variant === 'navigation' ? vars.navText : vars.text;
+    const foreground = variant === 'navigation' ? vars.navText : vars.text;
     const background = primary ? (hover ? button.hover : vars.primary) : 'transparent';
 
     return (
@@ -36,7 +36,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
                 transition: primary ? button.transition : button.navTransition,
                 ...style,
                 backgroundColor: style?.backgroundColor ?? background,
-                color: style?.color ?? (hover && variant === 'navigation' ? vars.primary : foreground),
+                color: primary ? button.text : style?.color ?? (hover && variant === 'navigation' ? vars.primary : foreground),
                 opacity: disabled ? button.disabledOpacity : style?.opacity,
                 cursor: disabled ? 'not-allowed' : style?.cursor ?? 'pointer',
             }}
