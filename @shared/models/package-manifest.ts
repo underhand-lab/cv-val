@@ -1,6 +1,6 @@
 import type { PackageManifest } from './contract';
 import { readManifest, validateEntrypoint } from './validation';
-import { compileBackend } from './wasm/module';
+import { compileBackend, validateEngineLink } from './wasm/module';
 import { readWasmManifest } from './wasm/package';
 
 export function readPackageManifest(json: string): PackageManifest {
@@ -14,7 +14,13 @@ export async function validatePackageEntrypoint(
   readBytes: (path: string) => Promise<Uint8Array<ArrayBuffer>>,
 ) {
   if (manifest.schemaVersion === 2) {
-    await compileBackend(await readBytes(manifest.backend.path));
+    const bridge = await readBytes(manifest.backend.path);
+    if (manifest.engine) {
+      const { cpu, functions } = manifest.engine;
+      await validateEngineLink(bridge, await readBytes(cpu), functions, manifest.backend.reuse);
+    } else {
+      await compileBackend(bridge, manifest.backend.reuse);
+    }
   } else {
     await validateEntrypoint(manifest, () => readText(manifest.entrypoint));
   }

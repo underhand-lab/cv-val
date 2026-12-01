@@ -4,10 +4,11 @@ import { lstat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { ModelStore } from '../../../../electron/models/store';
+import { ModelResolver } from './model-resolver';
 import type { CliOptions } from '../schema/types';
 
-export function cliModelStore(): ModelStore {
-  return new ModelStore(path.resolve(process.env.CV_VAL_MODEL_STORE ?? path.join(homedir(), '.cv-val', 'models')));
+export function cliModelStore(bundledRoot?: string): ModelStore {
+  return new ModelStore(path.resolve(process.env.CV_VAL_MODEL_STORE ?? path.join(homedir(), '.cv-val', 'models')), bundledRoot);
 }
 
 export function existingCliModelStore(): ModelStore | undefined {
@@ -18,7 +19,7 @@ export function existingCliModelStore(): ModelStore | undefined {
 export async function installModel(options: CliOptions) {
   const source = path.resolve(options.cwd, options.addModel!);
   const stat = await lstat(source);
-  return installModelPackage(cliModelStore(), source, stat.isDirectory() ? 'folder' : 'zip');
+  return installModelPackage(cliModelStore(new ModelResolver(options).root()), source, stat.isDirectory() ? 'folder' : 'zip');
 }
 
 export function installModelPackage(store: ModelStore, source: string, kind: 'folder' | 'zip', transfer?: ModelTransfer) {

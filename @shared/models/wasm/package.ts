@@ -2,7 +2,7 @@ import Ajv from 'ajv';
 import schema from '../../../docs/model-packages/wasm-manifest.schema.json';
 import type { ModelResultType } from '../contract';
 import { MANIFEST_LIMIT, PACKAGE_LIMIT, validPath } from '../validation';
-import { compileBackend } from './module';
+import { compilePackage, verifyAssetHash } from './compile-package';
 
 export interface WasmManifest {
   schemaVersion: 2;
@@ -10,7 +10,13 @@ export interface WasmManifest {
   version: string;
   label: string;
   resultType: ModelResultType;
-  backend: { abiVersion: 1; path: 'assets/backend.wasm' };
+  backend: { abiVersion: 1; path: 'assets/backend.wasm'; reuse?: 'stateless' | 'reset' };
+  engine?: {
+    abiVersion: 1;
+    cpu: string;
+    gpu?: { path: string; capability: string };
+    functions: string[];
+  };
   model: string;
   config?: string;
   files: { path: string; size: number; sha256: string }[];
@@ -24,6 +30,10 @@ export function readWasmManifest(data: unknown): WasmManifest {
   const manifest = data as WasmManifest;
   const expected = new Set(manifest.files.map(file => file.path));
   const entrypoints = [manifest.backend.path, manifest.model, ...(manifest.config ? [manifest.config] : [])];
+  if (manifest.engine) {
+    entrypoints.push(manifest.engine.cpu);
+    if (manifest.engine.gpu) entrypoints.push(manifest.engine.gpu.path);
+  }
   if (!validPath(`assets/${manifest.id}`) || expected.has('manifest.json') ||
       [...expected].some(path => !validPath(path)) ||
       manifest.files.reduce((total, file) => total + file.size, 0) > PACKAGE_LIMIT ||
@@ -49,14 +59,10 @@ export async function verifyWasmPackage(files: ReadonlyMap<string, Uint8Array<Ar
     total += asset.byteLength;
     if (total > PACKAGE_LIMIT) throw new Error('Wasm model package exceeds limit');
     const copy = Uint8Array.from(asset);
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', copy));
-    const hash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
-    if (hash !== declaration.sha256) throw new Error(`Asset hash mismatch: ${declaration.path}`);
+    await verifyAssetHash(declaration, copy);
     assets.set(declaration.path, copy);
   }
-  const module = await compileBackend(assets.get(manifest.backend.path)!);
-  assets.delete(manifest.backend.path);
-  return { manifest, module, assets };
+  return compilePackage(manifest, assets);
 }
 
 export type VerifiedWasmPackage = Awaited<ReturnType<typeof verifyWasmPackage>>;

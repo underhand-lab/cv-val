@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describeModel, type InstalledModel, type PackageManifest, type ModelTransfer } from '../../@shared/models/contract';
 import { readFolder, readZip } from './package-source';
 import { checkTransfer, transferError } from '../../@shared/models/transfer';
 import { readPackageManifest } from '../../@shared/models/package-manifest';
+import { collectEngineFiles, shareEngineFiles } from './engine-files';
 import { stagePackage } from './validate';
+import { withStoreLock } from './store-lock';
 
 interface Version {
     key: string;
@@ -16,16 +18,15 @@ export class ModelStore {
     private readonly active = new Map<string, Version>();
     private readonly leases = new Map<string, { owner: number; version: Version }>();
     private queue: Promise<unknown> = Promise.resolve();
-    private initialization?: Promise<void>;
 
-    constructor(private readonly root: string) {}
+    constructor(private readonly root: string, private readonly bundledRoot?: string) {}
 
     private async restore(): Promise<void> {
-        await mkdir(this.root, { recursive: true });
         const index = await readFile(join(this.root, 'index.json'), 'utf8').catch((error: NodeJS.ErrnoException) => {
             if (error.code === 'ENOENT') return '[]';
             throw error;
         });
+        this.active.clear();
         for (const { key, manifest } of JSON.parse(index)) {
             if (typeof key !== 'string' || !/^version-[a-zA-Z0-9]+$/.test(key)) {
                 throw new Error('Invalid model storage index');
@@ -36,10 +37,10 @@ export class ModelStore {
     }
 
     private sequence<T>(work: () => Promise<T> | T): Promise<T> {
-        const operation = this.queue.then(async () => {
-            await (this.initialization ??= this.restore());
+        const operation = this.queue.then(() => withStoreLock(this.root, async () => {
+            await this.restore();
             return work();
-        });
+        }));
         this.queue = operation.catch(() => {});
         return operation;
     }
@@ -62,8 +63,9 @@ export class ModelStore {
         return this.sequence(async () => {
             checkTransfer(transfer);
             const directory = await mkdtemp(join(this.root, 'version-'));
+            let staged: PackageManifest | undefined;
             try {
-                const manifest = kind === 'folder'
+                const manifest = staged = kind === 'folder'
                     ? await stagePackage(await readFolder(source), directory, transfer)
                     : await readZip(source, files => stagePackage(files, directory, transfer));
                 if (expected && (manifest.id !== expected.id || manifest.version !== expected.version)) {
@@ -74,12 +76,15 @@ export class ModelStore {
                 const version = { key, manifest };
                 checkTransfer(transfer);
                 transfer?.onProgress?.({ phase: 'committing', received: 0 });
+                await shareEngineFiles(this.root, directory, manifest, this.bundledRoot);
+                checkTransfer(transfer);
                 await this.publish(new Map(this.active).set(manifest.id, version));
                 this.active.set(manifest.id, version);
                 if (previous) await this.collect(previous);
                 return describeModel(manifest);
             } catch (error) {
                 await rm(directory, { recursive: true, force: true }).catch(console.error);
+                if (staged) await collectEngineFiles(this.root, staged).catch(console.error);
                 return transferError(error, transfer);
             }
         });
@@ -98,10 +103,11 @@ export class ModelStore {
     }
 
     acquire(id: string, owner: number): Promise<{ model: InstalledModel; token: string; baseUrl: string } | null> {
-        return this.sequence(() => {
+        return this.sequence(async () => {
             const version = this.active.get(id);
             if (!version) return null;
             const token = randomUUID();
+            await writeFile(this.leasePath(version, token), '', { flag: 'wx' });
             this.leases.set(token, { owner, version });
             return { model: describeModel(version.manifest), token, baseUrl: `cvval-model://${token}/` };
         });
@@ -111,6 +117,7 @@ export class ModelStore {
         return this.sequence(async () => {
             const lease = this.leases.get(token);
             if (lease?.owner !== owner) return;
+            await rm(this.leasePath(lease.version, token), { force: true });
             this.leases.delete(token);
             await this.collect(lease.version);
         });
@@ -120,6 +127,7 @@ export class ModelStore {
         await this.sequence(async () => {
             for (const [token, lease] of this.leases) {
                 if (lease.owner === owner) {
+                    await rm(this.leasePath(lease.version, token), { force: true });
                     this.leases.delete(token);
                     await this.collect(lease.version);
                 }
@@ -132,9 +140,32 @@ export class ModelStore {
         if (version?.manifest.files.some(file => file.path === path)) return join(this.root, version.key, path);
     }
 
+    private leasePath(version: Version, token: string) {
+        return join(this.root, version.key, `.lease-${process.pid}-${token}`);
+    }
+
     private async collect(version: Version): Promise<void> {
-        if (this.active.get(version.manifest.id) === version ||
-            [...this.leases.values()].some(lease => lease.version === version)) return;
-        await rm(join(this.root, version.key), { recursive: true, force: true }).catch(console.error);
+        if (this.active.get(version.manifest.id)?.key === version.key) return;
+        const directory = join(this.root, version.key);
+        try {
+            const entries = await readdir(directory).catch((error: NodeJS.ErrnoException) => {
+                if (error.code === 'ENOENT') return [];
+                throw error;
+            });
+            for (const entry of entries) {
+                const match = /^\.lease-(\d+)-[a-f0-9-]+$/.exec(entry);
+                if (!match) continue;
+                try {
+                    process.kill(Number(match[1]), 0);
+                    return;
+                } catch (error) {
+                    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
+                }
+            }
+            await rm(directory, { recursive: true, force: true });
+            await collectEngineFiles(this.root, version.manifest);
+        } catch (error) {
+            console.error(error);
+        }
     }
 }

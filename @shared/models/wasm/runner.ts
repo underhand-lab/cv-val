@@ -58,6 +58,10 @@ export async function runWasmModel(
 
   await request({ op: 'init', model });
   return {
+    get closed() { return closed; },
+    abort: (reason: unknown) => stop(reason),
+    begin: () => request({ op: 'begin' }),
+    memoryBytes: async () => Number(await request({ op: 'memory' })),
     process: (frame: WasmFrame) => request({ op: 'process', frame }),
     async dispose() {
       if (closed) return;

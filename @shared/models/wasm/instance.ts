@@ -1,5 +1,5 @@
 import type { VerifiedWasmPackage } from './package';
-import { OUTPUT_LIMIT } from './module';
+import { instantiateEngine, OUTPUT_LIMIT, type EngineHost } from './module';
 import { checkResult } from './result';
 
 type Backend = {
@@ -10,6 +10,7 @@ type Backend = {
   cv_process(pointer: number, length: number, width: number, height: number, timestampMs: number): number;
   cv_output_ptr(): number;
   cv_output_len(): number;
+  cv_reset?(): number;
   cv_dispose(): void;
 };
 
@@ -23,12 +24,28 @@ export interface WasmFrame {
 const decoder = new TextDecoder('utf-8', { fatal: true });
 const MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
-export async function createInstance({ manifest, module, assets }: VerifiedWasmPackage) {
+export type GpuHostFactory = (capability: string) => EngineHost | undefined;
+
+export async function createInstance(model: VerifiedWasmPackage, gpuHost?: GpuHostFactory) {
+  const capability = model.manifest.engine?.gpu?.capability;
+  const host = model.gpuEngine && capability ? gpuHost?.(capability) : undefined;
+  try {
+    return await createBackendInstance(model, host);
+  } catch (error) {
+    try { host?.dispose?.(); } catch { /* Preserve the initialization error. */ }
+    throw error;
+  }
+}
+
+async function createBackendInstance({ manifest, module, assets, engine, gpuEngine }: VerifiedWasmPackage, host?: EngineHost) {
   let backend: Backend;
   let allowAssets = false;
   let timestamp = -1;
   function view(pointer: number, length: number) {
-    const buffer = backend.memory.buffer;
+    return memoryView(backend.memory, pointer, length);
+  }
+  function memoryView(memory: WebAssembly.Memory, pointer: number, length: number) {
+    const buffer = memory.buffer;
     if (!Number.isInteger(pointer) || !Number.isInteger(length) || pointer < 0 || length < 0 ||
         pointer > buffer.byteLength || length > buffer.byteLength - pointer) throw new Error('Invalid Wasm memory range');
     return new Uint8Array(buffer, pointer, length);
@@ -37,7 +54,24 @@ export async function createInstance({ manifest, module, assets }: VerifiedWasmP
     if (!allowAssets || pathLength < 1 || pathLength > 240) return;
     return assets.get(decoder.decode(view(pathPointer, pathLength)));
   }
-  const instance = await WebAssembly.instantiate(module, { cvval: {
+  const selected = host ? gpuEngine : engine;
+  const linked = selected && manifest.engine ? await instantiateEngine(selected, manifest.engine.functions, true, host) : undefined;
+  const instance = await WebAssembly.instantiate(module, { cvval_engine: linked?.bindings ?? {}, cvval: {
+    engine_is_gpu() { return host ? 1 : 0; },
+    engine_write(source: number, destination: number, length: number) {
+      try {
+        if (!linked?.memory || !allowAssets) return -1;
+        memoryView(linked.memory, destination, length).set(view(source, length));
+        return length;
+      } catch { return -1; }
+    },
+    engine_read(source: number, destination: number, length: number) {
+      try {
+        if (!linked?.memory || !allowAssets) return -1;
+        view(destination, length).set(memoryView(linked.memory, source, length));
+        return length;
+      } catch { return -1; }
+    },
     asset_size(pointer: number, length: number) {
       try { return find(pointer, length)?.byteLength ?? -1; } catch { return -1; }
     },
@@ -52,6 +86,22 @@ export async function createInstance({ manifest, module, assets }: VerifiedWasmP
   } });
   backend = instance.exports as unknown as Backend;
 
+  function readOutput(status: number, empty: boolean): unknown {
+    if (status !== 0 && status !== 1) throw new Error('Invalid Wasm status');
+    const outputLength = backend.cv_output_len();
+    if (outputLength < 0 || outputLength > OUTPUT_LIMIT) throw new Error('Invalid Wasm output size');
+    if (status === 0 && empty) {
+      if (outputLength !== 0) throw new Error('Unexpected Wasm initialization or reset output');
+      return;
+    }
+    const result = JSON.parse(decoder.decode(view(backend.cv_output_ptr(), outputLength)));
+    if (status === 1) {
+      if (typeof result?.code !== 'string' || typeof result?.message !== 'string') throw new Error('Invalid Wasm error output');
+      throw new Error(result.code + ': ' + result.message);
+    }
+    return result;
+  }
+
   function call(input: Uint8Array, execute: (ptr: number, len: number) => number, initialize = false): unknown {
     const length = input.byteLength;
     const pointer = backend.cv_alloc(length);
@@ -65,20 +115,7 @@ export async function createInstance({ manifest, module, assets }: VerifiedWasmP
       } finally {
         allowAssets = false;
       }
-      if (status !== 0 && status !== 1) throw new Error('Invalid Wasm status');
-      const outputLength = backend.cv_output_len();
-      if (outputLength < 0 || outputLength > OUTPUT_LIMIT) throw new Error('Invalid Wasm output size');
-      if (status === 0 && initialize) {
-        if (outputLength !== 0) throw new Error('Unexpected Wasm initialization output');
-        return;
-      }
-      const bytes = view(backend.cv_output_ptr(), outputLength);
-      const result = JSON.parse(decoder.decode(bytes));
-      if (status === 1) {
-        if (typeof result?.code !== 'string' || typeof result?.message !== 'string') throw new Error('Invalid Wasm error output');
-        throw new Error(`${result.code}: ${result.message}`);
-      }
-      return result;
+      return readOutput(status, initialize);
     } finally {
       backend.cv_free(pointer, length);
     }
@@ -94,6 +131,16 @@ export async function createInstance({ manifest, module, assets }: VerifiedWasmP
   }
 
   return {
+    begin() {
+      if (manifest.backend.reuse === 'reset') {
+        if (!backend.cv_reset) throw new Error('Missing Wasm reset function');
+        readOutput(backend.cv_reset(), true);
+      } else if (manifest.backend.reuse !== 'stateless') {
+        throw new Error('Wasm backend does not support reuse');
+      }
+      timestamp = -1;
+    },
+    memoryBytes() { return backend.memory.buffer.byteLength + (linked?.memory?.buffer.byteLength ?? 0); },
     process({ pixels, width, height, timestampMs }: WasmFrame) {
       if (!(pixels instanceof Uint8Array) || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
           width < 1 || height < 1 || pixels.byteLength > MAX_FRAME_BYTES || width * height * 3 !== pixels.byteLength ||
@@ -103,6 +150,6 @@ export async function createInstance({ manifest, module, assets }: VerifiedWasmP
       timestamp = timestampMs;
       return result;
     },
-    dispose() { backend.cv_dispose(); },
+    dispose() { try { backend.cv_dispose(); } finally { host?.dispose?.(); } },
   };
 }
