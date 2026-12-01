@@ -1,4 +1,5 @@
 import { mkdtemp, mkdir, copyFile, rm, writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
@@ -9,24 +10,47 @@ const temp = await mkdtemp(path.join(os.tmpdir(), 'cv-val-real-analysis-'));
 const env = { ...process.env, CV_VAL_MODEL_STORE: path.join(temp, 'store') };
 const executable = path.join(root, 'out/cli/index.js');
 function run(args, success = true) {
-  const result = spawnSync(process.execPath, [executable, ...args, ...(args[0] === 'analyze' ? ['--frames', '1'] : []), '--json'], { cwd: temp, env, encoding: 'utf8' });
+  const childEnv = args[0] === 'analyze' && args.includes('pose') ? { ...env, PATH: '' } : env;
+  const result = spawnSync(process.execPath, [executable, ...args, ...(args[0] === 'analyze' ? ['--frames', '1'] : []), '--json'], { cwd: temp, env: childEnv, encoding: 'utf8' });
   if ((result.status === 0) !== success) throw new Error([result.stdout, result.stderr].filter(Boolean).join("\n"));
   return JSON.parse(result.stdout);
 }
 try {
   const input = path.join(temp, 'input.webm');
   await copyFile(path.join(root, 'scripts/fixtures/cli-video.webm'), input);
+  const modelRoot = path.join(temp, 'models');
+  const bundledDir = path.join(modelRoot, 'v2', 'yolo11n-ball');
+  const examples = path.join(root, 'docs/model-packages/examples');
+  for (const args of [
+    ['make-red-marker-model.mjs', bundledDir],
+    ['make-wasm-manifest.mjs', bundledDir, 'yolo11n-ball', 'ball', 'assets/model.bin'],
+  ]) {
+    const [script, ...parameters] = args;
+    const result = spawnSync(process.execPath, [path.join(examples, script), ...parameters], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr || result.error?.message);
+    if (script === 'make-wasm-manifest.mjs') {
+      await writeFile(path.join(bundledDir, 'manifest.json'), result.stdout);
+    }
+  }
+  const bundledArgs = ['analyze', '--input', input, '--type', 'ball', '--model-root', modelRoot];
+  const bundled = run(bundledArgs);
+  assert.equal(bundled.summary.model, 'yolo11n-ball');
+  assert.equal(bundled.summary.frameCount, 1);
+  assert.ok(run(['validate', '--input', bundled.outputs[0]]).summary.valid);
+
   const packageDir = path.join(temp, 'package');
   await mkdir(path.join(packageDir, 'assets'), { recursive: true });
   await copyFile(path.join(root, 'docs/model-packages/examples/yolo11n-ball.json'), path.join(packageDir, 'manifest.json'));
   for (const file of ['model.json', 'group1-shard1of3.bin', 'group1-shard2of3.bin', 'group1-shard3of3.bin']) {
     await copyFile(path.join(root, 'public/external/models/yolo11/yolo11n_web_model', file), path.join(packageDir, 'assets', file));
   }
+  await writeFile(path.join(bundledDir, 'manifest.json'), '{}');
+  run(bundledArgs, false);
   const installed = run(['models', '--add-model', packageDir]);
   if (installed.summary.installed.id !== 'yolo11n-ball') throw new Error('model installation failed');
   const listed = run(['models']);
   if (!listed.summary.installed.some(model => model.id === 'yolo11n-ball')) throw new Error('installed model missing');
-  const result = run(['analyze', '--input', input, '--type', 'ball', '--model', 'yolo11n-ball']);
+  const result = run(['analyze', '--input', input, '--type', 'ball', '--model', 'yolo11n-ball', '--model-root', modelRoot]);
   if (result.summary.frameCount !== 1 || result.summary.model !== 'yolo11n-ball') throw new Error('actual analysis failed');
   if (!run(['validate', '--input', result.outputs[0]]).summary.valid) throw new Error('analysis output invalid');
   const zip = path.join(temp, 'model.zip');
