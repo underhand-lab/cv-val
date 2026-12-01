@@ -99,3 +99,57 @@ assets/
 ONNX 파일을 매니페스트에 지정한 `assets/yolo11n-ball.onnx`에 넣고 ZIP으로 설치한다. 추론은 앱에 포함된 ONNX Runtime Web의 CPU Wasm 백엔드에서 실행하며, 전·후처리와 결과 데이터는 기존 공 검출 경로를 사용한다. ONNX 모델 파일은 사용자가 설치한 패키지에서 읽는다.
 
 새 모델 어댑터를 구현할 때는 [분석 엔진 추가 가이드](analysis-engines.md)의 유형별 결과 계약과 검증 절차를 참고한다.
+
+## 기본 v2 모델 배포
+
+동등성 검증을 마친 모델은 ZIP을 풀어 `public/external/models/v2/<기본 모델 ID>/`에
+`manifest.json`과 `assets/`를 배치한다. 매니페스트의 ID와 결과 유형은 기존 기본 모델과
+일치해야 한다. 사용자 설치본이 있으면 해당 모델이 우선한다. 기본 v2 매니페스트가 없으면
+기존 어댑터를 사용한다.
+
+CLI와 Electron은 기본 자산 트리에서 패키지를 읽는다. 웹은 빌드 시 소스 트리의 매니페스트를
+포함하고, 원격 모델 URL이 있는 배포에서는 같은 경로의 자산을 그 URL에서 읽는다. 모바일은
+기존 기본 자산 정책에 따라 MediaPipe Pose Lite 패키지만 포함한다. Android 실행 검증은 후순위다.
+
+기본 모델 사이에서 같은 엔진을 공유할 때는 `v2/shared-engines.json`에 엔진의 SHA-256을
+등록하고 `v2/engines/<SHA-256>.wasm`에 한 사본을 둔다. 설치용 ZIP을 만들 때는 매니페스트에
+선언된 패키지 내부 경로에 엔진을 포함한다.
+
+### MediaPipe Pose Lite CPU 후보
+
+저장소 루트에서 아래 명령으로 검증용 패키지를 생성한다. MediaPipe는 v0.10.32,
+Emscripten은 4.0.6으로 고정하며, 빌드 결과는 `out/pose-wasm-probe/package-cpu`에 생성된다.
+
+```sh
+bash scripts/model-packages/build-pose-wasm-probe.sh --engine
+bash scripts/model-packages/build-pose-wasm-package.sh
+```
+
+CPU 후보는 기존 Lite `.task`와 브리지·엔진 Wasm을 포함한다. CLI, Electron, Chrome, iOS
+시뮬레이터에서 같은 ZIP과 H.264 영상으로 검증했다. 엔진 빌드는 고정된 소스에서 고지를
+`pose-engine-notices/`로 내보낸다. 패키지 빌드는 이 고지를 `assets/licenses/`에 넣고
+매니페스트에 파일별 SHA-256을 기록한다. MediaPipe 소스 및 가중치의 조건은
+[MediaPipe 소스 라이선스](https://github.com/google-ai-edge/mediapipe/blob/v0.10.32/LICENSE)와
+[BlazePose 모델 카드](https://developers.google.com/ml-kit/images/vision/pose-detection/pose_model_card.pdf)를 참조한다.
+
+### MediaPipe Pose Lite CPU·WebGL 패키지
+
+CPU 엔진과 고지를 위 명령으로 만든 뒤 WebGL 엔진을 빌드한다.
+저장소 루트에서 Python 3, Node.js, Docker로 실행한다.
+
+```sh
+bash scripts/model-packages/build-pose-webgl-engine.sh
+bash scripts/model-packages/build-pose-wasm-package.sh \
+  out/pose-wasm-probe/pose-engine.wasm out/pose-wasm-probe/package-dual \
+  out/pose-wasm-probe/pose-engine-notices lite \
+  out/pose-wasm-probe/webgl-engine/pose-webgl-engine.wasm out/pose-wasm-probe/webgl-engine/atlas
+(cd out/pose-wasm-probe/package-dual && zip -qrD ../pose-lite-dual-v2.zip manifest.json assets)
+```
+
+WebGL 엔진은 Lite `.task`의 두 TFLite 그래프에서 실행 순서와 RGBA32F 상수를 생성한다.
+Chrome 워커에서 WebGL2를 사용할 수 있으면 GPU 엔진을 선택한다. macOS CLI의 Node
+워커는 번들된 CGL 호스트로 같은 GPU 엔진을 실행할 수 있다. GPU 호스트가 없거나
+컨텍스트를 열 수 없는 환경에서는 CPU 엔진을 사용한다.
+모바일 기본 번들에는 Lite가 포함된다. 웹의 Full·Heavy 기본 모델도 각 CPU·WebGL v2
+엔진을 포함한다. WebGL 엔진 빌드의 두 번째 인자로 `full` 또는 `heavy`를 지정해 해당
+변형을 빌드할 수 있다. YOLO는 기존 실행기를 사용한다.

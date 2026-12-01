@@ -88,9 +88,28 @@ npm run build:android
 npm run lint
 ```
 
+## 데스크톱 분석 런타임 빌드 준비
+
+소스에서 CLI 또는 Electron을 빌드하기 전에 빌드 머신의 Python 환경에서 다음 명령을 한 번 실행합니다. Python 환경이나 자세 실행 도구의 소스가 바뀌면 다시 실행합니다.
+
+```bash
+python -m pip install -r requirements-cli-test.txt
+npm run build:pose-helper
+```
+
+별도 가상 환경을 쓰는 경우 `CV_VAL_BUILD_PYTHON`에 해당 Python 실행 파일 경로를 지정합니다. 빌드 결과의 `pose-helper` 디렉터리 전체를 함께 배포해야 합니다.
+
+## CLI 배포본 실행
+
+Windows 또는 macOS용 CLI 압축 파일을 풀고 Windows에서는 `cv-val.cmd`, macOS에서는 `./cv-val`을 실행합니다. 실행기는 함께 제공되는 Node 런타임을 사용합니다. `app`과 `runtime` 디렉터리를 실행기와 같은 위치에 유지하세요.
+
+macOS arm64에서 확인한 압축 전 배포 디렉터리는 약 1.5 GiB이며 기본 모델이 약 1 GiB를 차지합니다. 업데이트할 때는 압축 파일 전체를 새 디렉터리에 풉니다. 사용자 모델 저장소는 별도로 유지됩니다.
+
+로컬 배포본은 `npm run build:cli` 후 `npm run package:cli`로 `out/cli-package`에 생성합니다. Node 배포판의 라이선스가 설치 디렉터리에 없으면 같은 버전의 라이선스 파일을 `CV_VAL_NODE_LICENSE`로 지정합니다.
+
 ## CLI 사용
 
-CLI는 GUI 없이 분석 데이터 파일을 검사, 검증, 변환하고 영상을 분석하기 위한 Node.js 실행 표면입니다. 영상 분석에는 시스템의 `ffmpeg`와 `ffprobe`가 필요합니다. CLI 추론은 브라우저 없이 실행됩니다.
+CLI는 GUI 없이 분석 데이터 파일을 검사, 검증, 변환하고 영상을 분석하기 위한 Node.js 실행 표면입니다. 영상 분석은 배포물에 포함된 MediaBunny 서버와 NodeAV로 디코딩합니다. 네이티브 디코더가 입력을 열거나 첫 프레임을 받지 못하면 FFmpeg Wasm을 사용합니다. CLI 추론은 브라우저 없이 실행됩니다.
 
 ```bash
 npm run cli -- --help
@@ -149,7 +168,7 @@ npm run test:cli:analyze
 
 ### CLI Detector와 모델
 
-`analyze --type ball`은 MediaBunny로 실제 프레임을 디코딩하고 앱과 같은 YOLO 공 검출 엔진을 실행합니다. 기본 모델은 `yolo11n-ball`이며 `--model`로 다른 기본 YOLO11 공 모델이나 설치된 `tfjs-yolo-ball` 패키지를 선택합니다. `--frames`는 처리할 최대 프레임 수입니다. `--mock`은 오류를 반환합니다.
+`analyze --type ball`은 코어 디코더로 실제 프레임을 읽고 앱과 같은 YOLO 공 검출 엔진을 실행합니다. 기본 모델은 `yolo11n-ball`이며 `--model`로 다른 기본 YOLO11 공 모델이나 설치된 `tfjs-yolo-ball` 패키지를 선택합니다. `--frames`는 처리할 최대 프레임 수입니다. `--mock`은 오류를 반환합니다.
 
 `models --add-model <폴더 또는 ZIP>`은 GUI와 같은 매니페스트 및 파일 해시 검증을 거쳐 모델을 설치합니다. 설치 위치는 기본적으로 `~/.cv-val/models`이며 `CV_VAL_MODEL_STORE`로 변경할 수 있습니다. `models --json`의 `installed`에서 설치 모델 ID와 어댑터를 확인합니다. 같은 ID의 설치 모델이 기본 모델보다 우선합니다.
 
@@ -163,7 +182,7 @@ npm run test:cli:analyze
 
 ### Electron에서 분석 및 모델 설치
 
-Electron GUI는 모델 설치·교체·제거와 모든 영상 분석을 번들된 CLI 프로세스에 위임합니다. Electron은 영상 표시와 편집을 담당하며, GUI에서 분석 진행률을 확인하고 취소할 수 있습니다.
+Electron GUI는 모델 설치·교체·제거와 모든 영상 분석을 번들된 CLI 프로세스에 위임합니다. Electron은 영상 표시와 편집을 담당하며, GUI에서 분석 진행률을 확인하고 취소할 수 있습니다. 영상은 코어가 첫 RGB 프레임을 준비하면 열립니다. 이후 프레임은 임시 디스크 캐시(영상당 최대 8 GiB)에 순차 저장합니다. GUI와 분석은 준비된 프레임을 바로 사용할 수 있습니다. 디코딩 중에 분석을 시작할 수 있으며, 다음 프레임이 아직 준비되지 않았다면 기다립니다. 긴 고해상도 영상은 캐시 한도를 넘을 수 있습니다. Electron은 분석 워커와 최근 모델을 재사용합니다. 자세 분석은 실행 도구를 재사용하고 분석을 다시 시작할 때 추적기를 초기화합니다.
 
 Electron 기존 모델 저장소를 CLI로 관리하려면 Electron을 종료하고 `CV_VAL_MODEL_STORE`에 Electron 앱 데이터의 `models` 디렉터리를 지정하세요. `models --add-model`로 같은 ID를 설치하면 패키지 검증 후 교체되고, 다음 앱 실행에서 적용됩니다.
 
@@ -173,9 +192,10 @@ CV_VAL_MODEL_STORE="/path/to/electron-app-data/models" npm run cli -- models --a
 
 ### CLI 제한 사항
 
+* 데스크톱의 기본 디코더는 MediaBunny 서버와 NodeAV입니다. 하드웨어 가속 사용 여부는 코덱과 시스템에 따라 달라집니다. FFmpeg Wasm은 대체 경로입니다. 현재 번들 코어는 단일 스레드이며 [공식 FFmpeg Wasm 코어 소스](https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10)의 GPL 구성입니다. MP4/H.264, WebM/VP8, MOV/HEVC, MKV/VP9, AVI/MPEG-4를 검증했습니다. AV1은 현재 Wasm 코어에서 지원하지 않습니다.
+
 * 기존 TF.js YOLO11 공·배트는 Node의 TF.js CPU 백엔드에서 실행됩니다. 기존 ONNX YOLO11 공 패키지는 같은 입출력 규격으로 Node의 ONNX Runtime Wasm에서 실행됩니다. v2 패키지는 별도 Node Wasm 워커에서 실행됩니다.
-* MediaPipe 자세 모델의 기존 `.task` 패키지를 사용하려면 MediaPipe가 설치된 Python 환경이 필요합니다. 기본값은 `python3`이고 다른 실행 파일은 `CV_VAL_PYTHON`으로 지정합니다. Electron도 실행 시 이 환경 변수를 상속합니다.
-* `ffmpeg`·`ffprobe`는 PATH와 macOS 표준 Homebrew 경로에서 찾습니다. 별도 위치는 `CV_VAL_FFMPEG`·`CV_VAL_FFPROBE`로 지정할 수 있습니다. CPU 실행은 브라우저 GPU 실행과 속도 및 작은 수치 차이가 있을 수 있습니다.
+* 기존 MediaPipe `.task` 자세 모델은 CLI와 Electron에 포함된 실행 도구에서 처리합니다. 배포본에 Python과 MediaPipe 실행 환경이 포함되어 있습니다. Lite·Full·Heavy 모델은 기존 파일을 그대로 사용합니다.
 * 기본 자세 모델은 `mediapipe-pose-lite`, 기본 배트 모델은 `yolo11n-bat`입니다. 설치한 모델은 `--type pose|ball|bat`와 `--model <ID>`로 선택할 수 있습니다.
 * `batch` 명령은 아직 구현되지 않았습니다.
 * `inspect`, `validate`, `export`는 `.cvval`, `.cvp`, `.cvbl`, `.cvbt` 데이터 파일 중심으로 동작합니다.
