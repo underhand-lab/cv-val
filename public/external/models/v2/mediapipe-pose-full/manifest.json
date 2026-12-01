@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 2,
+  "id": "mediapipe-pose-full",
+  "version": "1.0.0",
+  "label": "MediaPipe Pose Full",
+  "resultType": "pose",
+  "backend": {
+    "abiVersion": 1,
+    "path": "assets/backend.wasm",
+    "reuse": "reset"
+  },
+  "model": "assets/pose_landmarker.task",
+  "files": [
+    {
+      "path": "assets/backend.wasm",
+      "size": 3715,
+      "sha256": "1d90e6f6bfee812c8d1142768e37d60d095b018083ccfe65b48fab25172650ba"
+    },
+    {
+      "path": "assets/licenses/abseil.txt",
+      "size": 11361,
+      "sha256": "c79a7fea0e3cac04cd43f20e7b648e5a0ff8fa5344e644b0ee09ca1162b62747"
+    },
+    {
+      "path": "assets/licenses/compiler-rt.txt",
+      "size": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    {
+      "path": "assets/licenses/cpuinfo.txt",
+      "size": 1424,
+      "sha256": "8e7e60636c3aa0cb03571a1a841ce5697f9551ff92b3c426c2561613d15ade70"
+    },
+    {
+      "path": "assets/licenses/eigen-apache.txt",
+      "size": 11362,
+      "sha256": "03379001a7b12a2ec997a25554247d985270b353c10d5bafee9ac8d6519820b7"
+    },
+    {
+      "path": "assets/licenses/eigen-bsd.txt",
+      "size": 1517,
+      "sha256": "51928dce36213c5333ba3172e847d735d4c6e9b7ff2722a326c49067155b82eb"
+    },
+    {
+      "path": "assets/licenses/eigen-minpack.txt",
+      "size": 2193,
+      "sha256": "c87b7f8ee88f6195e91743820c00354833583aef091b72e2d4a49c8e28e798a0"
+    },
+    {
+      "path": "assets/licenses/eigen-mpl2.txt",
+      "size": 16727,
+      "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
+    },
+    {
+      "path": "assets/licenses/emscripten.txt",
+      "size": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    {
+      "path": "assets/licenses/farmhash.txt",
+      "size": 1110,
+      "sha256": "4162dd091caae234f72d3b57e138174f733e736b2430a4c51b098b17d866fcb6"
+    },
+    {
+      "path": "assets/licenses/fft2d-readme2d.txt",
+      "size": 3212,
+      "sha256": "0b2a2082537735a2a576dbec2e8f9c1a09812eac6df6a389502a6ba860072906"
+    },
+    {
+      "path": "assets/licenses/fft2d.txt",
+      "size": 7183,
+      "sha256": "5b5e610da10394132a42d82ed6501fe1b83a1d19e1bb160c8ace10ed61708765"
+    },
+    {
+      "path": "assets/licenses/flatbuffers.txt",
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "assets/licenses/gflags.txt",
+      "size": 1479,
+      "sha256": "90d1f3701813c3cd65eee2dc736746fe46b465918f3f7d6d31463a2018b33fa5"
+    },
+    {
+      "path": "assets/licenses/glog.txt",
+      "size": 3215,
+      "sha256": "0fc497129c5c69ff6f22da6933c7e4aaef082fde8437fd57680c2780100772a4"
+    },
+    {
+      "path": "assets/licenses/libcxx.txt",
+      "size": 16703,
+      "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+    },
+    {
+      "path": "assets/licenses/libcxxabi.txt",
+      "size": 16706,
+      "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+    },
+    {
+      "path": "assets/licenses/libunwind.txt",
+      "size": 16706,
+      "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+    },
+    {
+      "path": "assets/licenses/mediapipe.txt",
+      "size": 12331,
+      "sha256": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+    },
+    {
+      "path": "assets/licenses/musl.txt",
+      "size": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    {
+      "path": "assets/licenses/opencv-libjpeg-ijg.txt",
+      "size": 13687,
+      "sha256": "82fece2bff2669c476495f0fe70096b154e8bc5b40916a64e99836d9a01c3110"
+    },
+    {
+      "path": "assets/licenses/opencv-libjpeg-turbo.txt",
+      "size": 5209,
+      "sha256": "69e570a251515ced17d4492256d57c89db77ed949652f88a44c80c1ca9607920"
+    },
+    {
+      "path": "assets/licenses/opencv-libpng.txt",
+      "size": 5345,
+      "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b"
+    },
+    {
+      "path": "assets/licenses/opencv-libtiff.txt",
+      "size": 1146,
+      "sha256": "fbd6fed7938541d2c809c0826225fc85e551fdbfa8732b10f0c87e0847acafd7"
+    },
+    {
+      "path": "assets/licenses/opencv-quirc.txt",
+      "size": 790,
+      "sha256": "f64a0d2030dd3bb501f303eb66097ed92cd0c63f824e515b1116dafbce5346fe"
+    },
+    {
+      "path": "assets/licenses/opencv-zlib.txt",
+      "size": 5187,
+      "sha256": "7960b6b1cc63e619abb77acaea5427159605afee8c8b362664f4effc7d7f7d15"
+    },
+    {
+      "path": "assets/licenses/opencv.txt",
+      "size": 2294,
+      "sha256": "a5a7cf90fe5ac9763baad852cf69cf9d9b89bff934a679fdc5c8fcecaeba9a25"
+    },
+    {
+      "path": "assets/licenses/pose-full.txt",
+      "size": 410,
+      "sha256": "cc71b521f8114c32fd3cea98371639c8395b9072b026d8ac749256e06d05fa4b"
+    },
+    {
+      "path": "assets/licenses/protobuf.txt",
+      "size": 1732,
+      "sha256": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d"
+    },
+    {
+      "path": "assets/licenses/pthreadpool.txt",
+      "size": 1378,
+      "sha256": "57814a606b4d0fb087d9a534919084b6c11b58a4174cb5a4aef200187780dc3a"
+    },
+    {
+      "path": "assets/licenses/ruy.txt",
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "assets/licenses/tensorflow.txt",
+      "size": 13575,
+      "sha256": "71c6915d04265772a0339bed47276942c678b45cc01534210ebe6984fd1aec65"
+    },
+    {
+      "path": "assets/licenses/utf8-range.txt",
+      "size": 1091,
+      "sha256": "02de69b64fc36d9e938f418e52723e42f0b2b226d58a9cb3c8dcbdf7059f5074"
+    },
+    {
+      "path": "assets/licenses/xnnpack.txt",
+      "size": 1560,
+      "sha256": "63f519e15726f4c4f830bd958f694c84fecb4e0a4cacc527d2696bb71ef95ada"
+    },
+    {
+      "path": "assets/licenses/zlib.txt",
+      "size": 1002,
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+    },
+    {
+      "path": "assets/pose-engine.wasm",
+      "size": 29395582,
+      "sha256": "bbc015f03bf4bf465b56e64c15dd8746f2d4b2270e1f0a3166606e3d79bcc8a1"
+    },
+    {
+      "path": "assets/pose-webgl-atlas.bin",
+      "size": 24543232,
+      "sha256": "3af2273691bd3af02e49b73f5d9ffb36ffe11fcb0935eaca6333a36dda42a36f"
+    },
+    {
+      "path": "assets/pose-webgl-engine.wasm",
+      "size": 319933,
+      "sha256": "3ef665b2b0bd235747b06b992bba6c707e28418486b16935e259544f319f0cc1"
+    },
+    {
+      "path": "assets/pose_landmarker.task",
+      "size": 9398198,
+      "sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad"
+    }
+  ],
+  "engine": {
+    "abiVersion": 1,
+    "cpu": "assets/pose-engine.wasm",
+    "functions": [
+      "pose_alloc",
+      "pose_free",
+      "pose_init",
+      "pose_reset",
+      "pose_process",
+      "pose_output",
+      "pose_dispose"
+    ],
+    "gpu": {
+      "path": "assets/pose-webgl-engine.wasm",
+      "capability": "webgl2-rgba32f-v2"
+    }
+  }
+}

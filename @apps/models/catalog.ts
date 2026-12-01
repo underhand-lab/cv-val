@@ -1,3 +1,4 @@
+import { bundledWasmAsset, BUNDLED_ENGINE_INDEX, readBundledEngineIndex, readBundledWasmManifest } from '@shared/models/wasm/bundled';
 import { modelAssetUrl } from '@apps/common/modelAssetUrl';
 import manifests from './default-manifests.json';
 import { createModelDetector, type ModelDetector } from './adapter';
@@ -11,6 +12,27 @@ interface CatalogAsset {
     resolveAsset: (entrypoint: string) => string;
     directory?: string;
     manifest?: ModelManifest;
+}
+
+const v2Manifests = import.meta.glob<string>([
+    '/public/external/models/v2/*/manifest.json', '/public/external/models/v2/shared-engines.json',
+], {
+    eager: true, query: '?raw', import: 'default',
+});
+const bundledEngines = readBundledEngineIndex(v2Manifests[`/public/external/models/${BUNDLED_ENGINE_INDEX}`]);
+
+export function getBundledWasm(id: string, type?: ModelResultType) {
+    if (import.meta.env.MODE === 'mobile' && id !== 'mediapipe-pose-lite') return undefined;
+    const model = defaultModels.find(entry => entry.id === id && (type === undefined || entry.resultType === type) && entry.adapter);
+    if (!model) return undefined;
+    const directory = `v2/${id}`;
+    const source = v2Manifests[`/public/external/models/${directory}/manifest.json`];
+    if (source === undefined) return undefined;
+    const manifest = readBundledWasmManifest(source, id, model.resultType);
+    return {
+        manifest,
+        asset: (asset: string) => modelAssetUrl(bundledWasmAsset(manifest, asset, bundledEngines)),
+    };
 }
 
 type CatalogModel = CatalogAsset & { adapter: ModelAdapterRef | null };
@@ -59,14 +81,18 @@ export function listDefaultModels(): readonly CatalogModel[] {
 }
 
 export function listDefaultCatalog(bundled = false): ModelListing[] {
-    return defaultModels.map(model => ({
-        id: model.id,
-        version: model.manifest?.version ?? '1.0.0',
-        label: model.label,
-        size: model.manifest?.files.reduce((sum, file) => sum + file.size, 0) ?? 0,
-        available: Boolean(model.manifest),
-        bundled,
-    }));
+    return defaultModels.map(model => {
+        const wasm = getBundledWasm(model.id, model.resultType);
+        const manifest = wasm?.manifest ?? model.manifest;
+        return {
+            id: model.id,
+            version: manifest?.version ?? '1.0.0',
+            label: model.label,
+            size: manifest?.files.reduce((sum, file) => sum + file.size, 0) ?? 0,
+            available: Boolean(manifest),
+            bundled: bundled || Boolean(wasm),
+        };
+    });
 }
 
 export function mergeModelCatalog(defaults: ModelListing[], remote: ModelListing[]): ModelListing[] {
