@@ -84,6 +84,7 @@
     "label-after-process": "Finalizing results...",
     "label-cancelled": "Cancelled",
     "label-completed": "Analysis complete",
+    "label-completed-no-pose": "Analysis complete · No pose detected.",
     "label-error": "Error",
     "errorDetail": "Error detail"
   },

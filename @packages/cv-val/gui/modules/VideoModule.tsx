@@ -1,3 +1,4 @@
+import { useVideoFrame } from '../hooks/useVideoFrame';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import CanvasRenderer, { CanvasRendererHandle }
     from "@shared/components/ui-brick/react-web/custom/CanvasRenderer";
@@ -59,6 +60,7 @@ export function createVideoModule(
     
     const VideoView: React.FC<AnalysisViewProps<Record<string, any>>> = ({ data, currentFrame, settings }) => {
         const rendererRef = useRef<CanvasRendererHandle>(null);
+        const backgroundImage = useVideoFrame(data, currentFrame);
         
         // 각 플러그인의 훅을 순서대로 호출하여 컨텍스트 획득
         const contexts = plugins.map(p => 
@@ -68,8 +70,6 @@ export function createVideoModule(
         const drawImageAt = useCallback((frameIdx: number) => {
             if (!data) return null;
             const moduleSettings = settings.moduleSettings || defaultModuleSettings;
-            const rawImgList = data.getRawImgList?.(0);
-            const backgroundImage = rawImgList ? rawImgList[frameIdx] : null;
             if (!backgroundImage) return null;
 
             const compositeCanvas = document.createElement('canvas');
@@ -92,7 +92,7 @@ export function createVideoModule(
             });
 
             return compositeCanvas;
-        }, [data, settings, contexts]);
+        }, [data, settings, contexts, backgroundImage]);
 
         useEffect(() => {
             if (!data || !rendererRef.current) return;
@@ -120,10 +120,9 @@ export function createVideoModule(
             p.usePluginContext(data, settings[p.type] ?? p.defaultSettings)
         );
 
-        const drawImageAt = (frameIdx: number) => {
+        const drawImageAt = async (frameIdx: number) => {
             if (!data) return null;
-            const rawImgList = data.getRawImgList?.(0);
-            const backgroundImage = rawImgList ? rawImgList[frameIdx] : null;
+            const backgroundImage = await data.readVideoFrame(frameIdx);
             if (!backgroundImage) return null;
 
             const compositeCanvas = document.createElement('canvas');
@@ -148,14 +147,16 @@ export function createVideoModule(
         const handleExportVideo = async () => {
             if (!data || isExporting) return;
             setIsExporting(true);
-            const frameCnt = data.getFrameCnt?.() || 0;
-            const fps = data.getVideoMetadata?.(0)?.fps || 30;
-
-            await exportVideo(drawImageAt, frameCnt, {
-                fps: fps,
-                name: `${moduleId}_${Date.now()}.mp4`
-            });
-            setIsExporting(false);
+            try {
+                await data.waitForVideo?.();
+                const frameCnt = data.getFrameCnt?.() || 0;
+                const fps = data.getVideoMetadata?.(0)?.fps || 30;
+                await exportVideo(drawImageAt, frameCnt, { fps, name: `${moduleId}_${Date.now()}.mp4` });
+            } catch (error) {
+                console.error("Video export failed", error);
+            } finally {
+                setIsExporting(false);
+            }
         };
 
         return (

@@ -10,7 +10,7 @@ export interface BallGraph {
 
 export class YOLOBallDetector {
     private weightURL: string;
-    private offscreenCanvas: HTMLCanvasElement;
+    private offscreenCanvas?: HTMLCanvasElement;
     private classId: number;
     private detector: BallGraph | null = null;
 
@@ -20,7 +20,6 @@ export class YOLOBallDetector {
         private readonly loadGraph?: (url: string) => Promise<BallGraph>,
     ) {
         this.weightURL = weightURL;
-        this.offscreenCanvas = document.createElement('canvas');
         this.classId = classId;
     }
 
@@ -64,21 +63,22 @@ export class YOLOBallDetector {
         const width = (imageSource as any).width || (imageSource as any).videoWidth;
         const height = (imageSource as any).height || (imageSource as any).videoHeight;
         const size = Math.max(width, height);
-        const ctx = this.offscreenCanvas.getContext('2d');
+        const canvas = this.offscreenCanvas ??= document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
 
         if (!ctx) throw new Error("Failed to get 2D context");
 
-        this.offscreenCanvas.width = size;
-        this.offscreenCanvas.height = size;
+        canvas.width = size;
+        canvas.height = size;
         
         ctx.fillStyle = 'black';
         ctx.fillRect(0, 0, size, size);
         ctx.drawImage(imageSource as CanvasImageSource, 0, 0, width, height);
         
-        return tf.browser.fromPixels(this.offscreenCanvas);
+        return tf.browser.fromPixels(canvas);
     }
 
-    private async postProcess(
+    async postProcess(
         predictions: tf.Tensor | tf.Tensor[], 
         originalWidth: number, 
         originalHeight: number

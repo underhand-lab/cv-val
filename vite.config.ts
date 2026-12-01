@@ -13,6 +13,9 @@ export default defineConfig(({ command, mode }) => {
   const models = path.join(publicDir, 'external/models');
   const runtime = path.join(models, 'mediapipe/wasm');
   const poseStarter = path.join(models, 'mediapipe/pose_landmarker_lite.task');
+  const poseV2 = path.join(models, 'v2/mediapipe-pose-lite');
+  const engines = path.join(models, 'v2/engines');
+  const engineIndex = path.join(models, 'v2/shared-engines.json');
   // 빌드 모드에 따른 base 경로 설정
   const getBase = () => {
     if (mode === 'web') {
@@ -40,6 +43,8 @@ export default defineConfig(({ command, mode }) => {
           cpSync(publicDir, dir, {
             recursive: true,
             filter(source) {
+              if (mobileModels && (poseV2 === source || poseV2.startsWith(source + path.sep) || source.startsWith(poseV2 + path.sep))) return true;
+              if (mobileModels && (source === engineIndex || source === engines || source.startsWith(engines + path.sep))) return true;
               if (source === models || runtime.startsWith(source + path.sep)) return true;
               return !source.startsWith(models + path.sep) ||
                 source === runtime || source.startsWith(runtime + path.sep) ||

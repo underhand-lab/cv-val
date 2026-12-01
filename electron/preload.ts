@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 
 import type { DesktopModels, ModelProgress } from '../@shared/models/contract';
@@ -20,7 +20,36 @@ const models: DesktopModels = {
   cancelTransfer: requestId => ipcRenderer.send('models:cancel', requestId),
   release: token => ipcRenderer.invoke('models:release', token),
 };
-const api = { models };
+async function videoSource(file: Blob) {
+  return webUtils.getPathForFile(file as File) || new Uint8Array(await file.arrayBuffer());
+}
+
+const video = {
+  open: async (file: Blob) => ipcRenderer.invoke('video:open', await videoSource(file)),
+  wait: (id: string) => ipcRenderer.invoke('video:wait', id),
+  info: (id: string) => ipcRenderer.invoke('video:info', id),
+  onUpdate(listener: (info: unknown) => void) {
+    const receive = (_event: Electron.IpcRendererEvent, info: unknown) => listener(info);
+    ipcRenderer.on('video:update', receive);
+    return () => ipcRenderer.removeListener('video:update', receive);
+  },
+  frame: (id: string, index: number) => ipcRenderer.invoke('video:frame', id, index),
+  close: (id: string) => ipcRenderer.send('video:close', id),
+  cancel: () => ipcRenderer.send('video:cancel'),
+};
+const analysis = {
+  runSession: (id: string, type: string, model: string) => ipcRenderer.invoke('analysis:run', { sessionId: id }, type, model),
+  async run(file: File | Blob, type: string, model: string) {
+    return ipcRenderer.invoke('analysis:run', await videoSource(file), type, model);
+  },
+  cancel: () => ipcRenderer.send('analysis:cancel'),
+  onProgress(listener: (current: number) => void) {
+    const receive = (_event: Electron.IpcRendererEvent, current: number) => listener(current);
+    ipcRenderer.on('analysis:progress', receive);
+    return () => ipcRenderer.removeListener('analysis:progress', receive);
+  },
+};
+const api = { models, analysis, video };
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.

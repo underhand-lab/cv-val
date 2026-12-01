@@ -39,6 +39,7 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 }) => {
 	const { t } = useTranslation();
 	const types = Object.keys(analysisMap);
+	const completed = statusKey === "label-completed" || statusKey === "label-completed-no-pose";
 	const [selectedType, setSelectedType] = useState<string>('');
 	const [selectedModel, setSelectedModel] = useState<string>('');
 
@@ -142,7 +143,7 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 									width: `${(progress.current / Math.max(progress.total, 1)) * 100}%`,
 									height: '100%',
 									background: vars.primary,
-									transition: 'width 0.3s ease'
+									transition: completed ? 'none' : 'width 0.3s ease'
 								}}
 							></Div>
 						</Div>}

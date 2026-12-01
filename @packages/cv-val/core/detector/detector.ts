@@ -1,4 +1,5 @@
 export interface IDetector {
     initialize(): Promise<void>;
-    process(image: any): Promise<any>;
+    cancel?(): void;
+    process(image: any, timestampMs?: number): Promise<any>;
 }

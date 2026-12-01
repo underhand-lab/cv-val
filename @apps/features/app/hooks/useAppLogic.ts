@@ -1,11 +1,13 @@
-import { useState, useRef, useCallback, useEffect, ChangeEvent, Dispatch, SetStateAction } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo, ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CVValData } from '@cv-val/core/data/cvval-data';
 import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
+import { createDesktopFrameReader, getDesktopVideo } from '@cv-val/gui/browser/desktop-video';
 import { useProcessor } from '@cv-val/gui/hooks/useProcessor';
 import { convertAnalysisFile } from '../analysis-file-converters';
 import { FEATURE_REGISTRY, ALL_AVAILABLE_MODULES } from '../../../FeatureRegistry';
 import { openAnalysisDetector } from '@apps/models/desktop';
+import { createBrowserCore } from '@apps/models/browser-core';
 import { useModelTransfer } from '@apps/models/useModelTransfer';
 import type { ModelProgress } from '@shared/models/contract';
 import { useTrackBallFrame } from '@apps/features/track-ball/hooks/useTrackBallFrame';
@@ -52,11 +54,46 @@ export const useAppLogic = (): AppLogic => {
     { ...ALL_AVAILABLE_MODULES["Video"] }
   ]);
   const [confValue, setConfValue] = useState(0.5);
+  const videoSession = useRef<{ id: string; close(): void } | undefined>(undefined);
+  useEffect(() => () => videoSession.current?.close(), []);
+  const videoSource = useRef<Blob | undefined>(undefined);
   const analysisRunning = useRef(false);
   const modelTransfer = useModelTransfer();
+  const core = useMemo(() => getDesktopVideo() ?? createBrowserCore((type, model) =>
+    modelTransfer.run(options => openAnalysisDetector(type, model, options))), []);
   const [editingType, setEditingType] = useState<'ball' | 'bat' | null>(null);
 
-  const { status, progress, isProcessing, errorMessage, loadVideo, runInference, cancelProcessing } = useProcessor();
+  const { status, progress, isProcessing, errorMessage, loadVideo, runRemoteInference, cancelProcessing } = useProcessor();
+  const loadVideoWithSource: typeof loadVideo = useCallback(async (files, data) => {
+    const result = await loadVideo(files, data, async () => {
+      const file = files[0];
+      const info = await core.video.open(file);
+      const { id, width, height, fps, duration, frameCount, backend } = info;
+      const metadata = { width, height, fps, duration, frameCount, backend, decoding: !info.complete };
+      videoSession.current?.close();
+      const reader = createDesktopFrameReader(core.video, info);
+
+      if (file instanceof File) data.setName(file.name);
+      data.setRawImgList(reader.images, 0);
+      data.setVideoMetadata([metadata]);
+      data.setFrameReader(reader.read);
+      const update = (latest: Awaited<ReturnType<typeof core.video.info>>) => {
+        if (latest.id !== id || videoSession.current?.id !== id) return;
+        reader.images.length = Math.max(reader.images.length, latest.frameCount);
+        metadata.frameCount = reader.images.length;
+        metadata.duration = latest.duration;
+        metadata.decoding = !latest.complete;
+        setProcessedData(current => current.getRawImgList(0) === reader.images
+          ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : current);
+      };
+      data.waitForVideo = async () => update(await core.video.wait(id));
+      const detach = core.video.onUpdate(update);
+      videoSession.current = { id, close() { detach(); reader.close(); } };
+      void core.video.info(id).then(update).catch(console.error);
+    });
+    videoSource.current = files[0];
+    return result;
+  }, [core, loadVideo]);
   const ballFrame = useTrackBallFrame(processedData);
   const batFrame = useTrackBatFrame(processedData);
 
@@ -64,18 +101,24 @@ export const useAppLogic = (): AppLogic => {
     if (!file) return;
     try {
       if (VIDEO_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext))) {
-        const result = await loadVideo([file], new CVValData());
+        const result = await loadVideoWithSource([file], new CVValData());
         setProcessedData(result);
         setCurrentIdx(0);
         return "openProcessModal";
       }
-      setProcessedData(await convertAnalysisFile(file, loadVideo));
+      videoSource.current = undefined;
+      const converted = await convertAnalysisFile(file, loadVideoWithSource);
+      if (!videoSource.current) {
+        videoSession.current?.close();
+        videoSession.current = undefined;
+      }
+      setProcessedData(converted);
       setCurrentIdx(0);
     } catch (err) {
       console.error(err);
       alert("데이터 파일을 불러오는 데 실패했습니다.");
     }
-  }, [loadVideo]);
+  }, [loadVideoWithSource]);
 
   useEffect(() => {
     if (state?.externalFile) {
@@ -87,7 +130,7 @@ export const useAppLogic = (): AppLogic => {
   const handleVideoSelect = async (files: FileList | null) => {
     if (!files || files.length < 1) return;
     try {
-      const result = await loadVideo(files, processedData);
+      const result = await loadVideoWithSource(files, new CVValData());
       setProcessedData(result);
       setCurrentIdx(0);
       return true;
@@ -103,20 +146,26 @@ export const useAppLogic = (): AppLogic => {
     try {
       const config = FEATURE_REGISTRY[type];
       const featureData = new config.DataClass();
-      const { detector, release } = await modelTransfer.run(options => openAnalysisDetector(type, modelKey, options));
-      try {
-        const result = await runInference(detector, type, processedData, featureData);
-        if (config.tools.length > 0) result.addAnalysisTools(type, config.tools);
-        if (featureData.setConf) featureData.setConf(config.defaultConf || 0.5);
-        setProcessedData(result);
-        setCurrentIdx(0);
-      } finally {
+      const source = videoSource.current;
+      if (!source) throw new Error('Load the source video before running analysis');
+      const analysisData = videoSession.current ? processedData : await loadVideoWithSource([source], new CVValData());
+      const session = videoSession.current;
+      if (!session) throw new Error('Could not open a core video session');
+      const result = await runRemoteInference(async report => {
+        const detach = core.analysis.onProgress(report);
         try {
-          await detector.dispose();
+          const result = await core.analysis.runSession(session.id, type, modelKey);
+          await analysisData.waitForVideo?.();
+          return result;
         } finally {
-          await release();
+          detach();
         }
-      }
+      }, type, analysisData, featureData);
+      if (config.tools.length > 0) result.addAnalysisTools(type, config.tools);
+      if (featureData.setConf) featureData.setConf(config.defaultConf || 0.5);
+      setProcessedData(result);
+      const firstPose = type === 'pose' ? featureData.getLandmarks2dList(0).findIndex(Boolean) : 0;
+      setCurrentIdx(Math.max(0, firstPose));
     } finally {
       analysisRunning.current = false;
     }
@@ -171,7 +220,13 @@ export const useAppLogic = (): AppLogic => {
     isProcessing: isProcessing || modelTransfer.progress !== null,
     modelProgress: modelTransfer.progress,
     cancellingModel: modelTransfer.cancelling,
-    cancelProcessing: modelTransfer.progress ? modelTransfer.cancel : cancelProcessing,
+    cancelProcessing: modelTransfer.progress ? modelTransfer.cancel : () => {
+      if (analysisRunning.current) core.analysis.cancel();
+      else {
+        core.video.cancel();
+        cancelProcessing();
+      }
+    },
     ballFrame,
     batFrame,
     loadData,

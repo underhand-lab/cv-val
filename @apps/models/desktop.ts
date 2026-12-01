@@ -1,20 +1,27 @@
 import type { DesktopModels, ModelStorage, ModelTransfer } from '@shared/models/contract';
 import { checkTransfer } from '@shared/models/transfer';
 import { createModelDetector } from './adapter';
-import { createAnalysisDetector, listDefaultCatalog, mergeModelCatalog } from './catalog';
+import { createAnalysisDetector, getBundledWasm, listDefaultCatalog, mergeModelCatalog } from './catalog';
 
 export function getDesktopModels(): DesktopModels | undefined {
     return (window as Window & { api?: { models?: DesktopModels } }).api?.models;
 }
 
 const portable = () => import('./storage/portable').then(module => module.portableModels);
+async function invalidateAfter<T>(action: Promise<T>): Promise<T> {
+    const result = await action;
+    const { invalidateBrowserWasmModels } = await import('./wasm-detector');
+    await invalidateBrowserWasmModels().catch(console.error);
+    return result;
+}
+
 const portableStorage: ModelStorage = {
     nativePicker: false,
     list: async () => (await portable()).list(),
-    importPackage: async (kind, source, transfer) => (await portable()).importPackage(kind, source, transfer),
+    importPackage: async (kind, source, transfer) => invalidateAfter((await portable()).importPackage(kind, source, transfer)),
     catalog: async () => (await portable()).catalog(),
-    download: async (id, version, transfer) => (await portable()).download(id, version, transfer),
-    remove: async id => (await portable()).remove(id),
+    download: async (id, version, transfer) => invalidateAfter((await portable()).download(id, version, transfer)),
+    remove: async id => invalidateAfter((await portable()).remove(id)),
     acquire: async (id, transfer) => (await portable()).acquire(id, transfer),
 };
 
@@ -63,6 +70,11 @@ export async function openAnalysisDetector(type: string, modelId: string, transf
     const lease = await getModelStorage().acquire(modelId, transfer);
     if (!lease) {
         checkTransfer(transfer);
+        const bundled = type === 'pose' || type === 'ball' || type === 'bat' ? getBundledWasm(modelId, type) : undefined;
+        if (bundled) {
+            const { createWasmDetector } = await import('./wasm-detector');
+            return { detector: createWasmDetector(bundled.manifest, bundled.asset, true), release: async () => {} };
+        }
         return { detector: createAnalysisDetector(type, modelId), release: async () => {} };
     }
 
@@ -70,6 +82,10 @@ export async function openAnalysisDetector(type: string, modelId: string, transf
         checkTransfer(transfer);
         const { model, asset, release } = lease;
         if (type !== model.resultType) throw new Error('This model is unavailable for the selected analysis type');
+        if (model.wasm) {
+            const { createWasmDetector } = await import('./wasm-detector');
+            return { detector: createWasmDetector(model.wasm, asset), release };
+        }
         const directory = model.entrypoint.slice(0, model.entrypoint.lastIndexOf('/') + 1);
         const detector = createModelDetector(model, asset, async name => asset(directory + name));
         return { detector, release };

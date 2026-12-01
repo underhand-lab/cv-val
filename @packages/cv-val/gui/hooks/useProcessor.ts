@@ -1,3 +1,4 @@
+import type { CoreAnalysisResult } from '@shared/video-core';
 import { useState, useCallback, useMemo } from 'react';
 
 import type { IDetector } from '@cv-val/core/detector/detector.js';
@@ -12,12 +13,19 @@ export function useProcessor() {
 
     const processor = useMemo(() => new Processor(), []);
 
+    function finishAnalysis(type: string, total: number, data: any) {
+        setProgress({ current: total, total });
+        const foundPose = type !== "pose" || data.getLandmarks2dList(0).some(Boolean);
+        setStatus(foundPose ? "completed" : "completed-no-pose");
+    }
+
     /**
      * 1단계: 비디오를 지정하여 CVValData에 이미지 리스트(프레임)를 추출 및 추가합니다.
      */
     const loadVideo = useCallback(async (
         videoList: FileList | Blob[],
-        cvval: CVValData
+        cvval: CVValData,
+        loadCoreVideo?: () => Promise<void>,
     ): Promise<CVValData> => {
         setIsProcessing(true);
         setErrorMessage(null);
@@ -28,7 +36,12 @@ export function useProcessor() {
             });
 
             // 비디오 디코딩 및 프레임 추출 로직 수행
-            await processor.loadVideo(videoList, cvval);
+            if (loadCoreVideo) {
+                setStatus("video-loading");
+                await loadCoreVideo();
+            } else {
+                await processor.loadVideo(videoList, cvval);
+            }
             setStatus("video-loaded");
             // React의 상태 변경 감지를 위해 객체 참조를 새로 생성하여 반환합니다.
             return Object.assign(Object.create(Object.getPrototypeOf(cvval)), cvval);
@@ -60,7 +73,7 @@ export function useProcessor() {
             });
 
             await processor.runInference(type, cvval, data);
-            setStatus("completed");
+            finishAnalysis(type, cvval.getFrameCnt(), data);
             // React의 상태 변경 감지를 위해 객체 참조를 새로 생성하여 반환합니다.
             return Object.assign(Object.create(Object.getPrototypeOf(cvval)), cvval);
         } catch (error) {
@@ -72,6 +85,49 @@ export function useProcessor() {
             setIsProcessing(false);
         }
     }, [processor]);
+
+    const runRemoteInference = useCallback(async (
+        work: (report: (current: number) => void) => Promise<CoreAnalysisResult>,
+        type: string,
+        cvval: CVValData,
+        data: any,
+    ): Promise<CVValData> => {
+        const images = cvval.getRawImgList(0);
+        if (!images?.length) throw new Error("Load the source video before running analysis");
+        setIsProcessing(true);
+        setErrorMessage(null);
+        setStatus("video-loading");
+        setProgress({ current: 0, total: images.length });
+        try {
+            const results = await work(current => {
+                setStatus(current === 0 ? "model-loading" : "on-process");
+                setProgress({ current, total: Math.max(current, images.length) });
+            });
+            const metadata = cvval.getVideoMetadata(0);
+            if (images.length !== results.results.length) throw new Error('Incomplete video session analysis');
+            const aligned = results.results;
+            const emptyFrame = type === 'pose'
+                ? { landmarks3d: null, landmarks2dList: [null], visibilityScoreList: [null] }
+                : [];
+            data.initialize([metadata]);
+            aligned.forEach((result, index) => {
+                const frame = result ?? emptyFrame;
+                data.addDataAt(0, images[index], frame);
+            });
+            cvval.set(type, data);
+            finishAnalysis(type, aligned.length, data);
+            return Object.assign(Object.create(Object.getPrototypeOf(cvval)), cvval);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            const cancelled = message.includes("Processing cancelled");
+            setStatus(cancelled ? "cancelled" : "error");
+            setErrorMessage(cancelled ? null : message);
+            if (cancelled) throw new Error("Processing cancelled");
+            throw error;
+        } finally {
+            setIsProcessing(false);
+        }
+    }, []);
 
     const reset = useCallback(() => {
         setStatus("before-process");
@@ -85,5 +141,5 @@ export function useProcessor() {
         setStatus("cancelled");
     }, [processor]);
 
-    return { status, progress, isProcessing, errorMessage, loadVideo, runInference, cancelProcessing, reset };
+    return { status, progress, isProcessing, errorMessage, loadVideo, runInference, runRemoteInference, cancelProcessing, reset };
 }

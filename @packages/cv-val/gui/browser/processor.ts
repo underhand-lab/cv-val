@@ -17,7 +17,6 @@ export class Processor {
     private onProgressCallback: OnProgressCallback | null = null;
     private videoConverter: any; // MediaBunnyVideoConverter의 정확한 타입을 알 수 없는 경우 any 혹은 별도 정의
     private cancelled = false;
-
     constructor() {
         this.videoConverter = new MediaBunnyVideoToImageList();
     }
@@ -30,6 +29,7 @@ export class Processor {
 
     cancel(): void {
         this.cancelled = true;
+        this.detector?.cancel?.();
     }
 
     private throwIfCancelled(): void {
@@ -52,7 +52,7 @@ export class Processor {
             cvval.setName(videoFile.name);
         }
 
-        const { imageList, metadata } = 
+        const { imageList, metadata } =
             await this.videoConverter.convert(videoFile);
         this.throwIfCancelled();
 
@@ -106,7 +106,7 @@ export class Processor {
             }
             
             const image = imageList[i];
-            const frameData = await this.detector.process(image);
+            const frameData = await this.detector.process(image, i * 1000 / (metadata.fps || 30));
             this.throwIfCancelled();
             data.addDataAt(0, image, frameData);
 

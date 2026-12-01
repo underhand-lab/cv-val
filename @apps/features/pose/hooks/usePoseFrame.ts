@@ -114,25 +114,19 @@ export const usePoseFrame = (data: CVValData | null) => {
     const offscreenRef = useRef<HTMLCanvasElement | null>(null);
     const resultCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-    const getPoseLayer = useCallback((idx: number) => {
+    const getPoseLayer = useCallback((idx: number, width: number, height: number) => {
         if (!data || !data.exist(featureName)|| idx < 0) return null;
 
         const poseData = data.get(featureName) as PoseData;
-        const targetIdx = 0; 
-        const rawImgList = data.getRawImgList(targetIdx);
-        const landmark2dList = poseData.getLandmarks2dList(targetIdx);
-
-        const image = rawImgList[idx];
-        const landmarks = landmark2dList[idx];
-
-        if (!image) return null;
+        const landmarks = poseData.getLandmarks2dList(0)?.[idx];
+        if (!landmarks || options.showPose === false) return null;
 
         if (!offscreenRef.current) offscreenRef.current = document.createElement('canvas');
         const offCanvas = offscreenRef.current;
         
-        if (offCanvas.width !== image.width || offCanvas.height !== image.height) {
-            offCanvas.width = image.width;
-            offCanvas.height = image.height;
+        if (offCanvas.width !== width || offCanvas.height !== height) {
+            offCanvas.width = width;
+            offCanvas.height = height;
         }
 
         const offCtx = offCanvas.getContext('2d');
@@ -140,9 +134,7 @@ export const usePoseFrame = (data: CVValData | null) => {
 
         offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
 
-        if (options.showPose !== false && landmarks) {
-            drawSkeleton(offCtx, landmarks, options);
-        }
+        drawSkeleton(offCtx, landmarks, options);
 
         return offCanvas;
     }, [data, options]);

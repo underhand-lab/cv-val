@@ -1,9 +1,9 @@
-import type { ModelManifest } from '@shared/models/contract';
+import type { PackageManifest } from '@shared/models/contract';
 
 export interface StoredModel {
     generation: string;
     backend: 'opfs' | 'idb' | 'mobile';
-    manifest: ModelManifest;
+    manifest: PackageManifest;
 }
 
 let connection: Promise<IDBDatabase> | undefined;

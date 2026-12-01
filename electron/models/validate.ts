@@ -1,11 +1,12 @@
+import { readPackageManifest, validatePackageEntrypoint } from '../../@shared/models/package-manifest';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import { Readable, Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { ModelManifest, ModelTransfer } from '../../@shared/models/contract';
-import { MANIFEST_LIMIT, readManifest, validateEntrypoint } from '../../@shared/models/validation';
+import type { PackageManifest, ModelTransfer } from '../../@shared/models/contract';
+import { MANIFEST_LIMIT } from '../../@shared/models/validation';
 import { reportBytes } from '../../@shared/models/transfer';
 import type { PackageFile } from './package-source';
 
@@ -31,7 +32,7 @@ export async function copyVerified(stream: Readable, target: string, limit: numb
     await pipeline(stream, verify, createWriteStream(target, { flags: 'wx' }), { signal });
 }
 
-export async function stagePackage(files: Map<string, PackageFile>, directory: string, transfer?: ModelTransfer): Promise<ModelManifest> {
+export async function stagePackage(files: Map<string, PackageFile>, directory: string, transfer?: ModelTransfer): Promise<PackageManifest> {
     const entry = files.get('manifest.json');
     if (!entry || entry.size > MANIFEST_LIMIT) throw new Error('Missing or oversized model manifest');
     const chunks: Buffer[] = [];
@@ -47,7 +48,7 @@ export async function stagePackage(files: Map<string, PackageFile>, directory: s
             callback();
         },
     }), { signal: transfer?.signal });
-    const manifest = readManifest(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+    const manifest = readPackageManifest(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
     if (files.size !== manifest.files.length + 1) throw new Error('Unexpected package file list');
 
     const progress = reportBytes(transfer, 'installing', manifest.files.reduce((sum, file) => sum + file.size, 0));
@@ -59,6 +60,7 @@ export async function stagePackage(files: Map<string, PackageFile>, directory: s
         await copyVerified(await file.open(), target, info.size, info.sha256, info.size, transfer?.signal, progress);
     }
 
-    await validateEntrypoint(manifest, () => readFile(join(directory, manifest.entrypoint), 'utf8'));
+    await validatePackageEntrypoint(manifest, path => readFile(join(directory, path), 'utf8'),
+        async path => Uint8Array.from(await readFile(join(directory, path))));
     return manifest;
 }

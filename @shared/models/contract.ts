@@ -1,3 +1,5 @@
+import type { WasmManifest } from './wasm/package';
+
 export type ModelResultType = 'pose' | 'ball' | 'bat';
 
 export const MODEL_ADAPTER_TYPES = {
@@ -23,7 +25,8 @@ export interface ModelManifest {
     files: { path: string; size: number; sha256: string }[];
 }
 
-export type InstalledModel = Omit<ModelManifest, 'files' | 'schemaVersion'> & { size: number };
+export type PackageManifest = ModelManifest | WasmManifest;
+export type InstalledModel = Omit<ModelManifest, 'files' | 'schemaVersion'> & { size: number; wasm?: WasmManifest };
 
 export interface ModelProgress {
     phase: 'preparing' | 'downloading' | 'installing' | 'committing';
@@ -77,6 +80,12 @@ export interface DesktopModels {
     release(token: string): Promise<void>;
 }
 
-export function describeModel({ id, version, label, resultType, adapter, entrypoint, files }: ModelManifest): InstalledModel {
-    return { id, version, label, resultType, adapter, entrypoint, size: files.reduce((sum, file) => sum + file.size, 0) };
+export function describeModel(manifest: PackageManifest): InstalledModel {
+    const { id, version, label, resultType, files } = manifest;
+    const size = files.reduce((sum, file) => sum + file.size, 0);
+    if (manifest.schemaVersion === 2) {
+        return { id, version, label, resultType, size, adapter: { id: 'wasm', apiVersion: 1 },
+            entrypoint: manifest.backend.path, wasm: manifest };
+    }
+    return { id, version, label, resultType, adapter: manifest.adapter, entrypoint: manifest.entrypoint, size };
 }

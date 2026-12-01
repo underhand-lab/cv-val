@@ -1,11 +1,14 @@
+import { validatePackageEntrypoint } from '@shared/models/package-manifest';
 import { Capacitor } from '@capacitor/core';
-import { describeModel, type InstalledModel, type ModelLease, type ModelManifest, type ModelStorage, type ModelTransfer } from '@shared/models/contract';
+import { describeModel, type InstalledModel, type ModelLease, type PackageManifest, type ModelStorage, type ModelTransfer } from '@shared/models/contract';
 import { checkTransfer, reportBytes, transferError } from '@shared/models/transfer';
-import { PACKAGE_LIMIT, httpsUrl, validateEntrypoint } from '@shared/models/validation';
+import { PACKAGE_LIMIT, httpsUrl } from '@shared/models/validation';
+import { collectEngines, engineAssetKeys, engineUrl, holdEngine, readEngine, storeEngine } from './engine-files';
 import { assetStorage, preferredBackend } from './assets';
 import { bytesToBlob, checkedBytes, fetchBytes } from './bytes';
 import { databaseRequest, findModel, forgetModel, listStoredModels, saveModel, type StoredModel } from './database';
 import { holdGeneration, ifGenerationUnused } from './lease-lock';
+import { getBundledWasm } from '../catalog';
 import { bundledSource, portableCatalog, remoteCatalog, starterId } from './sources';
 import { withModelZip, type PackageSource } from './zip';
 
@@ -33,6 +36,7 @@ class PortableModels implements ModelStorage {
     }
 
     private async installStarter(): Promise<void> {
+        if (getBundledWasm(starterId)) return;
         if (await databaseRequest('settings', 'readonly', store => store.get('seeded'))) return;
         const bundled = bundledSource(starterId)!;
         if (!await findModel(starterId)) await this.publish(bundled.manifest, bundled.source);
@@ -76,7 +80,7 @@ class PortableModels implements ModelStorage {
     }
 
     private async publish(
-        manifest: ModelManifest, source: PackageSource, transfer?: ModelTransfer,
+        manifest: PackageManifest, source: PackageSource, transfer?: ModelTransfer,
         phase: 'installing' | 'downloading' = 'installing',
     ): Promise<InstalledModel> {
         checkTransfer(transfer);
@@ -89,18 +93,26 @@ class PortableModels implements ModelStorage {
         const backend = assetStorage[entry.backend];
         const key = (path: string) => `${entry.generation}/${path}`;
         const progress = reportBytes(transfer, phase, total);
+        const engines = engineAssetKeys(manifest);
+        const read = (path: string) => engines.has(path) ? readEngine(engines.get(path)!) : backend.read(key(path));
         try {
             for (const file of manifest.files) {
                 checkTransfer(transfer);
-                await source(file, async bytes => backend.write(key(file.path),
-                    await checkedBytes(bytes, file.size, file, transfer?.signal, progress)));
+                await source(file, async bytes => {
+                    const checked = await checkedBytes(bytes, file.size, file, transfer?.signal, progress);
+                    const engine = engines.get(file.path);
+                    if (engine) await storeEngine(engine, await bytesToBlob(checked));
+                    else await backend.write(key(file.path), checked);
+                });
             }
-            await validateEntrypoint(manifest, async () => (await backend.read(key(manifest.entrypoint))).text());
+            await validatePackageEntrypoint(manifest, async path => (await read(path)).text(),
+                async path => new Uint8Array(await (await read(path)).arrayBuffer()));
             checkTransfer(transfer);
             transfer?.onProgress?.({ phase: 'committing', received: 0 });
             await saveModel(entry);
         } catch (error) {
             await backend.remove(entry.generation).catch(console.warn);
+            await collectEngines(engines.values()).catch(console.warn);
             throw error;
         }
         if (previous) await this.collect(previous).catch(console.warn);
@@ -122,6 +134,7 @@ class PortableModels implements ModelStorage {
             checkTransfer(transfer);
             let entry = await findModel(id);
             if (!entry) {
+                if (getBundledWasm(id)) return null;
                 const bundled = bundledSource(id, undefined, transfer?.signal);
                 if (!bundled) return null;
                 await this.publish(bundled.manifest, bundled.source, transfer, 'downloading');
@@ -134,18 +147,23 @@ class PortableModels implements ModelStorage {
     private async open(entry: StoredModel): Promise<ModelLease> {
         const unlock = await holdGeneration(entry.generation);
         const urls = new Map<string, string>();
+        const engines = engineAssetKeys(entry.manifest);
+        const unlockEngines: (() => Promise<void>)[] = [];
+        const releaseLocks = () => Promise.all([...unlockEngines.map(release => release()), unlock()]);
         const backend = assetStorage[entry.backend];
         const revoke = () => {
             urls.forEach(url => { if (url.startsWith('blob:')) URL.revokeObjectURL(url); });
             urls.clear();
         };
         try {
+            for (const engine of new Set(engines.values())) unlockEngines.push(await holdEngine(engine));
             for (const file of entry.manifest.files) {
-                urls.set(file.path, await backend.url(`${entry.generation}/${file.path}`));
+                const engine = engines.get(file.path);
+                urls.set(file.path, engine ? await engineUrl(engine) : await backend.url(`${entry.generation}/${file.path}`));
             }
         } catch (error) {
             revoke();
-            await unlock();
+            await releaseLocks();
             throw error;
         }
         this.leases.set(entry.generation, (this.leases.get(entry.generation) ?? 0) + 1);
@@ -164,7 +182,7 @@ class PortableModels implements ModelStorage {
                 const remaining = this.leases.get(entry.generation)! - 1;
                 if (remaining) this.leases.set(entry.generation, remaining);
                 else this.leases.delete(entry.generation);
-                await unlock();
+                await releaseLocks();
                 await this.sequence(() => this.collect(entry)).catch(console.warn);
             },
         };
@@ -173,6 +191,7 @@ class PortableModels implements ModelStorage {
     private async collect(entry: StoredModel): Promise<void> {
         if (this.leases.has(entry.generation) || (await findModel(entry.manifest.id))?.generation === entry.generation) return;
         await ifGenerationUnused(entry.generation, () => assetStorage[entry.backend].remove(entry.generation));
+        await collectEngines(engineAssetKeys(entry.manifest).values());
     }
 }
 

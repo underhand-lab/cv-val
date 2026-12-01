@@ -9,6 +9,8 @@ export interface CliOptions {
   format?: OutputFormat;
   type?: Exclude<AnalysisKind, 'unified'>;
   frames?: number;
+  model?: string;
+  addModel?: string;
   mock: boolean;
   modelRoot?: string;
   json: boolean;

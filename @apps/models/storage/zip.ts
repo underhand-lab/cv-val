@@ -1,9 +1,10 @@
+import { readPackageManifest } from '@shared/models/package-manifest';
 import { BlobReader, ZipReader, type FileEntry } from '@zip.js/zip.js';
-import { ENTRY_LIMIT, MANIFEST_LIMIT, PACKAGE_LIMIT, readManifest, validPath } from '@shared/models/validation';
-import type { ModelManifest } from '@shared/models/contract';
+import { ENTRY_LIMIT, MANIFEST_LIMIT, PACKAGE_LIMIT, validPath } from '@shared/models/validation';
+import type { PackageManifest } from '@shared/models/contract';
 
 type Writer = (bytes: ReadableStream<Uint8Array<ArrayBuffer>>) => Promise<void>;
-export type PackageSource = (file: ModelManifest['files'][number], write: Writer) => Promise<void>;
+export type PackageSource = (file: PackageManifest['files'][number], write: Writer) => Promise<void>;
 
 async function streamEntry(entry: FileEntry, consume: Writer, signal?: AbortSignal): Promise<void> {
     const stream = new TransformStream<Uint8Array<ArrayBuffer>>();
@@ -26,7 +27,7 @@ async function streamEntry(entry: FileEntry, consume: Writer, signal?: AbortSign
 }
 
 export async function withModelZip<T>(
-    blob: Blob, run: (manifest: ModelManifest, source: PackageSource) => Promise<T>, signal?: AbortSignal,
+    blob: Blob, run: (manifest: PackageManifest, source: PackageSource) => Promise<T>, signal?: AbortSignal,
 ): Promise<T> {
     if (signal?.aborted) throw new Error('Model transfer cancelled');
     if (blob.size > PACKAGE_LIMIT) throw new Error('Invalid model ZIP size');
@@ -78,7 +79,7 @@ export async function withModelZip<T>(
             await stream;
             text += decoder.decode();
         }, signal);
-        const manifest = readManifest(text);
+        const manifest = readPackageManifest(text);
         if (files.size !== manifest.files.length + 1) throw new Error('Unexpected package file list');
         for (const file of manifest.files) {
             if (files.get(file.path)?.uncompressedSize !== file.size) throw new Error(`Missing or invalid file: ${file.path}`);
