@@ -17,7 +17,6 @@ export class Processor {
     private onProgressCallback: OnProgressCallback | null = null;
     private videoConverter: any; // MediaBunnyVideoConverter의 정확한 타입을 알 수 없는 경우 any 혹은 별도 정의
     private cancelled = false;
-
     constructor() {
         this.videoConverter = new MediaBunnyVideoToImageList();
     }
@@ -53,7 +52,7 @@ export class Processor {
             cvval.setName(videoFile.name);
         }
 
-        const { imageList, metadata } = 
+        const { imageList, metadata } =
             await this.videoConverter.convert(videoFile);
         this.throwIfCancelled();
 

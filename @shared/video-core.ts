@@ -1,0 +1,35 @@
+export interface VideoSessionMetadata {
+    width: number;
+    height: number;
+    fps: number;
+    duration: number;
+    frameCount: number;
+    backend?: 'mediabunny' | 'wasm' | 'webcodecs';
+}
+
+export interface VideoSessionInfo extends VideoSessionMetadata {
+    id: string;
+    complete: boolean;
+    error?: string;
+}
+
+export interface CoreAnalysisResult {
+    results: unknown[];
+}
+
+export interface VideoCore {
+    video: {
+        open(file: Blob): Promise<VideoSessionInfo>;
+        wait(id: string): Promise<VideoSessionInfo>;
+        info(id: string): Promise<VideoSessionInfo>;
+        onUpdate(listener: (info: VideoSessionInfo) => void): () => void;
+        frame(id: string, index: number): Promise<Uint8Array | ImageBitmap>;
+        close(id: string): void;
+        cancel(): void;
+    };
+    analysis: {
+        runSession(id: string, type: string, model: string): Promise<CoreAnalysisResult>;
+        cancel(): void;
+        onProgress(listener: (current: number) => void): () => void;
+    };
+}

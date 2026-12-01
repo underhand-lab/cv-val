@@ -8,6 +8,7 @@ const outfile = path.resolve('out/cli-dev/index.js');
 await esbuild.build({
   entryPoints: [path.resolve('@packages/cv-val/cli/index.ts')],
   bundle: true,
+  external: ['mediabunny', '@mediabunny/server'],
   outfile,
   platform: 'node',
   format: 'esm',

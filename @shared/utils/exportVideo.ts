@@ -7,7 +7,7 @@ interface ExportConfig {
 }
 
 export const exportVideo = async (
-    drawFunc: (index: number) => HTMLCanvasElement | null,
+    drawFunc: (index: number) => HTMLCanvasElement | null | Promise<HTMLCanvasElement | null>,
     frameCount: number,
     conf: ExportConfig
 ): Promise<void> => {
@@ -17,7 +17,7 @@ export const exportVideo = async (
     try {
         for (let i = 0; i < frameCount; i++) {
             // 공통 합성 함수 사용 (화면 재생에 영향 주지 않음)
-            const composite = drawFunc(i) as HTMLCanvasElement | null;
+            const composite = await drawFunc(i);
             if (composite) {
                 const blob = await new Promise<Blob | null>((resolve) =>
                     composite.toBlob((b) => resolve(b), 'image/png', 1)

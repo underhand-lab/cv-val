@@ -5,6 +5,17 @@ import { CVValDataStore } from './cvval-data-store';
 import { CVValAnalysisToolManager } from './cvval-analysis-tool-manager';
 
 export class CVValData {
+    waitForVideo?: () => Promise<void>;
+    private frameReader?: (index: number) => Promise<ImageBitmap>;
+
+    setFrameReader(reader: (index: number) => Promise<ImageBitmap>) {
+        this.frameReader = reader;
+    }
+
+    async readVideoFrame(index: number): Promise<ImageBitmap | undefined> {
+        return this.frameReader ? this.frameReader(index) : this.getRawImgList(0)?.[index] as ImageBitmap | undefined;
+    }
+
     private name: string = "";
     private videoMetaDataList: VideoMetadata[] = [];
 

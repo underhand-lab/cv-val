@@ -87,26 +87,29 @@ const AppPage: React.FC = () => {
 	const currentIdxRef = useRef(logic.currentIdx);
 	useEffect(() => { currentIdxRef.current = logic.currentIdx; }, [logic.currentIdx]);
 
+	const playbackFrames = logic.processedData.getRawImgList(0);
+	const playbackMetadata = logic.processedData.getVideoMetadata(0);
+	const { setCurrentIdx } = logic;
 	useEffect(() => {
-		let interval: any;
-		if (isPlaying && logic.processedData && logic.processedData.getFrameCnt() > 0) {
-			const fps = (logic.processedData as any).getFPS?.() || 30;
-			const maxFrame = logic.processedData.getFrameCnt() - 1;
-			interval = setInterval(() => {
-				const nextIdx = currentIdxRef.current + 1;
-				if (nextIdx > maxFrame) setIsPlaying(false);
-				else logic.setCurrentIdx(nextIdx);
-			}, 1000 / fps);
-		}
+		if (!isPlaying || !playbackFrames?.length) return;
+		const interval = setInterval(() => {
+			const nextIdx = currentIdxRef.current + 1;
+			if (nextIdx < playbackFrames.length) {
+				currentIdxRef.current = nextIdx;
+				setCurrentIdx(nextIdx);
+			} else if (!playbackMetadata?.decoding) {
+				setIsPlaying(false);
+			}
+		}, 1000 / (playbackMetadata?.fps || 30));
 		return () => clearInterval(interval);
-	}, [isPlaying, logic, logic.processedData, logic.setCurrentIdx]);
+	}, [isPlaying, playbackFrames, playbackMetadata, setCurrentIdx]);
 
 	const handleTogglePlay = () => {
 		const frameCnt = logic.processedData ? logic.processedData.getFrameCnt() : 0;
 		if (frameCnt <= 0) return;
 
 		const maxFrame = frameCnt - 1;
-		if (!isPlaying && logic.currentIdx >= maxFrame) {
+		if (!isPlaying && logic.currentIdx >= maxFrame && !playbackMetadata?.decoding) {
 			logic.setCurrentIdx(0);
 		}
 		setIsPlaying(!isPlaying);
@@ -237,7 +240,6 @@ const AppPage: React.FC = () => {
 					setModelError(null);
 					try {
 						await logic.handleProcessVideo(type, model);
-						setProcessModalOpen(false);
 						void refreshModels().catch(console.error);
 					} catch (error) {
 						const message = error instanceof Error ? error.message : String(error);

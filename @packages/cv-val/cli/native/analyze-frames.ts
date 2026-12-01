@@ -1,4 +1,5 @@
-import { decodeFrames, probeVideo } from '../wasm/video';
+import { cachedFrames, type FrameCache } from './frame-cache';
+import { openVideoSource } from './video-source';
 import { CliException } from '../schema/errors';
 import type { WasmFrame } from '@shared/models/wasm/instance';
 
@@ -9,25 +10,33 @@ interface FrameSession {
 
 export async function analyzeFrames(
   inputPath: string, id: string, open: (width: number, height: number) => Promise<FrameSession>,
-  limit?: number, signal?: AbortSignal, progress?: (current: number) => void,
+  limit?: number, signal?: AbortSignal, progress?: (current: number) => void, cache?: FrameCache,
 ) {
-  const { timestamps, ...video } = await probeVideo(inputPath, signal);
-  const session = await open(video.width, video.height);
+  const source = cache ? undefined : await openVideoSource(inputPath, limit, signal);
+  const { width, height, fps, duration, backend } = cache?.video ?? source!;
+  const frames = cache ? cachedFrames(cache, limit, signal) : source!.frames;
+  progress?.(0);
+  let session: FrameSession | undefined;
   const results: unknown[] = [];
+  const frameTimestampsMs: number[] = [];
   try {
-    for await (const pixels of decodeFrames(inputPath, video.width * video.height * 3, limit, signal)) {
+    session = await open(width, height);
+    for await (const { pixels, timestampMs } of frames) {
       signal?.throwIfAborted();
-      const timestampMs = timestamps[results.length];
-      if (timestampMs === undefined) throw new CliException('VIDEO_DECODE_ERROR', 'Unexpected decoded frame count');
-      const { width, height } = video;
-      results.push(await session.process({ pixels, width, height, timestampMs }));
+      const relative = timestampMs - (frameTimestampsMs[0] ?? timestampMs);
+      results.push(await session.process({ pixels, width, height, timestampMs: relative }));
+      frameTimestampsMs.push(timestampMs);
       signal?.throwIfAborted();
       progress?.(results.length);
     }
-    const expected = Math.min(limit ?? timestamps.length, timestamps.length);
-    if (results.length !== expected) throw new CliException('VIDEO_DECODE_ERROR', 'Decoded frame count differs from video metadata');
-    return { id, results, metadata: { ...video, frameCount: results.length, source: inputPath } };
+    if (!results.length) throw new CliException('VIDEO_DECODE_ERROR', 'Video contains no frames');
+    const span = (frameTimestampsMs.at(-1)! - frameTimestampsMs[0]) / 1000;
+    return { id, results, frameTimestampsMs, metadata: { width, height, fps, backend, duration: duration || span + 1 / fps,
+      frameCount: results.length, source: inputPath } };
   } finally {
-    await session.dispose();
+    try { await frames.return(undefined); } finally {
+      source?.close();
+      await session?.dispose();
+    }
   }
 }

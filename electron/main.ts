@@ -32,11 +32,12 @@ autoUpdater.on('error', (err) => {
 const windowFileMap = new Map<number, string>();
 // 앱이 준비되기 전에 열린 파일들을 보관합니다.
 const pendingFiles: string[] = [];
+let ipcReady = false;
 
 // 1. macOS에서 파일 열기 이벤트 처리
 app.on("open-file", (event, filePath) => {
 	event.preventDefault();
-	if (app.isReady()) {
+	if (ipcReady) {
 		createWindow(filePath);
 	} else {
 		pendingFiles.push(filePath);
@@ -234,6 +235,7 @@ ipcMain.on('update-native-menu', (event, menuData) => {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
 	registerModelStorage();
+	ipcReady = true;
 	// Set app user model id for windows
 	electronApp.setAppUserModelId("com.electron");
 
@@ -252,12 +254,9 @@ app.whenReady().then(() => {
 		[...videoExtensions, ...analysisExtensions].some((ext) => arg.toLowerCase().endsWith(ext))
 	);
 
-	if (fileArgs.length > 0) {
-		fileArgs.forEach(file => createWindow(file));
-	} else if (pendingFiles.length > 0) {
-		// macOS에서 준비 전 수신된 파일들 처리
-		pendingFiles.forEach(file => createWindow(file));
-		pendingFiles.length = 0;
+	const startupFiles = new Set([...fileArgs, ...pendingFiles.splice(0)]);
+	if (startupFiles.size > 0) {
+		startupFiles.forEach(file => createWindow(file));
 	} else {
 		// 전달된 파일이 없으면 빈 창 하나를 띄웁니다.
 		createWindow();

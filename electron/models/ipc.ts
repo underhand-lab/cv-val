@@ -17,8 +17,12 @@ export function registerModelStorage(): void {
     const cliEntry = app.isPackaged
         ? join(process.resourcesPath, 'app.asar.unpacked/out/desktop-cli/desktop-worker.mjs')
         : undefined;
-    const cli = new DesktopCli(root, cliEntry);
+    const bundledRoot = app.isPackaged
+        ? join(process.resourcesPath, 'app.asar.unpacked/out/renderer/external/models')
+        : join(app.getAppPath(), 'public/external/models');
+    const cli = new DesktopCli(root, cliEntry, bundledRoot);
     let store = new ModelStore(root);
+    app.once('will-quit', () => cli.discardAnalysisWorker());
     registerAnalysis(cli);
     const activeLeases = new Map<string, number>();
     const owners = new Set<number>();
@@ -42,6 +46,7 @@ export function registerModelStorage(): void {
     function mutate<T>(request: Parameters<DesktopCli['run']>[0], transfer?: Parameters<DesktopCli['run']>[1]) {
         return cli.sequence(async () => {
             if (activeLeases.size) throw new Error('Release active model leases before changing installed models');
+            cli.discardAnalysisWorker();
             const result = await cli.run<T>(request, transfer);
             store = new ModelStore(root);
             return result;

@@ -1,6 +1,8 @@
 import { copyCliRuntimes } from './copy-cli-runtimes.mjs';
 import { chmod, cp, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import * as esbuild from 'esbuild';
 
 const desktop = process.argv.includes('--desktop');
@@ -15,6 +17,7 @@ await esbuild.build({
     ? { 'desktop-worker': '@packages/cv-val/cli/desktop-worker.ts', 'wasm-worker': '@packages/cv-val/cli/wasm/worker.ts' }
     : { index: '@packages/cv-val/cli/index.ts' },
   bundle: true,
+  external: ['mediabunny', '@mediabunny/server'],
   outdir,
   outExtension: { '.js': desktop ? '.mjs' : '.js' },
   platform: 'node',
@@ -25,6 +28,18 @@ await esbuild.build({
 });
 
 await copyCliRuntimes(outdir);
+
+if (process.platform === 'darwin') {
+  const include = process.env.CV_VAL_NODE_INCLUDE ?? path.resolve(path.dirname(process.execPath), '../include/node');
+  if (existsSync(path.join(include, 'node_api.h'))) {
+    const build = spawnSync('clang++', ['-std=c++17', '-O2', '-bundle', '-undefined', 'dynamic_lookup',
+      '-I', include, '-framework', 'OpenGL', '@packages/cv-val/cli/wasm/native-cgl-addon.cc',
+      '-o', path.join(outdir, 'native-cgl.node')], { stdio: 'inherit' });
+    if (build.error || build.status !== 0) throw build.error ?? new Error('Native GPU build failed');
+  } else {
+    console.warn('Node headers unavailable, building CLI with CPU inference');
+  }
+}
 
 if (!desktop) {
   await esbuild.build({

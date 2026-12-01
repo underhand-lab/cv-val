@@ -96,8 +96,8 @@ export class PoseVideoPlugin extends VideoModulePlugin<SkeletonSettings> {
         return { getPoseLayer };
     }
 
-    drawOverlay(ctx: CanvasRenderingContext2D, frameIdx: number, _data: any, settings: SkeletonSettings, context: { getPoseLayer: (idx: number) => HTMLCanvasElement | null }) {
-        const poseLayer = context.getPoseLayer(frameIdx);
+    drawOverlay(ctx: CanvasRenderingContext2D, frameIdx: number, _data: any, settings: SkeletonSettings, context: { getPoseLayer: (idx: number, width: number, height: number) => HTMLCanvasElement | null }) {
+        const poseLayer = context.getPoseLayer(frameIdx, ctx.canvas.width, ctx.canvas.height);
         
         if (poseLayer) {
             ctx.drawImage(poseLayer, 0, 0);

@@ -1,3 +1,4 @@
+import { useVideoFrame } from '../hooks/useVideoFrame';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CanvasRenderer, { CanvasRendererHandle } from '@shared/components/ui-brick/react-web/custom/CanvasRenderer';
@@ -43,6 +44,7 @@ export const createEditorModule = (
     const rendererRef = useRef<CanvasRendererHandle>(null);
     const [renderTick, setRenderTick] = useState(0);
     const trackData = data as CVValData | null;
+    const bg = useVideoFrame(trackData, currentFrame);
     const visualPlugin = visualPlugins[0];
     const editorPlugin = editorPlugins[0];
     const visualContext = visualPlugin.usePluginContext(trackData, settings[visualPlugin.type] ?? visualPlugin.defaultSettings);
@@ -61,8 +63,7 @@ export const createEditorModule = (
 
     useEffect(() => {
       if (!rendererRef.current || !trackData) return;
-      const rawImgList = trackData.getRawImgList(0);
-      const backgroundImage = rawImgList ? rawImgList[currentFrame] : null;
+      const backgroundImage = bg;
       if (!backgroundImage) return;
 
       const canvas = document.createElement('canvas');
@@ -86,9 +87,8 @@ export const createEditorModule = (
 
       rendererRef.current.updateLayout(canvas.width, canvas.height);
       rendererRef.current.drawImage(canvas);
-    }, [trackData, currentFrame, settings, renderTick, visualPlugin, visualContext, editLayer]);
+    }, [trackData, currentFrame, settings, renderTick, visualPlugin, visualContext, editLayer, bg]);
 
-    const bg = trackData?.getRawImgList(0)?.[currentFrame];
     const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
       const canvas = rendererRef.current?.getCanvas();
       if (!canvas || !bg || candidates.length === 0) return;

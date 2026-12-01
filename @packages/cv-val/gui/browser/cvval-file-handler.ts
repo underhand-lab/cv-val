@@ -8,14 +8,16 @@ export class CVValFileHandler {
      * [Header Size (4B)][Header JSON][Video Blob][Analysis Blobs...]
      */
     static async toBlob(cvValData: CVValData): Promise<Blob> {
+        await cvValData.waitForVideo?.();
         const imageList = cvValData.getImageListManager().getRawImgList(0);
         if (!imageList || imageList.length === 0) throw new Error("No video data to save");
 
         // 1. 비디오 인코딩
         const videoConverter = new (MediabunnyImageListToVideo as any)();
 
-        for (const rawImg of imageList) {
-            const img = rawImg as ImageBitmap;
+        for (let index = 0; index < imageList.length; index++) {
+            const img = await cvValData.readVideoFrame(index);
+            if (!img) throw new Error('Video frame is unavailable');
             const canvas = document.createElement('canvas');
             canvas.width = img.width;
             canvas.height = img.height;

@@ -9,9 +9,9 @@ function landmarks<T>(values: T[]) {
 }
 
 export async function createPose(entrypoint: string, width: number, height: number, signal?: AbortSignal) {
-  const python = process.env.CV_VAL_PYTHON || 'python3';
-  const worker = fileURLToPath(new URL('./pose-worker.py', import.meta.url));
-  const child = spawn(python, ['-u', worker, entrypoint, String(width), String(height)], { signal });
+  const executable = process.platform === 'win32' ? 'cv-val-pose.exe' : 'cv-val-pose';
+  const worker = fileURLToPath(new URL(`./pose-helper/${executable}`, import.meta.url));
+  const child = spawn(worker, [entrypoint, String(width), String(height)], { signal, windowsHide: true });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   let stderr = '';
   let failure: Error | undefined;
@@ -24,7 +24,7 @@ export async function createPose(entrypoint: string, width: number, height: numb
     signal?.throwIfAborted();
     if (line.done) {
       await closed;
-      throw new Error(`MediaPipe worker failed. Install MediaPipe in Python or set CV_VAL_PYTHON. ${failure?.message ?? stderr.trim()}`);
+      throw new Error(`MediaPipe worker failed. Check that the bundled pose-helper directory matches this OS and architecture. ${failure?.message ?? stderr.trim()}`);
     }
     return JSON.parse(line.value);
   }
@@ -47,6 +47,10 @@ export async function createPose(entrypoint: string, width: number, height: numb
       if (!result) return null;
       return { landmarks3d: landmarks(result.world), landmarks2dList: [landmarks(result.points)],
         visibilityScoreList: [landmarks(result.scores)] };
+    },
+    async reset() {
+      child.stdin.write("reset\n");
+      await next();
     },
     dispose,
   };

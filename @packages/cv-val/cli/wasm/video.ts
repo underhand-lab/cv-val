@@ -1,52 +1,44 @@
-import { existsSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { on } from 'node:events';
+import { Worker } from 'node:worker_threads';
 import { CliException } from '../schema/errors';
 
 function decoderError(message: string) {
   return new CliException('VIDEO_DECODE_ERROR', message);
 }
 
-function start(program: string, args: string[], signal?: AbortSignal) {
-  const tool = process.env[`CV_VAL_${program.toUpperCase()}`] ||
-    (process.platform === 'darwin' && ['/opt/homebrew/bin', '/usr/local/bin']
-      .map(directory => `${directory}/${program}`).find(existsSync)) || program;
-  const child = spawn(tool, args, { stdio: ['ignore', 'pipe', 'pipe'], signal });
-  let stderr = '';
-  let failure: Error | undefined;
-  child.stderr.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-4096); });
-  child.on('error', error => { failure = error; });
-  const exit = new Promise<number | null>(resolve => child.once('close', resolve));
-  return {
-    child,
-    async check() {
-      const status = await exit;
-      signal?.throwIfAborted();
-      if (failure || status !== 0) throw decoderError(`${program}: ${failure?.message ?? stderr.trim() ?? status}`);
-    },
-  };
+async function* runDecoder(input: string, method: string, args: string[], signal?: AbortSignal, frameSize?: number) {
+  signal?.throwIfAborted();
+  const acknowledgement = new Int32Array(new SharedArrayBuffer(4));
+  const worker = new Worker(new URL('./ffmpeg-worker.cjs', import.meta.url), {
+    workerData: { input, method, args, frameSize, acknowledgement },
+  });
+  try {
+    for await (const [message] of on(worker, 'message', { signal, close: ['exit'] })) {
+      if (message.error) throw new Error(message.error);
+      yield message;
+      if (message.done) return;
+      Atomics.add(acknowledgement, 0, 1);
+      Atomics.notify(acknowledgement, 0);
+    }
+    throw new Error('FFmpeg Wasm worker exited before completing');
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw decoderError(error instanceof Error ? error.message : String(error));
+  } finally {
+    await worker.terminate();
+  }
 }
 
 interface ProbeFrame { best_effort_timestamp_time?: string }
 
 export async function probeVideo(input: string, signal?: AbortSignal) {
-  const { child, check } = start('ffprobe', [
+  const args = [
     '-v', 'error', '-select_streams', 'v:0', '-show_frames', '-show_streams',
     '-show_entries', 'stream=width,height,avg_frame_rate,duration:stream_side_data=rotation:frame=best_effort_timestamp_time',
-    '-of', 'json', input,
-  ], signal);
-  const chunks: Buffer[] = [];
-  let length = 0;
-  try {
-    for await (const chunk of child.stdout) {
-      length += chunk.length;
-      if (length > 64 * 1024 * 1024) throw decoderError('Video metadata exceeds limit');
-      chunks.push(chunk);
-    }
-    await check();
-  } finally {
-    if (child.exitCode === null) child.kill();
-  }
-  const probe = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    '-of', 'json', '/input', '-o', '/output',
+  ];
+  let probe;
+  for await (const message of runDecoder(input, 'ffprobe', args, signal)) probe = message.probe;
   const stream = probe.streams?.[0];
   if (!stream || !Array.isArray(probe.frames) || !probe.frames.length) throw decoderError('Video contains no frames');
   const [num, den] = String(stream.avg_frame_rate).split('/').map(Number);
@@ -67,33 +59,14 @@ export async function probeVideo(input: string, signal?: AbortSignal) {
     last = next;
     return next;
   });
-  return { width, height, fps, duration: Number(stream.duration) || (last / 1000 + 1 / fps), timestamps };
+  return { width, height, fps, timestampOriginMs: Number.isFinite(first) ? first * 1000 : 0, duration: Number(stream.duration) || (last / 1000 + 1 / fps), timestamps };
 }
 
 export async function* decodeFrames(input: string, size: number, limit?: number, signal?: AbortSignal) {
-  const args = ['-v', 'error', '-nostdin', '-i', input, '-map', '0:v:0', '-fps_mode', 'passthrough'];
+  const args = ['-v', 'error', '-nostdin', '-i', '/input', '-map', '0:v:0', '-fps_mode', 'passthrough'];
   if (limit) args.push('-frames:v', String(limit));
-  args.push('-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1');
-  const { child, check } = start('ffmpeg', args, signal);
-  let pixels = new Uint8Array(size);
-  let offset = 0;
-  try {
-    for await (const chunk of child.stdout) {
-      let cursor = 0;
-      while (cursor < chunk.length) {
-        const count = Math.min(size - offset, chunk.length - cursor);
-        pixels.set(chunk.subarray(cursor, cursor + count), offset);
-        offset += count;
-        cursor += count;
-        if (offset !== size) continue;
-        yield pixels;
-        pixels = new Uint8Array(size);
-        offset = 0;
-      }
-    }
-    await check();
-    if (offset) throw decoderError('Incomplete RGB frame');
-  } finally {
-    if (child.exitCode === null) child.kill();
+  args.push('-pix_fmt', 'rgb24', '-f', 'rawvideo', '/output');
+  for await (const message of runDecoder(input, 'exec', args, signal, size)) {
+    if (message.pixels) yield message.pixels;
   }
 }
