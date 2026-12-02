@@ -14,7 +14,11 @@ await mkdir(outdir, { recursive: true });
 
 await esbuild.build({
   entryPoints: desktop
-    ? { 'desktop-worker': '@packages/cv-val/cli/desktop-worker.ts', 'wasm-worker': '@packages/cv-val/cli/wasm/worker.ts' }
+    ? {
+      'desktop-worker': '@packages/cv-val/cli/desktop-worker.ts',
+      'wasm-worker': '@packages/cv-val/cli/wasm/worker.ts',
+      'pipeline-worker': '@packages/cv-val/cli/pipeline/worker.ts',
+    }
     : { index: '@packages/cv-val/cli/index.ts' },
   bundle: true,
   external: ['mediabunny', '@mediabunny/server'],
@@ -43,12 +47,17 @@ if (process.platform === 'darwin') {
 
 if (!desktop) {
   await esbuild.build({
-    entryPoints: ['@packages/cv-val/cli/wasm/worker.ts'],
-    outfile: path.join(path.dirname(outfile), 'wasm-worker.mjs'),
+    entryPoints: {
+      'wasm-worker': '@packages/cv-val/cli/wasm/worker.ts',
+      'pipeline-worker': '@packages/cv-val/cli/pipeline/worker.ts',
+    },
+    outdir,
+    outExtension: { '.js': '.mjs' },
     bundle: true,
     platform: 'node',
     format: 'esm',
     target: 'node24',
+    banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
   });
 
   await chmod(outfile, 0o755);

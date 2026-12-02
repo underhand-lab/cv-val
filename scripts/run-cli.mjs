@@ -18,12 +18,17 @@ await esbuild.build({
 });
 
 await esbuild.build({
-  entryPoints: ['@packages/cv-val/cli/wasm/worker.ts'],
-  outfile: path.join(path.dirname(outfile), 'wasm-worker.mjs'),
+  entryPoints: {
+    'wasm-worker': '@packages/cv-val/cli/wasm/worker.ts',
+    'pipeline-worker': '@packages/cv-val/cli/pipeline/worker.ts',
+  },
+  outdir: path.dirname(outfile),
+  outExtension: { '.js': '.mjs' },
   bundle: true,
   platform: 'node',
   format: 'esm',
   target: 'node24',
+  banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
 });
 
 if (process.argv[2] === 'analyze') await copyCliRuntimes(path.dirname(outfile));

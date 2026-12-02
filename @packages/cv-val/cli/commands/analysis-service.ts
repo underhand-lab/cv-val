@@ -31,6 +31,10 @@ export async function runAnalysis(
   const lease = await store?.acquire(id, process.pid);
   let entrypoint: string;
   if (lease) {
+    if (lease.model.pipeline) {
+      await store!.release(lease.token, process.pid);
+      throw new CliException('UNSUPPORTED_MODEL', 'Pipeline model execution is not available yet');
+    }
     if (lease.model.resultType !== type) {
       await store!.release(lease.token, process.pid);
       throw new CliException('UNSUPPORTED_MODEL', `Model ${id} does not produce ${type} results`);

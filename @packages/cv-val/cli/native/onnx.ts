@@ -3,13 +3,17 @@ import * as ort from 'onnxruntime-web';
 import { tensor, type Tensor4D } from '@tensorflow/tfjs';
 import type { BallGraph } from '@apps/features/track-ball/detector/yolo';
 
-export async function readOnnxGraph(entrypoint: string): Promise<BallGraph> {
+export async function openOnnxSession(bytes: Uint8Array) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = {
     mjs: new URL('./ort-wasm-simd-threaded.mjs', import.meta.url),
     wasm: new URL('./ort-wasm-simd-threaded.wasm', import.meta.url),
   };
-  const session = await ort.InferenceSession.create(new Uint8Array(await readFile(entrypoint)), { executionProviders: ['wasm'] });
+  return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+}
+
+export async function readOnnxGraph(entrypoint: string): Promise<BallGraph> {
+  const session = await openOnnxSession(await readFile(entrypoint));
   if (session.inputNames.length !== 1 || session.outputNames.length !== 1) {
     await session.release();
     throw new Error('ONNX ball model must have one input and one output');
