@@ -1,3 +1,5 @@
+import type { PipelineResult } from './models/pipeline/result';
+
 export interface VideoSessionMetadata {
     width: number;
     height: number;
@@ -15,6 +17,7 @@ export interface VideoSessionInfo extends VideoSessionMetadata {
 
 export interface CoreAnalysisResult {
     results: unknown[];
+    pipeline?: PipelineResult;
 }
 
 export interface VideoCore {

@@ -9,8 +9,8 @@ export function registerAnalysis(cli: DesktopCli) {
   const getVideo = registerVideoSessions(cli);
   const jobs = new Map<number, AbortController>();
   ipcMain.on('analysis:cancel', event => jobs.get(event.sender.id)?.abort());
-  ipcMain.handle('analysis:run', async (event, input: string | Uint8Array | { sessionId: string }, type: 'pose' | 'ball' | 'bat', model: string) => {
-    if (!['pose', 'ball', 'bat'].includes(type) || typeof model !== 'string') throw new Error('Invalid analysis request');
+  ipcMain.handle('analysis:run', async (event, input: string | Uint8Array | { sessionId: string }, type: 'pose' | 'ball' | 'bat' | 'pipeline', model: string) => {
+    if (!['pose', 'ball', 'bat', 'pipeline'].includes(type) || typeof model !== 'string') throw new Error('Invalid analysis request');
     const session = input && typeof input === 'object' && 'sessionId' in input
       ? getVideo(event.sender.id, input.sessionId) : undefined;
     if (!session && typeof input !== 'string' && !(input instanceof Uint8Array)) throw new Error('Invalid video input');

@@ -7,7 +7,7 @@ export type DesktopRequest =
   | { op: 'install'; source: string; kind: 'folder' | 'zip' }
   | { op: 'download'; id: string; version: string }
   | { op: 'remove'; id: string }
-  | { op: 'analyze'; input: string; type: ModelResultType; model: string; modelRoot: string; cache?: FrameCache };
+  | { op: 'analyze'; input: string; type: ModelResultType | 'pipeline'; model: string; modelRoot: string; cache?: FrameCache };
 
 export type DesktopResponse =
   | { kind: 'video-ready'; cache: FrameCache }

@@ -1,6 +1,7 @@
 import { WasmSessionCache } from '@shared/models/wasm/cache';
 import { ModelCache } from './native/model-cache';
 import { createFrameCache, publishCacheEnd } from './native/frame-cache';
+import { analyzePipeline } from './pipeline/analyze';
 import { runAnalysis } from './commands/analysis-service';
 import { cliModelStore, installModelPackage } from './adapters/model-store';
 import { downloadModel, modelCatalog } from '../../../electron/models/catalog-download';
@@ -41,6 +42,22 @@ async function execute(request: DesktopRequest, signal: AbortSignal) {
       return downloadModel(store, entry, transfer);
     }
     case 'analyze':
+      if (request.type === 'pipeline') {
+        const lease = await store.acquire(request.model, process.pid);
+        if (!lease) throw new Error('Pipeline model is not installed');
+        try {
+          const model = lease.model.pipeline;
+          if (!model) throw new Error('Model is not a pipeline package');
+          const assets = Object.fromEntries(model.files.map(({ path }) => {
+            const file = store.asset(lease.token, path);
+            if (!file) throw new Error(`Missing pipeline asset: ${path}`);
+            return [path, file];
+          }));
+          const pipeline = await analyzePipeline(request.input, model, assets, new URL('./pipeline-worker.mjs', import.meta.url),
+            undefined, signal, request.cache, current => send({ kind: 'progress', current }));
+          return { results: pipeline.frames, pipeline };
+        } finally { await store.release(lease.token, process.pid); }
+      }
       return runAnalysis(request.input, request.type, { cwd: process.cwd(), model: request.model, modelRoot: request.modelRoot }, {
         store, signal, models, wasmSessions, cache: request.cache, wasmWorker: new URL('./wasm-worker.mjs', import.meta.url),
         progress: current => send({ kind: 'progress', current }),
