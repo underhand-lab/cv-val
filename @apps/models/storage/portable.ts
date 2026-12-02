@@ -1,4 +1,4 @@
-import { validatePackageEntrypoint } from '@shared/models/package-manifest';
+import { validateInstalledTargetSchemas, validatePackageEntrypoint } from '@shared/models/package-manifest';
 import { Capacitor } from '@capacitor/core';
 import { describeModel, type InstalledModel, type ModelLease, type PackageManifest, type ModelStorage, type ModelTransfer } from '@shared/models/contract';
 import { checkTransfer, reportBytes, transferError } from '@shared/models/transfer';
@@ -107,6 +107,13 @@ class PortableModels implements ModelStorage {
             }
             await validatePackageEntrypoint(manifest, async path => (await read(path)).text(),
                 async path => new Uint8Array(await (await read(path)).arrayBuffer()));
+            if (manifest.schemaVersion === 3) {
+                await validateInstalledTargetSchemas(manifest, async path => (await read(path)).text(),
+                    (await listStoredModels()).map(model => ({
+                        manifest: model.manifest,
+                        readText: async path => (await assetStorage[model.backend].read(`${model.generation}/${path}`)).text(),
+                    })));
+            }
             checkTransfer(transfer);
             transfer?.onProgress?.({ phase: 'committing', received: 0 });
             await saveModel(entry);

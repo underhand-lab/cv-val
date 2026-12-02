@@ -8,7 +8,7 @@ const exports = ['cv_alloc', 'cv_free', 'cv_init', 'cv_process', 'cv_output_ptr'
 const imports = new Set(['asset_size', 'asset_read']);
 
 // Inspect section metadata after the engine has validated the binary encoding.
-function inspectMemory(bytes: Uint8Array) {
+export function inspectMemory(bytes: Uint8Array) {
   let offset = 8;
   function readU32(end: number) {
     let value = 0;

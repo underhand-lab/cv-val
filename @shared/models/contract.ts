@@ -1,3 +1,4 @@
+import type { PipelineManifest } from './pipeline/manifest';
 import type { WasmManifest } from './wasm/package';
 
 export type ModelResultType = 'pose' | 'ball' | 'bat';
@@ -25,8 +26,20 @@ export interface ModelManifest {
     files: { path: string; size: number; sha256: string }[];
 }
 
-export type PackageManifest = ModelManifest | WasmManifest;
-export type InstalledModel = Omit<ModelManifest, 'files' | 'schemaVersion'> & { size: number; wasm?: WasmManifest };
+export type PackageManifest = ModelManifest | WasmManifest | PipelineManifest;
+type LegacyInstalledModel = Omit<ModelManifest, 'files' | 'schemaVersion'> & {
+    size: number;
+    wasm?: WasmManifest;
+    pipeline?: undefined;
+};
+type PipelineInstalledModel = Pick<PipelineManifest, 'id' | 'version' | 'label'> & {
+    size: number;
+    pipeline: PipelineManifest;
+    targets: PipelineManifest['targets'];
+    executionAvailable: true;
+    wasm?: undefined;
+};
+export type InstalledModel = LegacyInstalledModel | PipelineInstalledModel;
 
 export interface ModelProgress {
     phase: 'preparing' | 'downloading' | 'installing' | 'committing';
@@ -81,8 +94,12 @@ export interface DesktopModels {
 }
 
 export function describeModel(manifest: PackageManifest): InstalledModel {
-    const { id, version, label, resultType, files } = manifest;
+    const { id, version, label, files } = manifest;
     const size = files.reduce((sum, file) => sum + file.size, 0);
+    if (manifest.schemaVersion === 3) {
+        return { id, version, label, size, pipeline: manifest, targets: manifest.targets, executionAvailable: true };
+    }
+    const { resultType } = manifest;
     if (manifest.schemaVersion === 2) {
         return { id, version, label, resultType, size, adapter: { id: 'wasm', apiVersion: 1 },
             entrypoint: manifest.backend.path, wasm: manifest };

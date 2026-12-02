@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describeModel, type InstalledModel, type PackageManifest, type ModelTransfer } from '../../@shared/models/contract';
 import { readFolder, readZip } from './package-source';
 import { checkTransfer, transferError } from '../../@shared/models/transfer';
-import { readPackageManifest } from '../../@shared/models/package-manifest';
+import { readPackageManifest, validateInstalledTargetSchemas } from '../../@shared/models/package-manifest';
 import { collectEngineFiles, shareEngineFiles } from './engine-files';
 import { stagePackage } from './validate';
 import { withStoreLock } from './store-lock';
@@ -70,6 +70,13 @@ export class ModelStore {
                     : await readZip(source, files => stagePackage(files, directory, transfer));
                 if (expected && (manifest.id !== expected.id || manifest.version !== expected.version)) {
                     throw new Error('Downloaded package does not match its catalog entry');
+                }
+                if (manifest.schemaVersion === 3) {
+                    await validateInstalledTargetSchemas(manifest, file => readFile(join(directory, file), 'utf8'),
+                        [...this.active.values()].map(model => ({
+                            manifest: model.manifest,
+                            readText: file => readFile(join(this.root, model.key, file), 'utf8'),
+                        })));
                 }
                 const key = directory.slice(this.root.length + 1);
                 const previous = this.active.get(manifest.id);
