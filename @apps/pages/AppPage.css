@@ -15,3 +15,18 @@
         transition: none;
     }
 }
+
+.pipeline-timeline {
+    flex: 0 0 auto;
+    max-height: 30vh;
+    overflow: auto;
+    padding: 0.5rem 1rem;
+}
+.pipeline-timeline input {
+    display: block;
+    width: min(100%, 28rem);
+}
+.pipeline-timeline pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

@@ -105,6 +105,11 @@ export function listAnalysisModels(installed: readonly InstalledModel[] = []): R
     const merged = new Map(listDefaultModels().map(model => [model.id, model as CatalogModel | InstalledModel]));
     for (const model of installed) merged.set(model.id, model);
     for (const model of merged.values()) {
+        if ('pipeline' in model && model.pipeline) {
+            const labels = Object.values(model.targets).map(target => target.label).join(', ');
+            (groups.pipeline ??= {})[model.id] = `${model.label} · ${labels}`;
+            continue;
+        }
         if (!model.adapter) continue;
         (groups[model.resultType] ??= {})[model.id] = model.label;
     }

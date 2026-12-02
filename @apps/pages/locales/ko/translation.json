@@ -1,5 +1,17 @@
 {
+  "pipeline": {
+    "timeline": "분석 타임라인",
+    "frame": "프레임",
+    "save": "파이프라인 결과 저장",
+    "status": {
+      "detected": "검출",
+      "not_detected": "미검출",
+      "unprocessed": "미처리"
+    }
+  },
   "models": {
+      "pipelineExecutionAvailable": "분석 가능",
+    "pipelineExecutionPending": "실행 지원 준비 중",
     "title": "모델 관리",
     "importFolder": "폴더 가져오기",
     "importZip": "ZIP 가져오기",

@@ -1,5 +1,17 @@
 {
+  "pipeline": {
+    "timeline": "Analysis timeline",
+    "frame": "Frame",
+    "save": "Save pipeline result",
+    "status": {
+      "detected": "Detected",
+      "not_detected": "Not detected",
+      "unprocessed": "Unprocessed"
+    }
+  },
   "models": {
+      "pipelineExecutionAvailable": "Ready to analyze",
+    "pipelineExecutionPending": "Execution support pending",
     "title": "Model management",
     "importFolder": "Import folder",
     "importZip": "Import ZIP",

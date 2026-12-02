@@ -93,7 +93,14 @@ export default function ModelStorageModal({ isOpen, close, storage, installed, r
                 {installed.length === 0 && <p>{t('models.empty', 'No installed packages')}</p>}
                 {installed.map(model => (
                     <Div key={model.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <span>{model.label} · {model.version} · {modelSize(model.size)}</span>
+                        <span>
+                            {model.label} · {model.version} · {modelSize(model.size)}
+                            {model.pipeline && <>
+                                <br />
+                                {Object.values(model.targets).map(target => target.label).join(', ')}
+                                {' · '}{t('models.pipelineExecutionAvailable', 'Ready to analyze')}
+                            </>}
+                        </span>
                         <Button disabled={busy} onClick={() => void mutate(() => storage.remove(model.id))}>
                             {t('models.remove', 'Remove')}
                         </Button>

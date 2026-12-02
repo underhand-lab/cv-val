@@ -9,6 +9,8 @@ import { FEATURE_REGISTRY, ALL_AVAILABLE_MODULES } from '../../../FeatureRegistr
 import { openAnalysisDetector } from '@apps/models/desktop';
 import { createBrowserCore } from '@apps/models/browser-core';
 import { useModelTransfer } from '@apps/models/useModelTransfer';
+import { applyPipelineOverlays } from '../pipeline-overlays';
+import { PIPELINE_RESULT_LIMIT, readPipelineResult, type PipelineResult } from '@shared/models/pipeline/result';
 import type { ModelProgress } from '@shared/models/contract';
 import { useTrackBallFrame } from '@apps/features/track-ball/hooks/useTrackBallFrame';
 import { useTrackBatFrame } from '@apps/features/track-bat/hooks/useTrackBatFrame';
@@ -18,6 +20,7 @@ export const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
 export interface AppLogic {
   processedData: CVValData;
   currentIdx: number;
+  pipelineResult: PipelineResult | null;
   setCurrentIdx: Dispatch<SetStateAction<number>>;
   activeModules: AnalysisModule<any>[];
   setActiveModules: Dispatch<SetStateAction<AnalysisModule<any>[]>>;
@@ -49,6 +52,7 @@ export const useAppLogic = (): AppLogic => {
 
   const [processedData, setProcessedData] = useState<CVValData>(() => new CVValData());
   const [currentIdx, setCurrentIdx] = useState(0);
+  const [pipelineResult, setPipelineResult] = useState<PipelineResult | null>(null);
   const [activeModules, setActiveModules] = useState<AnalysisModule<any>[]>([
     // 초기 모듈에도 ID를 부여하지 않습니다. (레이아웃 시스템이 부여)
     { ...ALL_AVAILABLE_MODULES["Video"] }
@@ -100,9 +104,23 @@ export const useAppLogic = (): AppLogic => {
   const loadData = useCallback(async (file: File) => {
     if (!file) return;
     try {
+      if (file.name.toLowerCase().endsWith('.pipeline.json')) {
+        if (file.size > PIPELINE_RESULT_LIMIT) throw new Error('Pipeline result exceeds size limit');
+        const result = await readPipelineResult(await file.text());
+        videoSession.current?.close();
+        videoSession.current = undefined;
+        videoSource.current = undefined;
+        const standalone = new CVValData();
+        standalone.setName(file.name);
+        setProcessedData(standalone);
+        setPipelineResult(result);
+        setCurrentIdx(0);
+        return;
+      }
       if (VIDEO_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext))) {
         const result = await loadVideoWithSource([file], new CVValData());
         setProcessedData(result);
+        setPipelineResult(null);
         setCurrentIdx(0);
         return "openProcessModal";
       }
@@ -113,6 +131,7 @@ export const useAppLogic = (): AppLogic => {
         videoSession.current = undefined;
       }
       setProcessedData(converted);
+      setPipelineResult(null);
       setCurrentIdx(0);
     } catch (err) {
       console.error(err);
@@ -132,6 +151,7 @@ export const useAppLogic = (): AppLogic => {
     try {
       const result = await loadVideoWithSource(files, new CVValData());
       setProcessedData(result);
+      setPipelineResult(null);
       setCurrentIdx(0);
       return true;
     } catch (e) {
@@ -145,7 +165,7 @@ export const useAppLogic = (): AppLogic => {
     analysisRunning.current = true;
     try {
       const config = FEATURE_REGISTRY[type];
-      const featureData = new config.DataClass();
+      const featureData = config ? new config.DataClass() : undefined;
       const source = videoSource.current;
       if (!source) throw new Error('Load the source video before running analysis');
       const analysisData = videoSession.current ? processedData : await loadVideoWithSource([source], new CVValData());
@@ -160,9 +180,13 @@ export const useAppLogic = (): AppLogic => {
         } finally {
           detach();
         }
-      }, type, analysisData, featureData);
-      if (config.tools.length > 0) result.addAnalysisTools(type, config.tools);
-      if (featureData.setConf) featureData.setConf(config.defaultConf || 0.5);
+      }, type, analysisData, featureData, type === 'pipeline' ? pipeline => {
+        const data = applyPipelineOverlays(analysisData, pipeline);
+        setPipelineResult(pipeline);
+        return data;
+      } : undefined);
+      if (config?.tools.length > 0) result.addAnalysisTools(type, config.tools);
+      if (featureData?.setConf) featureData.setConf(config.defaultConf || 0.5);
       setProcessedData(result);
       const firstPose = type === 'pose' ? featureData.getLandmarks2dList(0).findIndex(Boolean) : 0;
       setCurrentIdx(Math.max(0, firstPose));
@@ -207,6 +231,7 @@ export const useAppLogic = (): AppLogic => {
 
   return {
     processedData,
+    pipelineResult,
     currentIdx,
     setCurrentIdx,
     activeModules,

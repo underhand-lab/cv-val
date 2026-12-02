@@ -162,6 +162,13 @@ export function createBrowserCore(
                 const controller = job = new AbortController();
                 const results: unknown[] = [];
                 try {
+                    if (type === 'pipeline') {
+                        const { runBrowserPipeline } = await import('./browser-pipeline');
+                        const pipeline = await runBrowserPipeline(model,
+                            index => waitForFrame(current, index, controller.signal),
+                            count => progresses.forEach(report => report(count)), controller.signal);
+                        return { results: pipeline.frames, pipeline };
+                    }
                     const lease = await openModel(type, model);
                     detector = lease.detector;
                     try {

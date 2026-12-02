@@ -1,3 +1,4 @@
+import type { PipelineResult } from '@shared/models/pipeline/result';
 import type { CoreAnalysisResult } from '@shared/video-core';
 import { useState, useCallback, useMemo } from 'react';
 
@@ -91,6 +92,7 @@ export function useProcessor() {
         type: string,
         cvval: CVValData,
         data: any,
+        applyPipeline?: (result: PipelineResult) => CVValData,
     ): Promise<CVValData> => {
         const images = cvval.getRawImgList(0);
         if (!images?.length) throw new Error("Load the source video before running analysis");
@@ -103,6 +105,11 @@ export function useProcessor() {
                 setStatus(current === 0 ? "model-loading" : "on-process");
                 setProgress({ current, total: Math.max(current, images.length) });
             });
+            if (results.pipeline && applyPipeline) {
+                const analyzed = applyPipeline(results.pipeline);
+                finishAnalysis('pipeline', results.pipeline.frames.length, undefined);
+                return analyzed;
+            }
             const metadata = cvval.getVideoMetadata(0);
             if (images.length !== results.results.length) throw new Error('Incomplete video session analysis');
             const aligned = results.results;

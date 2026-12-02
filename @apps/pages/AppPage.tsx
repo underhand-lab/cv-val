@@ -21,6 +21,7 @@ import PanelModuleContainer from '@cv-val/gui/component/panel-module-container/P
 
 import Navigation from '@apps/common/bridges/NavigationBridge';
 import VideoProcessorModal from '@cv-val/gui/component/VideoProcessorModal';
+import { PipelineTimeline } from '@apps/features/app/PipelineTimeline';
 import { ANALYSIS_FILE_EXTENSIONS } from '@apps/features/app/analysis-file-converters';
 import { toCVValBlob } from '@cv-val/gui/browser/cvval-file-handler';
 import { ToolAddModal, AppSettingsModal } from '@apps/features/app/components';
@@ -36,7 +37,7 @@ import ModelStorageModal from '@apps/models/ModelStorageModal';
 import type { InstalledModel } from '@shared/models/contract';
 import { vars, getSystemTheme, setThemeMode, setGlobalFont } from '@shared/bridges/UIBridge.ts';
 
-const ALL_EXTENSIONS = [...ANALYSIS_FILE_EXTENSIONS, ...VIDEO_EXTENSIONS].join(',');
+const ALL_EXTENSIONS = [...ANALYSIS_FILE_EXTENSIONS, ...VIDEO_EXTENSIONS, '.pipeline.json'].join(',');
 
 const AppPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -176,6 +177,8 @@ const AppPage: React.FC = () => {
 				]}
 				toolButtons={Object.keys(ALL_AVAILABLE_MODULES).map(key => ({ name: `${t(`analysisTools.${key.toLowerCase()}`, key)} ${t('common.add', '추가')}`, action: () => logic.handleAddModule(key) }))}
 			/>
+			{logic.pipelineResult && <PipelineTimeline result={logic.pipelineResult}
+				index={logic.currentIdx} onSelect={logic.setCurrentIdx} />}
 			<PanelModuleContainer
 				modules={logic.activeModules}
 				moduleRegistry={ALL_AVAILABLE_MODULES}

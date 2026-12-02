@@ -81,6 +81,7 @@ export async function openAnalysisDetector(type: string, modelId: string, transf
     try {
         checkTransfer(transfer);
         const { model, asset, release } = lease;
+        if (model.pipeline) throw new Error('Select pipeline analysis for this model');
         if (type !== model.resultType) throw new Error('This model is unavailable for the selected analysis type');
         if (model.wasm) {
             const { createWasmDetector } = await import('./wasm-detector');
