@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 3,
+  "id": "yolo11s-ball",
+  "version": "3.0.0",
+  "label": "YOLO11s Ball",
+  "targets": {
+    "ball": {
+      "label": "Ball",
+      "schemaId": "ball.position.v1",
+      "schema": "assets/result.json"
+    }
+  },
+  "stages": [
+    {
+      "id": "prepare",
+      "type": "wasm",
+      "inputs": {
+        "frame": {
+          "type": "frame",
+          "from": "$input.frame"
+        }
+      },
+      "outputs": {
+        "tensor": "tensor",
+        "transform": "transform"
+      },
+      "module": "assets/prepare.wasm"
+    },
+    {
+      "id": "detect",
+      "type": "onnx",
+      "model": "assets/model.onnx",
+      "inputs": {
+        "x:0": {
+          "type": "tensor",
+          "from": "$prepare.tensor"
+        }
+      },
+      "outputs": {
+        "Identity:0": "tensor"
+      }
+    },
+    {
+      "id": "map",
+      "type": "wasm",
+      "module": "assets/map.wasm",
+      "inputs": {
+        "detections": {
+          "type": "tensor",
+          "from": "$detect.Identity:0"
+        },
+        "transform": {
+          "type": "transform",
+          "from": "$prepare.transform"
+        }
+      },
+      "outputs": {
+        "result": "result"
+      }
+    }
+  ],
+  "outputs": {
+    "ball": "$map.result"
+  },
+  "files": [
+    {
+      "path": "assets/model.onnx",
+      "size": 38105211,
+      "sha256": "11342f25642512a5dd9c664c89245c40b836f99584babe0f0c87796087b04585"
+    },
+    {
+      "path": "assets/map.wasm",
+      "size": 1378,
+      "sha256": "400218c1bdded01c10af34c410f4b97658bc653732a3ec8e4cdec3cc6326f366"
+    },
+    {
+      "path": "assets/result.json",
+      "size": 202,
+      "sha256": "76fff379b88a3bc5b987c8b4257219a18ce8593b2e854b03f4fa9ef13f14dc2b"
+    },
+    {
+      "path": "assets/prepare.wasm",
+      "size": 4916658,
+      "sha256": "c315600bc2b261c3f07ee7e406e50cecb8584928ce28fd998dccc267990fa844"
+    }
+  ]
+}

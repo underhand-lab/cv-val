@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 3,
+  "id": "yolo11s-bat",
+  "version": "3.0.0",
+  "label": "YOLO11s Bat",
+  "targets": {
+    "bat": {
+      "label": "Bat",
+      "schemaId": "bat.bbox.v1",
+      "schema": "assets/result.json"
+    }
+  },
+  "stages": [
+    {
+      "id": "prepare",
+      "type": "wasm",
+      "inputs": {
+        "frame": {
+          "type": "frame",
+          "from": "$input.frame"
+        }
+      },
+      "outputs": {
+        "tensor": "tensor",
+        "transform": "transform"
+      },
+      "module": "assets/prepare.wasm"
+    },
+    {
+      "id": "detect",
+      "type": "onnx",
+      "model": "assets/model.onnx",
+      "inputs": {
+        "x:0": {
+          "type": "tensor",
+          "from": "$prepare.tensor"
+        }
+      },
+      "outputs": {
+        "Identity:0": "tensor",
+        "Identity_1:0": "tensor"
+      }
+    },
+    {
+      "id": "map",
+      "type": "wasm",
+      "module": "assets/map.wasm",
+      "inputs": {
+        "detections": {
+          "type": "tensor",
+          "from": "$detect.Identity:0"
+        },
+        "transform": {
+          "type": "transform",
+          "from": "$prepare.transform"
+        }
+      },
+      "outputs": {
+        "result": "result"
+      }
+    }
+  ],
+  "outputs": {
+    "bat": "$map.result"
+  },
+  "files": [
+    {
+      "path": "assets/model.onnx",
+      "size": 40730192,
+      "sha256": "4b1d8e8b771feef4d2baaba37c7576dd598a9bbb616503911dec1b04a59303e3"
+    },
+    {
+      "path": "assets/map.wasm",
+      "size": 1815,
+      "sha256": "7694d5fa103de4c0e903034296e36fae22106649cfdd1b940c1837e151b87058"
+    },
+    {
+      "path": "assets/result.json",
+      "size": 326,
+      "sha256": "6d6d4d97a683d66ea9c5b8664d466a9059adc3cb2c33a6ce82aef8f8a1826eaf"
+    },
+    {
+      "path": "assets/prepare.wasm",
+      "size": 4916700,
+      "sha256": "d0ae96a34683153ccb4c8d585651dd6c4d85899783883caafd57a81688448250"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "required": [
+    "joints"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "joints": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

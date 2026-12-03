@@ -1,0 +1,8 @@
+MediaPipe Pose Landmarker Full and the BlazePose GHUM landmark model
+Google and the MediaPipe contributors
+Apache License, Version 2.0 (see mediapipe.txt)
+Model card:
+https://developers.google.com/ml-kit/images/vision/pose-detection/pose_model_card.pdf
+
+Engine source: MediaPipe v0.10.32 (8317ba78778738ba90a521e7e4580a2ba0129c81).
+The CV-Val build adds an RGB frame reactor and a separate package ABI bridge.
