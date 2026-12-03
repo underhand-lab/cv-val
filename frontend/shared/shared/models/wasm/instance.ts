@@ -29,12 +29,21 @@ export type GpuHostFactory = (capability: string) => EngineHost | undefined;
 export async function createInstance(model: VerifiedWasmPackage, gpuHost?: GpuHostFactory, rawResult = false) {
   const capability = model.manifest.engine?.gpu?.capability;
   const host = model.gpuEngine && capability ? gpuHost?.(capability) : undefined;
+  if (!host) return createBackendInstance(model, undefined, rawResult);
   try {
     return await createBackendInstance(model, host, rawResult);
-  } catch (error) {
-    try { host?.dispose?.(); } catch { /* Preserve the initialization error. */ }
-    throw error;
+  } catch (gpuError) {
+    try { host.dispose?.(); } catch { /* Preserve the GPU initialization error. */ }
+    try {
+      return await createBackendInstance(model, undefined, rawResult);
+    } catch (cpuError) {
+      throw new Error(`Wasm GPU engine initialization failed (${message(gpuError)}); CPU fallback failed (${message(cpuError)})`, { cause: cpuError });
+    }
   }
+}
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 async function createBackendInstance({ manifest, module, assets, engine, gpuEngine }: VerifiedWasmPackage, host?: EngineHost, rawResult = false) {
@@ -127,7 +136,7 @@ async function createBackendInstance({ manifest, module, assets, engine, gpuEngi
     call(input, (pointer, length) => backend.cv_init(pointer, length), true);
   } catch (error) {
     try { backend.cv_dispose(); } catch { /* Preserve the initialization error. */ }
-    throw error;
+    throw new Error(`Wasm backend initialization failed: ${message(error)}`, { cause: error });
   }
 
   return {
@@ -145,7 +154,12 @@ async function createBackendInstance({ manifest, module, assets, engine, gpuEngi
       if (!(pixels instanceof Uint8Array) || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
           width < 1 || height < 1 || pixels.byteLength > MAX_FRAME_BYTES || width * height * 3 !== pixels.byteLength ||
           !Number.isFinite(timestampMs) || timestampMs < 0 || timestampMs <= timestamp) throw new Error('Invalid Wasm frame');
-      const result = call(pixels, (pointer, length) => backend.cv_process(pointer, length, width, height, timestampMs));
+      let result: unknown;
+      try {
+        result = call(pixels, (pointer, length) => backend.cv_process(pointer, length, width, height, timestampMs));
+      } catch (error) {
+        throw new Error(`Wasm backend frame processing failed at ${timestampMs} ms: ${message(error)}`, { cause: error });
+      }
       if (!rawResult) checkResult(result, manifest.resultType, width, height);
       timestamp = timestampMs;
       return result;
