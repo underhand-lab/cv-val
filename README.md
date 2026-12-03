@@ -100,13 +100,13 @@ CLI 압축 파일을 풀고 `./cv-val`을 실행합니다. 실행 파일과 함�
 
 기본 v3 모델 자산은 약 1.1 GiB를 차지합니다. 업데이트할 때는 압축 파일 전체를 새 디렉터리에 풉니다. 사용자 모델 저장소는 별도로 유지됩니다.
 
-로컬 배포본은 `npm run build:cli` 후 `npm run package:cli`로 `out/cli-package`에 생성합니다. 빌드에는 Rust, FFmpeg 정적 라이브러리 빌드 도구와 libarchive 링크 라이브러리가 필요합니다. Windows에서는 libarchive와 그 DLL 의존성도 실행 파일과 함께 제공해야 합니다. GitHub Actions의 `deploy.yml`은 Windows와 macOS에서 각각 빌드하고 배포본을 생성합니다.
+로컬 배포본은 `npm run build:cli` 후 `npm run package:cli`로 `out/cli-package`에 생성합니다. 빌드에는 Rust toolchain과 FFmpeg 정적 빌드 도구가 필요합니다. ZIP 추출은 Rust 구현을 사용합니다. GitHub Actions의 `deploy.yml`은 Windows와 macOS에서 각각 빌드하고 배포본을 생성합니다.
 
 ## CLI 사용
 
 CLI는 GUI 없이 분석 데이터 파일을 검사, 검증, 변환하고 영상을 분석하는 Rust 실행 파일입니다. 영상은 정적으로 포함한 FFmpeg 라이브러리로 디코딩하며 시스템 `ffmpeg` 실행 파일을 사용하지 않습니다.
 
-Electron도 동일한 Rust 실행 파일의 `service` 모드를 사용합니다. 네이티브 실행 파일이나 ONNX Runtime이 없으면 기존 JavaScript 경로로 전환합니다. `CV_VAL_NATIVE_SERVICE`는 기존 독립 서비스 실행 파일의 경로를 지정하는 호환 설정입니다.
+Electron도 동일한 Rust 실행 파일의 `service` 모드를 사용합니다. 실행 파일이나 ONNX Runtime을 사용할 수 없으면 기존 JavaScript 경로로 전환합니다. `CV_VAL_NATIVE_SERVICE`는 기존 독립 서비스 실행 파일의 경로를 지정하는 호환 설정입니다.
 
 ```bash
 npm run cli -- --help

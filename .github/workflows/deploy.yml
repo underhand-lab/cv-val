@@ -84,25 +84,8 @@ jobs:
         with:
           install: make nasm diffutils
 
-      - name: Prepare Windows native dependencies
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install 'libarchive:x64-windows'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "LIB=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\lib;$env:LIB" >> $env:GITHUB_ENV
-          "PATH=$env:PATH;C:\msys64\usr\bin" >> $env:GITHUB_ENV
-
-      - name: Build Electron App
-        run: npm run build:electron
-
-      - name: Include Windows native dependencies
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Copy-Item "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/*.dll" out/native/
-
-      - name: Package Electron App
-        run: npx electron-builder --publish never
+      - name: Build and package Electron App
+        run: npm run package:electron
         env:
           GH_TOKEN: ${{ secrets.TOKEN }}
       - name: Upload Desktop Artifacts
@@ -150,25 +133,8 @@ jobs:
         with:
           install: make nasm diffutils
 
-      - name: Prepare Windows native dependencies
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install 'libarchive:x64-windows'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "LIB=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\lib;$env:LIB" >> $env:GITHUB_ENV
-          "PATH=$env:PATH;C:\msys64\usr\bin" >> $env:GITHUB_ENV
-
-      - name: Build CLI
-        run: npm run build:cli
-
-      - name: Include Windows native dependencies
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Copy-Item "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/*.dll" out/cli/
-
-      - name: Package CLI
-        run: npm run package:cli
+      - name: Build and package CLI
+        run: npm run dist:cli
 
       - name: Check Windows launcher
         if: runner.os == 'Windows'
