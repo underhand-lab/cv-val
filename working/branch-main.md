@@ -16,7 +16,7 @@
 ## Progress
 
 - Current `todo.md` has documentation, lint quality, feature behavior, platform support, and structure cleanup items.
-- `eslint.config.ts` currently ignores `dist`, `android/**`, and `ios/**`, but not `expo-app/dist`.
+- `eslint.config.ts` currently ignores `dist`, `frontend/mobile/android/**`, and `frontend/mobile/ios/**`, but not `expo-app/dist`.
 - Expanded `ARCHITECTURE.md` with data flow, module lifecycle, save formats, platform matrix, build asset notes, feature registry loading, and structure cleanup decisions.
 - Renamed `public/guide/tarck-ball.md` to `public/guide/track-ball.md` and updated feature guides for the current UI flow.
 - Added `typescript-eslint`, updated ESLint ignores/config, and verified `npm run lint` exits successfully with warnings only.

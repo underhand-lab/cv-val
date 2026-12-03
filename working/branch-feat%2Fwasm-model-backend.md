@@ -44,7 +44,7 @@
 - [x] Android·iOS 공통 WebView 경로를 기존 Capacitor 저장소, MediaBunny 디코더, 인라인 Wasm 워커에 연결한다.
 - [ ] Android 기기 또는 에뮬레이터에서 동일 ZIP 설치·영상 분석을 검증한다. Android는 후순위 지원 대상으로 현재 완전 지원 범위에 포함하지 않는다.
 - 완료 기준: Electron·Android·iOS에서 3단계의 동일한 ZIP으로 영상을 분석할 수 있다.
-- Electron IPC 테스트에서 ZIP 설치·교체, FFmpeg 영상 분석, 진행률, 취소, 제거를 검증했다. Electron과 모바일 웹 번들 빌드를 통과했다. Electron 첫 빌드의 @shared 별칭 누락은 main 설정에 별칭을 추가해 해결했다.
+- Electron IPC 테스트에서 ZIP 설치·교체, FFmpeg 영상 분석, 진행률, 취소, 제거를 검증했다. Electron과 모바일 웹 번들 빌드를 통과했다. Electron 첫 빌드의 `@shared` 별칭 누락은 main 설정에 별칭을 추가해 해결했다.
 - iPhone 17 시뮬레이터의 iOS 26.3 계열 WebView에서 별도 번들 ID의 Capacitor 앱으로 동일 ZIP을 설치하고 MP4 2개 프레임의 검출 결과를 확인했다. 임시 프로젝트 첫 iOS 빌드 실패 원인은 debug.xcconfig가 복사되지 않은 것이며 복사 후 통과했다.
 
 ### 5. 기존 모델 전환과 Chromium 제거

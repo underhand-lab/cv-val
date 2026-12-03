@@ -1,8 +1,10 @@
+> 현재 구현과 이 설계 문서의 차이는 [백엔드 계약 점검](analysis/backend-contract-audit.md)을 참고하세요. 아래 예시의 `builtin`·`wasm-pose` 단계는 현재 실행기에서 지원하지 않습니다.
+
 # 영상 분석 프레임워크 아키텍처 설계서
 
 > ONNX · WebAssembly 기반 크로스 플랫폼 영상 분석 프레임워크
 >
-> 문서 버전: 0.3.0 · 상태: 기존 코어에 적용하는 설계안
+> 문서 버전: 0.4.0 · 순차 v3 구현 및 후속 설계
 
 ## 1. 프로젝트 개요
 
@@ -25,7 +27,7 @@
 
 ### 1.3 초기 개발 범위
 
-첫 도입 범위는 기존 CLI와 Electron에서 공 검출용 ONNX 파이프라인을 실행하고 기존 UI에 결과를 표시하는 것이다. 이미 지원하는 웹·모바일 분석과 Wasm v2 모델은 기존 경로를 유지한다. 새 파이프라인의 웹·모바일 호환성은 작은 시제품부터 확인한다. 실시간 카메라와 분산 실행은 후속 범위다.
+현재 CLI·Electron·웹·모바일은 v3 파이프라인으로 분석하며 기존 UI에 결과를 표시한다. 실시간 카메라와 분산 실행은 후속 범위다.
 
 ## 2. 설계 원칙
 
@@ -111,7 +113,7 @@ Stage의 역할(role)과 실행 유형(type)은 별개다.
 
 `preprocess`, `inference`, `postprocess`, `mapping`은 역할을 나타내며, Stage ID 또는 선택적인 메타데이터로 표현할 수 있다. 결과 수집과 검증은 초기에는 엔진의 책임으로 둔다.
 
-ONNX는 새 모델의 기본 추론 형식이다. 기존 MediaPipe Pose 등 Wasm v2 패키지는 기존 ABI와 엔진으로 실행한다. ONNX Stage 요구 사항은 신규 ONNX 프로필에만 적용한다. 분석 대상과 추론 방식은 독립적으로 선언한다.
+ONNX는 새 모델의 기본 추론 형식이다. 기본 MediaPipe Pose는 v3 안에 포함한 Wasm ABI와 엔진으로 실행한다. ONNX Stage 요구 사항은 신규 ONNX 프로필에만 적용한다. 분석 대상과 추론 방식은 독립적으로 선언한다.
 
 ### 4.2 초기 순차 파이프라인과 DAG 확장
 
@@ -139,54 +141,102 @@ flowchart TD
 
 프레임 간 상태를 갖는 추적 등의 연산은 동일 Stage 인스턴스 내부의 상태로 처리한다. DAG 자체에 순환 의존성을 추가하지 않는다. 상태가 있는 Stage는 프레임 순서를 보장하고, 탐색·재시작 시 초기화해야 한다.
 
-### 4.3 파이프라인 정의 예시
+### 4.3 현재 파이프라인
 
-다음 JSON은 프로젝트 전용 규격의 초안이다. `$<stage-id>.<port>` 형식은 이전 Stage의 출력 포트 참조이고, `$input`은 엔진에서 제공하는 입력이다. 실제 구현에서 포트의 타입 및 이름을 검증해야 한다.
+v3 실행기는 매니페스트의 Stage를 선언 순서로 실행한다. 포트 연결 규칙과 패키지 예시는 [v3 매니페스트](#52-매니페스트-예시)에 있다. 매핑과 모델별 후처리는 하나의 Wasm Stage에서 수행할 수 있다. 분기·결합을 스케줄링하는 DAG 실행은 후속 범위다.
+
+### 4.4 Built-in 연산
+
+현재 공용 실행기는 `image.rgb-nhwc-square.v1`, `image.rgb-nhwc-centered-square.v1`, `image.rgb-nchw.v1` 전처리를 지원한다. 텐서 배치와 변환 정보는 [공용 실행 경계](#73-v3-실행과-매퍼-abi)를 참고한다.
+
+## 5. 분석 패키지
+
+### 5.1 v3 ZIP 구조
+
+ZIP 루트에 UTF-8 `manifest.json`을 둔다. 매니페스트에 `schemaVersion: 3`과 실행 순서대로 나열한 `stages`를 작성한다. `files`에 등록한 ONNX·Wasm·대상 스키마 파일은 모두 `assets/` 아래에 둔다.
+
+```text
+pipeline-yolo-ball.zip
+├── manifest.json
+└── assets/
+    ├── model.onnx
+    ├── map.wasm
+    └── result.json
+```
+
+### 5.2 매니페스트 예시
+
+아래 예시는 YOLO11n 공 모델의 포트 연결이다. 패키지 제작 시 각 파일의 바이트 수와 SHA-256을 실제 자산에서 계산한다.
 
 ```json
 {
-  "version": 1,
+  "schemaVersion": 3,
+  "id": "pipeline-yolo-ball",
+  "label": "야구공 검출",
+  "version": "1.0.0",
+  "files": [
+    { "path": "assets/model.onnx", "size": 10718414, "sha256": "c405cd408baab2b5ce3b290f090c6fc9ea42db63499e4a5281d3870c204bf68c" },
+    { "path": "assets/map.wasm", "size": 2501, "sha256": "256ca247dad9e50a11015ede202b5438a9e9a2fae3688581ce7cccddc0e9c53f" },
+    { "path": "assets/result.json", "size": 181, "sha256": "6e99ba6936ab254c85c8ab22b7a0d6e7ef905655ed30b9768cd7462855b9d6df" }
+  ],
+  "targets": {
+    "ball": {
+      "label": "야구공",
+      "schemaId": "ball.position.v1",
+      "schema": "assets/result.json"
+    }
+  },
   "stages": [
     {
-      "id": "preprocess",
-      "type": "wasm",
-      "module": "modules/preprocess.wasm",
-      "entrypoint": "process",
-      "inputs": {
-        "frame": "$input.frame"
+      "id": "prepare",
+      "type": "builtin",
+      "operation": "image.rgb-nhwc-square.v1",
+      "params": {
+        "width": 640,
+        "height": 640
       },
-      "outputs": ["tensor", "transform"]
+      "inputs": {
+        "frame": {
+          "type": "frame",
+          "from": "$input.frame"
+        }
+      },
+      "outputs": {
+        "tensor": "tensor",
+        "transform": "transform"
+      }
     },
     {
       "id": "detect",
       "type": "onnx",
-      "model": "models/detection.onnx",
+      "model": "assets/model.onnx",
       "inputs": {
-        "images": "$preprocess.tensor"
+        "x:0": {
+          "type": "tensor",
+          "from": "$prepare.tensor"
+        }
       },
-      "outputs": ["output0"]
-    },
-    {
-      "id": "postprocess",
-      "type": "wasm",
-      "module": "modules/postprocess.wasm",
-      "entrypoint": "process",
-      "inputs": {
-        "detections": "$detect.output0"
-      },
-      "outputs": ["detections"]
+      "outputs": {
+        "Identity:0": "tensor"
+      }
     },
     {
       "id": "map",
       "type": "wasm",
-      "module": "modules/mapper.wasm",
-      "entrypoint": "process",
+      "module": "assets/map.wasm",
       "inputs": {
-        "detections": "$postprocess.detections",
-        "transform": "$preprocess.transform",
-        "timestamp_us": "$input.timestamp_us"
+        "detections": {
+          "type": "tensor",
+          "from": "$detect.Identity:0"
+        },
+        "transform": {
+          "type": "transform",
+          "from": "$prepare.transform"
+        }
       },
-      "outputs": ["result"]
+      "outputs": {
+        "result": "result"
+      }
     }
   ],
   "outputs": {
@@ -195,130 +245,21 @@ flowchart TD
 }
 ```
 
-실제 ONNX 입력 및 출력 포트 이름(`images`, `output0`)은 해당 모델의 메타데이터와 일치해야 한다. 위 이름은 예시다.
+각 Stage 입력은 `from`과 `type`을 가진다. 영상은 `$input.frame`, 표시 시각은 `$input.timestamp_us`에서 제공된다. 그 외 입력은 먼저 선언한 Stage의 출력 포트에서 읽는다. 최소 하나의 ONNX 또는 `wasm-pose` Stage가 필요하다. ONNX 입력·출력 이름은 실제 모델과 정확히 일치해야 한다. 대형 모델의 `modelParts`는 `model` 뒤에 연결할 파일 경로를 순서대로 나열한다. 각 대상의 `outputs` 값은 `result` 타입 포트를 참조한다.
 
-전처리와 후처리, 매핑은 논리적으로 분리하되 데이터 복사 비용이 큰 경우 한 WASM Stage로 통합할 수 있다. 예를 들어 후처리와 매핑을 항상 별도의 WASM 인스턴스로 실행할 필요는 없다.
+| 기본 대상 | 필수 스키마 ID | 관측 항목 |
+| --- | --- | --- |
+| `pose` | `pose.joints.v1` | 관절 이름별 `{x, y}`를 담는 `joints` |
+| `ball` | `ball.position.v1` | 중심 좌표 `x`, `y`, 선택적 `confidence` |
+| `bat` | `bat.bbox.v1` | 경계 상자의 `x`, `y`, 양수 `width`, `height`, 선택적 `confidence` |
 
-### 4.4 Built-in 연산
+좌표는 원본 표시 영상 기준 픽셀 단위다. 기본 대상의 스키마 파일은 엔진의 [기본 스키마 정의](../backend/javascript/models/pipeline/result.ts)와 일치해야 한다. 사용자 정의 대상은 `club.pitching-rubber`처럼 네임스페이스가 붙은 ID를 사용한다. 스키마 ID 앞부분은 대상 ID와 일치해야 하며 끝에 `.v1` 같은 버전을 붙인다. 패키지에서 여러 대상을 선언할 수 있다.
 
-자주 사용되는 영상 연산은 `builtin` Stage로 제공할 수 있다.
+### 5.3 설치와 실행 검증
 
-```json
-{
-  "id": "resize",
-  "type": "builtin",
-  "operation": "image.resize.v1",
-  "inputs": {
-    "image": "$input.frame"
-  },
-  "params": {
-    "width": 640,
-    "height": 640,
-    "interpolation": "bilinear"
-  },
-  "outputs": ["image"]
-}
-```
+설치기는 ZIP 경로, 파일 집합, 크기, SHA-256, Stage 참조와 대상 스키마를 검사한다. 같은 스키마 ID를 공유하는 패키지의 스키마 정의가 다르면 설치를 거부한다. 호환되지 않는 변경에는 새 스키마 ID 버전을 사용한다. 스키마 파일은 외부 참조 없이 값을 검증할 수 있는 JSON Schema 객체여야 한다. 제한된 키워드와 파일 크기는 [스키마 검증 코드](../backend/javascript/models/pipeline/result.ts)를 참고한다.
 
-동일한 Built-in 연산은 데스크톱에서 네이티브 코드, 모바일에서 플랫폼 최적화 코드, 웹에서 WASM 또는 WebGPU 등으로 구현할 수 있다. 보간법, 좌표 규칙, 반올림 등 의미는 플랫폼 간 일치하도록 정의해야 한다.
-
-## 5. 분석 패키지
-
-### 5.1 구조
-
-분석 모델과 실행 방법을 하나의 Analysis Package로 배포한다. MVP는 기존 ZIP 설치·검증 경로를 재사용하고, 명시적인 매니페스트 버전 또는 프로필로 신규 ONNX 파이프라인과 기존 Wasm v2를 구분한다. 아래 레이아웃과 필드 이름은 신규 프로필의 설계 예시다.
-
-```text
-baseball-detection.zip
-├── manifest.json
-├── pipeline.json
-├── models/
-│   └── detection.onnx
-├── modules/
-│   ├── preprocess.wasm
-│   ├── postprocess.wasm
-│   └── mapper.wasm
-├── schemas/
-│   └── ball.position.v1.json
-├── assets/
-│   └── labels.json
-└── README.md
-```
-
-### 5.2 Manifest 예시
-
-```json
-{
-  "id": "baseball-detection",
-  "name": "Baseball Detection",
-  "version": "1.0.0",
-  "package_spec_version": 1,
-  "engine_api_version": 1,
-  "wasm_abi_version": 1,
-  "pipeline": "pipeline.json",
-  "requirements": {
-    "runtimes": ["onnx", "wasm"],
-    "wasm_features": [],
-    "custom_onnx_operators": false
-  },
-  "targets": {
-    "ball": {
-      "label": "야구공",
-      "schema_id": "ball.position.v1",
-      "schema": "schemas/ball.position.v1.json"
-    }
-  }
-}
-```
-
-패키지는 요구 런타임, 모델 파일, 출력 스키마와 호환성 정보를 선언한다. 설치 시 전체 자산의 경로·크기·해시를 검증한다. 실행 시에는 플랫폼 기능으로 백엔드를 먼저 결정하고 해당 경로에서 사용하는 자산만 읽고 검증한다. 실행 초기화가 실패해 호환되는 폴백이 있으면 그때 폴백 자산을 읽는다. 실제 ONNX opset, 사용 연산자, 텐서 자료형 및 WASM 기능은 엔진이 파일 내용과 대조하여 검증한다. 패키지의 선언만 신뢰하지 않는다.
-
-#### 분석 대상 선언
-
-`targets`의 키는 분석 대상 ID다. 패키지는 한 개 이상의 대상을 선언하고, 각 대상에 표시 이름(`label`), 버전이 포함된 결과 스키마 ID(`schema_id`), 패키지 내부 스키마 경로(`schema`)를 둔다. 파이프라인의 최종 출력 키는 이 대상 ID와 일치해야 한다. 한 패키지는 여러 대상을 출력할 수 있다.
-
-- **기본 대상**은 `pose`, `ball`, `bat`이다. 이 ID에는 프로젝트가 정한 스키마만 사용할 수 있다. 기존 Wasm v2의 `resultType`은 같은 이름의 단일 대상으로 해석하며, 기존 결과 형식과 UI는 호환 어댑터에서 유지한다.
-- **사용자 정의 대상**은 예를 들어 `club.pitching-rubber`처럼 네임스페이스가 붙은 ID를 사용한다. 패키지가 해당 스키마와 매퍼를 제공하면 엔진에서 사전 등록 없이 검증·분석·저장할 수 있다. 같은 대상 규격을 공유할 모델은 동일한 대상 ID와 스키마 ID를 선언한다.
-- 스키마 ID에는 버전을 포함한다. 기본 대상은 프로젝트 스키마와 일치해야 하고, 사용자 정의 대상은 같은 스키마 ID에 서로 다른 정규화된 스키마 내용이 발견되면 설치 또는 결과 결합을 거부한다. 호환되지 않는 변경에는 새 버전을 사용한다.
-
-예를 들어 투수판 검출 패키지는 아래 대상을 선언하고, 최종 출력으로 같은 ID의 포트를 연결한다.
-
-```json
-{
-  "targets": {
-    "club.pitching-rubber": {
-      "label": "투수판",
-      "schema_id": "club.pitching-rubber.position.v1",
-      "schema": "schemas/pitching-rubber.position.v1.json"
-    }
-  },
-  "outputs": {
-    "club.pitching-rubber": "$map.result"
-  }
-}
-```
-
-위 예시는 매니페스트의 `targets`와 파이프라인 정의의 `outputs`를 함께 보여준다.
-
-#### 1단계에서 구현한 계약
-
-신규 프로필은 `schemaVersion: 3`을 사용한다. 매니페스트에 `stages`, `outputs`, `targets`, `files`를 넣으며, 스키마·ONNX·Wasm 파일은 기존 ZIP 경로 규칙에 맞춰 `assets/` 아래에 둔다. 입력 포트는 `{ "from": "$이전단계.포트", "type": "tensor" }` 형태이며, 출력 포트는 이름과 타입의 맵이다. 구현은 이 장의 앞부분에 있는 개념 예제보다 이 계약을 우선한다.
-
-기본 스키마 ID는 `pose.joints.v1`, `ball.position.v1`, `bat.bbox.v1`이다. 신규 결과는 `schemaVersion: 1` envelope 안에 대상별 스키마 정의와 SHA-256, 순차 프레임의 `frameIndex`, `timestampUs`, 상태 및 관측 목록을 기록한다. 추론용 `inferenceTimestampMs`는 런타임에서만 사용한다. 2단계에서 기존 ZIP 설치 경로와 모델 목록에 신규 프로필을 연결했다. 설치 시 현재 설치된 패키지의 스키마와 충돌하는 버전을 거부한다. 독립 CLI 실행은 3단계에서 연결했다. Electron은 4단계에서 기존 영상 세션으로 v3를 실행하도록 연결했다. 기본 대상은 기존 오버레이와 CVValData에 반영한다. 타임라인에서 대상별 상태와 결과를 조회하고, 대상 스키마와 해시가 포함된 `.pipeline.json`을 저장할 수 있다. 이 파일은 영상과 모델 없이 다시 열 수 있다.
-
-### 5.3 패키지 검증
-
-- Manifest 및 Pipeline 버전 호환성 확인
-- 참조 파일 존재 여부와 무결성 확인
-- Stage ID 중복, 순환 참조 및 연결 오류 확인
-- 모델 입력·출력 이름과 자료형 검증
-- WASM ABI, import 및 지원 기능 검사
-- 대상 ID 중복·예약 이름, 최종 출력과 대상 선언의 일치, 스키마 참조·버전·충돌 검증
-- 외부 스키마 참조 없이 검증할 수 있는 JSON Schema 범위를 정의하고, 실행 중 각 대상 출력의 형식·크기를 검사
-- 압축 해제 크기, 경로 탈출 및 파일 개수 제한
-- 외부 데이터 파일을 사용하는 ONNX 모델의 경로 제한
-
-파일 무결성 검증은 설치에 적용한다. 배포 서명과 저장소 정책은 후속 설계 대상이다.
+추론 워커는 사용하는 자산의 크기와 해시를 검증하고 ONNX 포트와 Wasm 매퍼 ABI를 검사한다. 현재 ONNX Runtime WASM 제공자의 지원 연산자와 모델 포트 계약을 충족해야 한다. [공용 실행 경계](#73-v3-실행과-매퍼-abi)에서 단계별 자료형을 확인할 수 있다.
 
 ## 6. 모델별 분석 매핑
 
@@ -432,14 +373,16 @@ ABI 명세에서 별도로 확정할 사항:
 - 실행 시간, 메모리 및 출력량 제한
 - ABI 버전 호환성 및 SDK 테스트 벡터
 
-### 7.3 독립 CLI의 v3 매퍼 ABI
+### 7.3 v3 실행과 매퍼 ABI
 
 v3 CLI는 설치된 패키지를 `cv-val analyze --input video.mp4 --model <id>`로 선택한다. 출력 기본값은 `.pipeline.json`이다. 모델 준비와 영상 열기를 겹쳐 실행하고, 프레임을 한 장씩 워커에 전달해 표시 순서를 유지한다. 작업 취소나 시작 실패 시 워커와 영상 세션을 닫는다.
 
-- 첫 지원 전처리는 `image.rgb-nhwc-square.v1`과 `image.rgb-nchw.v1`이다. `params.width`와 `params.height`로 크기를 지정한다. RGB를 이중선형으로 리사이즈한 float32 텐서와 `[원본 너비, 원본 높이, 입력 너비, 입력 높이, 패딩 적용 너비, 패딩 적용 높이]` float32 배열을 출력한다.
-- ONNX Stage의 입출력 이름은 실제 모델 이름과 일치해야 한다. CLI의 MVP는 기존 ORT Wasm 실행기를 사용하며, Stage 사이의 텐서는 CPU float32로 전달한다.
+- 전처리는 `image.rgb-nhwc-square.v1`, `image.rgb-nhwc-centered-square.v1`, `image.rgb-nchw.v1`을 지원한다. 중앙 패딩 모델의 매퍼는 변환 크기에서 패딩 오프셋을 계산한다. `params.width`와 `params.height`로 크기를 지정한다. RGB를 이중선형으로 리사이즈한 float32 텐서와 `[원본 너비, 원본 높이, 입력 너비, 입력 높이, 패딩 적용 너비, 패딩 적용 높이]` float32 배열을 출력한다.
+- ONNX Stage의 입출력 이름은 실제 모델 이름과 일치해야 한다. CLI와 브라우저 워커는 ONNX Runtime WASM을 사용하며, Stage 사이의 텐서는 CPU float32로 전달한다.
 - Wasm 매퍼는 `cvval_stage.input_size(index)`, `input_read(index, pointer, length)`를 가져올 수 있다. 인덱스는 선언된 입력 순서다. 텐서·변환은 float32 바이트, 표시 시각은 little-endian u64 마이크로초다.
 - 매퍼는 `memory`, `cv_stage_process()`, `cv_stage_output_ptr()`, `cv_stage_output_len()`을 내보낸다. `process`가 0을 반환하면 UTF-8 JSON인 `{status, items}`를 읽고 대상 스키마와 대조한다. 매퍼는 작업 내에서 재사용되며 새 작업에서 초기화된다.
+
+`wasm-pose` Stage는 `package`가 가리키는 내부 v2 자세 매니페스트와 해당 자산으로 실행한다. 프레임 하나를 입력으로 받고, 정규화한 2D 관절을 영상의 픽셀 좌표로 변환해 `pose.joints.v1` 결과를 반환한다. 브라우저에서는 지원되는 환경에서 기존 WebGL 호스트를 사용하고, 독립 CLI의 v3 자세는 패키지의 CPU Wasm 엔진으로 실행한다.
 
 ## 8. 분석 결과 데이터 규격
 
@@ -449,40 +392,59 @@ v3 CLI는 설치된 패키지를 `cv-val analyze --input video.mp4 --model <id>`
 
 ```json
 {
-  "schema_version": 1,
-  "source": {
-    "id": "video-001",
-    "width": 1920,
-    "height": 1080,
-    "time_unit": "microsecond",
-    "coordinate_system": "source_pixel_top_left"
-  },
-  "provenance": {
-    "package_id": "baseball-detection",
-    "package_version": "1.0.0",
-    "engine_version": "0.1.0"
-  },
-  "target_schemas": {
-    "ball": "ball.position.v1"
-  },
+  "schemaVersion": 1,
+  "packageId": "pipeline-yolo-ball",
+  "packageVersion": "1.0.0",
   "targets": {
-    "ball": [
-      {
-        "timestamp_us": 100000,
-        "status": "detected",
-        "x": 120.0,
-        "y": 85.0,
-        "confidence": 0.98
-      },
-      {
-        "timestamp_us": 133333,
-        "status": "not_detected",
-        "x": null,
-        "y": null,
-        "confidence": null
+    "ball": {
+      "id": "ball.position.v1",
+      "label": "야구공",
+      "sha256": "b494ad977910cac940a7c7814c8fc57d16fae136d93373d7327d9e81f692d970",
+      "definition": {
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
       }
-    ]
-  }
+    }
+  },
+  "frames": [
+    {
+      "frameIndex": 0,
+      "timestampUs": 0,
+      "targets": {
+        "ball": {
+          "status": "not_detected",
+          "items": []
+        }
+      }
+    },
+    {
+      "frameIndex": 1,
+      "timestampUs": 70000,
+      "targets": {
+        "ball": {
+          "status": "not_detected",
+          "items": []
+        }
+      }
+    }
+  ]
 }
 ```
 
@@ -492,9 +454,9 @@ v3 CLI는 설치된 패키지를 `cv-val analyze --input video.mp4 --model <id>`
 
 ### 8.2 시간 및 좌표 규칙
 
-- 결과 시각은 디코더 PTS와 time base를 기준으로 재생 타임라인에 정규화한 정수 마이크로초 `timestamp_us`다. 런타임이 밀리초나 엄격히 증가하는 시각을 요구하면 별도 입력값으로 변환한다. 런타임에 전달한 보정 시각으로 결과의 원본 표시 시각을 덮어쓰지 않는다.
+- 결과 시각은 디코더 PTS와 time base를 기준으로 재생 타임라인에 정규화한 정수 마이크로초 `timestampUs`다. 첫 프레임은 0부터 시작한다. 런타임이 밀리초나 엄격히 증가하는 시각을 요구하면 별도 입력값으로 변환한다. 런타임에 전달한 보정 시각으로 결과의 원본 표시 시각을 덮어쓰지 않는다.
 - 프레임 인덱스는 보조 식별자로 사용할 수 있지만 시간의 대체값으로 사용하지 않는다. 가변 프레임레이트 영상도 고려한다.
-- 외부 API에서 `sec`가 필요하면 `timestamp_us / 1_000_000`으로 변환한다. 서로 불일치하는 시간 필드를 중복 저장하지 않는다.
+- 외부 API에서 `sec`가 필요하면 `timestampUs / 1_000_000`으로 변환한다. 서로 불일치하는 시간 필드를 중복 저장하지 않는다.
 - 기본 좌표는 원본 표시 영상의 좌측 상단을 원점으로 하는 픽셀 좌표로 정의한다. 회전 메타데이터, 종횡비 및 크롭 적용 기준도 명시한다.
 - 미검출과 미처리 프레임, 모델 추정값을 구분한다. 미검출을 좌표 `(0, 0)`으로 표시하지 않는다.
 - 신뢰도는 선택 필드로 두고 모델별 산출 의미를 기록한다. 서로 다른 모델의 confidence를 동일한 확률로 간주하지 않는다.
@@ -502,7 +464,7 @@ v3 CLI는 설치된 패키지를 `cv-val analyze --input video.mp4 --model <id>`
 
 ### 8.3 저장 형식
 
-초기 버전은 JSON 결과 파일을 사용한다. 대규모 영상 분석에서는 전체 결과를 메모리에 유지하지 않도록 스트리밍 저장을 제공하고, NDJSON 또는 인덱스 가능한 바이너리/데이터베이스 형식 도입을 검토한다.
+현재 실행기는 전체 결과를 메모리에 모아 `.pipeline.json`으로 저장한다. 앱에서 다시 읽을 때 파일 상한은 128 MiB다. 대규모 영상용 스트리밍 저장, NDJSON, 인덱스 가능한 바이너리 형식은 후속 범위다.
 
 저장 형식과 논리 스키마는 분리한다. 저장 형식이 바뀌어도 Extension과 Visualization이 사용하는 데이터 인터페이스는 유지하도록 한다.
 
@@ -878,22 +840,22 @@ project/
 - 1차 분석 결과를 분석 대상별 공통 규격으로 표준화한다.
 - 확장 분석과 시각화를 분리하되, 시각화가 확장 분석에 의존하는 것은 허용한다.
 - 데스크톱은 CLI 기반 엔진과 Electron UI를 사용한다.
-- 향후 모바일 및 웹 환경으로의 이식을 고려한다.
+- 웹과 Capacitor는 같은 순차 실행기를 브라우저 워커로 사용한다.
 
 ### 16.2 추가 제안 및 검토 사항
 
 | 항목 | 현재 제안 / 미결정 내용 |
 | --- | --- |
 | 구현 언어 | 기존 TypeScript 코어에서 시작. Rust 이관은 후속 검토 |
-| 패키지 컨테이너 | 기존 ZIP 유지. 신규 프로필의 세부 명세 확정 필요 |
+| 패키지 컨테이너 | 기존 ZIP 유지. 순차 실행 패키지는 `schemaVersion: 3` |
 | 파이프라인 | 순차 Stage로 시작. 분기·결합 요구가 생기면 DAG 확장 |
-| WASM 런타임 / ABI | Core WASM 중심, 실제 런타임 및 host API 미확정 |
+| WASM 런타임 / ABI | Core WebAssembly 매퍼와 `cvval_stage` ABI 적용. 확장 모듈 ABI는 후속 |
 | Built-in 연산 | 성능상 필요한 공통 전처리부터 제한적으로 제공 |
-| 결과 시간 필드 | 정수 `timestamp_us` 권장, `sec`는 변환 API 제공 |
-| 결과 저장 | 초기 JSON, 대규모 저장 포맷 미확정 |
+| 결과 시간 필드 | 결과의 `timestampUs`는 정수 마이크로초 |
+| 결과 저장 | 초기 `.pipeline.json`, 대규모 저장 포맷 미확정 |
 | Extension 실행 | WASM 재사용 권장, CLI와 UI 실행 위치는 선택 가능 |
 | Visualization 플러그인 | 배포 규격, 권한 및 UI 컴포넌트 인터페이스 미확정 |
-| ONNX 없는 파이프라인 | 기존 Wasm v2 실행 유지. 신규 범용 Built-in 파이프라인은 후속 검토 |
+| ONNX 없는 파이프라인 | `wasm-pose`로 패키지 내 자세 런타임을 실행한다. 범용 Built-in 파이프라인은 후속 검토 |
 | 모바일·웹 | 플랫폼별 실제 호환성, 성능 및 배포 정책 검증 필요 |
 | 실시간 입력 | 프레임 스케줄링 및 지연 목표 추가 설계 필요 |
 

@@ -62,8 +62,8 @@
     - pose/ball/bat data의 `toBlob`
     - MediaBunny video/image 변환 서비스
   - `URL.createObjectURL`:
-    - `@shared/utils/save-blob.ts`
-    - `@shared/utils/exportVideo.ts`
+    - `frontend/shared/shared/utils/save-blob.ts`
+    - `frontend/shared/shared/utils/exportVideo.ts`
     - CLI 저장 경로에서는 사용 금지
   - DOM video/canvas:
     - `CVValFileHandler.toBlob`의 `document.createElement('canvas')`
@@ -71,9 +71,9 @@
     - YOLO detector의 `document.createElement('canvas')`, `tf.browser.fromPixels`
     - 영상/오버레이 모듈과 editor plugin의 canvas 렌더링
   - Electron dialog/file bridge:
-    - `electron/main.ts`의 `dialog.showSaveDialog`
-    - `@shared/utils/save-blob.ts`의 Electron IPC 저장
-    - `@apps/common/utils/ExternalFileHandler.tsx`의 Electron 외부 파일 이벤트
+    - `frontend/desktop/electron/main.ts`의 `dialog.showSaveDialog`
+    - `frontend/shared/shared/utils/save-blob.ts`의 Electron IPC 저장
+    - `frontend/shared/apps/common/utils/ExternalFileHandler.tsx`의 Electron 외부 파일 이벤트
     - CLI에서는 Electron bridge를 사용하지 않고 Node `fs` 기반 adapter를 사용
 - [x] CLI에서 사용할 Node.js용 adapter 계층을 설계한다.
   - `CliInputAdapter`
@@ -131,17 +131,17 @@
 ## 3. CLI 엔트리포인트 구성
 
 - [x] CLI 소스 위치를 결정한다.
-  - 위치: `@packages/cv-val/cli`
+  - 위치: `backend/javascript/packages/cv-val/cli`
   - 이유:
-    - CLI는 React/Electron 앱 shell이 아니라 `@packages/cv-val`의 데이터, detector, processor, serializer를 사용하는 실행 표면이다.
-    - `@apps/cli`로 두면 앱 계층과 core 계층의 의존 방향이 흐려진다.
+    - CLI는 React/Electron 앱 shell이 아니라 `backend/javascript/packages/cv-val`의 데이터, detector, processor, serializer를 사용하는 실행 표면이다.
+    - `frontend/shared/apps/cli`로 두면 앱 계층과 core 계층의 의존 방향이 흐려진다.
     - `scripts/cli`는 개발 보조 스크립트 느낌이 강해 배포 가능한 CLI 엔트리포인트로 부적합하다.
   - 권장 구조:
-    - `@packages/cv-val/cli/index.ts`: shebang과 main bootstrap
-    - `@packages/cv-val/cli/commands/`: command handler
-    - `@packages/cv-val/cli/adapters/`: Node input/storage/progress adapter
-    - `@packages/cv-val/cli/schema/`: CLI JSON output schema와 option 타입
-    - `@packages/cv-val/cli/registry/`: CLI 전용 feature/model registry
+    - `backend/javascript/packages/cv-val/cli/index.ts`: shebang과 main bootstrap
+    - `backend/javascript/packages/cv-val/cli/commands`: command handler
+    - `backend/javascript/packages/cv-val/cli/adapters`: Node input/storage/progress adapter
+    - `backend/javascript/packages/cv-val/cli/schema`: CLI JSON output schema와 option 타입
+    - `backend/javascript/packages/cv-val/cli/registry`: CLI 전용 feature/model registry
 - [x] `package.json`에 `bin` 엔트리 추가 여부를 결정한다.
   - 추가한다.
   - 권장 `bin`:
@@ -150,7 +150,7 @@
   - 실제 `package.json` 수정은 CLI 엔트리포인트 구현 단계에서 수행한다.
 - [x] 개발 실행 스크립트를 추가한다.
   - 추가할 스크립트:
-    - `"cli": "tsx @packages/cv-val/cli/index.ts"`
+    - `"cli": "tsx backend/javascript/packages/cv-val/cli/index.ts"`
     - `"build:cli": "tsc -p tsconfig.cli.json"`
     - `"test:cli": "node scripts/verify-cli-contract.mjs"`
   - 예시 실행:
@@ -568,7 +568,7 @@
   - 개발 환경:
     - 기준: repository root
     - 기본 모델 루트: `public/external/models`
-  - web/electron renderer:
+  - web / Electron renderer:
     - 기준: Vite public asset
     - 기존 런타임 경로: `./external/models/...`
   - CLI 개발 실행:
@@ -624,7 +624,7 @@
     - `--model-root`, `--cwd` 상대 경로 해석
   - 테스트 파일 후보:
     - `scripts/verify-cli-options.mjs`
-    - 또는 CLI 구현 후 `@packages/cv-val/cli/__tests__/options.test.ts`
+    - 또는 CLI 구현 후 `backend/javascript/packages/cv-val/cli/__tests__/options.test.ts`
   - dependency 추가 전 1차 검증은 Node `assert` 기반 스크립트로 시작한다.
 - [x] 데이터 파일 inspect/validate 테스트를 추가한다.
   - 대상:
@@ -651,7 +651,7 @@
     - success object shape 준수
     - batch item shape 준수
   - schema 파일 후보:
-    - `@packages/cv-val/cli/schema/output-schema.ts`
+    - `backend/javascript/packages/cv-val/cli/schema/output-schema.ts`
   - verifier 후보:
     - `scripts/verify-cli-contract.mjs`
 - [x] 실패 케이스별 종료 코드 테스트를 추가한다.

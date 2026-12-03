@@ -1,6 +1,6 @@
 # 테마와 토큰
 
-원본은 [variables.ts](../../@shared/components/ui-brick/variables.ts)입니다. 아래 숫자는 별도 단위가 없으면 React 스타일에서 px입니다. 토큰은 모든 화면의 모든 값을 포괄하지 않습니다.
+원본은 [variables.ts](../../frontend/shared/shared/components/ui-brick/variables.ts)입니다. 아래 숫자는 별도 단위가 없으면 React 스타일에서 px입니다. 토큰은 모든 화면의 모든 값을 포괄하지 않습니다.
 
 ## 색상
 
@@ -36,14 +36,14 @@
 ## 테마 흐름
 
 1. `getSystemTheme()`은 저장된 선택을 우선하고, 없으면 시스템 다크 설정, 그 외에는 라이트를 사용합니다.
-2. [main.tsx](../../src/main.tsx)의 `installDocumentStyles()`가 전역 규칙과 CSS 변수를 등록합니다.
+2. [main.tsx](../../frontend/shared/src/main.tsx)의 `installDocumentStyles()`가 전역 규칙과 CSS 변수를 등록합니다.
 3. `setThemeMode()`가 `vars`를 제자리에서 갱신하고 선택을 저장하며 문서 CSS 변수를 반영합니다. 앱 상태 갱신은 React 화면의 재렌더를 유도합니다.
 4. 사용자가 저장한 글꼴은 테마 변경 후에도 유지됩니다.
 
 문서 CSS 변수는 현재 `--cv-primary`, `--cv-secondary`, `--cv-background`, `--cv-text`, `--cv-surface`, `--cv-font`입니다. 모든 `vars` 값이 CSS 변수로 노출되는 것은 아닙니다. CSS 문자열에서 숫자 토큰을 사용할 때는 단위를 명시합니다. 캔버스처럼 React 스타일만으로 갱신되지 않는 출력은 테마 변경에 따른 다시 그리기를 확인합니다.
 
 ```tsx
-import { Div, uiTokens, vars } from '@shared/bridges/UIBridge';
+import { Div, uiTokens, vars } from 'frontend/shared/shared/bridges/UIBridge';
 
 <Div style={{ backgroundColor: vars.box, color: vars.text,
   padding: uiTokens.space.sm, borderRadius: uiTokens.radius.md }}>

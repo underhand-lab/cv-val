@@ -61,8 +61,8 @@
 
 ### Progress
 
-- `@apps/models/catalog.ts`가 기본 모델 15종을 등록한다. 어댑터가 연결된 기존 13종을 같은 순서와 이름으로 표시하며 선택값은 모델 ID를 사용한다. YOLO26n과 EfficientDet Lite0는 카탈로그에 포함했다.
-- `@apps/models/adapter.ts`가 버전과 결과 유형을 확인하고 작업별 검출기를 생성한다. 작업 종료·오류·취소 시 앱 호출부에서 해제한다. 예제 매니페스트 3종은 기존 번들 자산에 연결했고, ZIP 설치 및 영구 저장소는 다음 단계다.
+- `frontend/shared/apps/models/catalog.ts`가 기본 모델 15종을 등록한다. 어댑터가 연결된 기존 13종을 같은 순서와 이름으로 표시하며 선택값은 모델 ID를 사용한다. YOLO26n과 EfficientDet Lite0는 카탈로그에 포함했다.
+- `frontend/shared/apps/models/adapter.ts`가 버전과 결과 유형을 확인하고 작업별 검출기를 생성한다. 작업 종료·오류·취소 시 앱 호출부에서 해제한다. 예제 매니페스트 3종은 기존 번들 자산에 연결했고, ZIP 설치 및 영구 저장소는 다음 단계다.
 - Electron 계측 페이지에서 새 카탈로그의 YOLO11n Ball을 실제 Processor와 TrackBallData에 연결했다. `batter.mov`의 프레임 크기, 인덱스, 타임스탬프, 후보 260개(52프레임)가 기존 WebGL 기준선과 정확히 일치했다. 모델 인스턴스 재생성 및 미등록 모델·어댑터 버전 거부를 확인했다.
 - `npm run build:electron`, `npm run test:data`, `git diff --check`가 통과했다. Vite 대형 청크 경고 및 계측 번들의 MediaPipe 패키지 메타데이터 경고가 출력됐다. 계측 결과는 `test-fixtures.local/model-catalog-parity/results.json`에 저장했다.
 
