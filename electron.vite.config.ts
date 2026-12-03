@@ -1,14 +1,23 @@
+import { bundledModelManifests } from './scripts/bundled-model-manifests';
+import { copyV3Public } from './scripts/copy-v3-public';
 import path from "path";
 import react from "@vitejs/plugin-react";
 import { externalizeDepsPlugin, defineConfig } from "electron-vite";
 
+const publicDir = path.resolve(__dirname, 'public');
+
 export default defineConfig({
   main: {
-    resolve: { alias: { '@shared': path.resolve(__dirname, './@shared') } },
+    resolve: { alias: {
+      '@backend/pipeline': path.resolve(__dirname, './backend/javascript/models/pipeline'),
+      '@backend/cv-val/core': path.resolve(__dirname, './backend/javascript/packages/cv-val/core'),
+      '@backend/cv-val/cli': path.resolve(__dirname, './backend/javascript/packages/cv-val/cli'),
+      '@shared': path.resolve(__dirname, './frontend/shared/shared'),
+    } },
     build: {
       rollupOptions: {
         input: {
-          index: path.resolve(__dirname, "electron/main.ts"),
+          index: path.resolve(__dirname, "frontend/desktop/electron/main.ts"),
         },
       },
     },
@@ -18,7 +27,7 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: {
-          index: path.resolve(__dirname, "electron/preload.ts"),
+          index: path.resolve(__dirname, "frontend/desktop/electron/preload.ts"),
         },
       },
     },
@@ -26,6 +35,7 @@ export default defineConfig({
   },
   renderer: {
     root: '.',
+    publicDir: process.env.NODE_ENV === 'development' ? 'public' : false,
     build: {
       rollupOptions: {
         input: {
@@ -35,13 +45,16 @@ export default defineConfig({
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
-        '@packages': path.resolve(__dirname, './@packages'),
-        '@cv-val': path.resolve(__dirname, './@packages/cv-val'),
-        '@apps': path.resolve(__dirname, './@apps'),
-        '@shared': path.resolve(__dirname, './@shared'),
+        '@': path.resolve(__dirname, './frontend/shared/src'),
+        '@backend/pipeline': path.resolve(__dirname, './backend/javascript/models/pipeline'),
+        '@backend/cv-val/core': path.resolve(__dirname, './backend/javascript/packages/cv-val/core'),
+        '@backend/cv-val/cli': path.resolve(__dirname, './backend/javascript/packages/cv-val/cli'),
+        '@packages': path.resolve(__dirname, './frontend/shared/packages'),
+        '@cv-val': path.resolve(__dirname, './frontend/shared/packages/cv-val'),
+        '@apps': path.resolve(__dirname, './frontend/shared/apps'),
+        '@shared': path.resolve(__dirname, './frontend/shared/shared'),
       },
     },
-    plugins: [react()],
+    plugins: [react(), bundledModelManifests(publicDir), copyV3Public(publicDir, 'all')],
   },
 });

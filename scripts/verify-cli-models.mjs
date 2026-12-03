@@ -20,17 +20,12 @@ if (!summary?.modelRoot || !Array.isArray(summary.models) || summary.count !== s
 }
 
 const ids = new Set(summary.models.map((model) => model.id));
-for (const id of [
-  'mediapipe/pose_landmarker_lite.task',
-  'mediapipe/pose_landmarker_full.task',
-  'mediapipe/pose_landmarker_heavy.task',
-  'yolo11/yolo11n_web_model',
-  'yolo11/yolo11n-seg_web_model',
-  'yolo26/yolo26n_web_model',
-]) {
-  if (!ids.has(id)) {
-    throw new Error(`missing model id: ${id}`);
-  }
+const expected = [
+  ...['lite', 'full', 'heavy'].map(size => `mediapipe-pose-${size}`),
+  ...Array.from('nsmlx').flatMap(size => ['ball', 'bat'].map(type => `yolo11${size}-${type}`)),
+];
+if (ids.size !== expected.length || expected.some(id => !ids.has(id))) {
+  throw new Error('Expected all thirteen bundled v3 models');
 }
 
 for (const model of summary.models) {

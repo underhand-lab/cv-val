@@ -1,0 +1,62 @@
+import { registerVideoSessions } from './video-sessions';
+import { app, ipcMain } from 'electron';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { DesktopCli } from './desktop-cli';
+import type { NativeAnalysis } from './native-analysis';
+import type { FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
+
+export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string }) {
+  const getVideo = registerVideoSessions(cli, native?.createDecoder);
+  const jobs = new Map<number, AbortController>();
+  ipcMain.on('analysis:cancel', event => jobs.get(event.sender.id)?.abort());
+  ipcMain.handle('analysis:run', async (event, input: string | Uint8Array | { sessionId: string }, type: 'pipeline', model: string) => {
+    if (type !== 'pipeline' || typeof model !== 'string') throw new Error('Invalid analysis request');
+    const session = input && typeof input === 'object' && 'sessionId' in input
+      ? getVideo(event.sender.id, input.sessionId) : undefined;
+    if (!session && typeof input !== 'string' && !(input instanceof Uint8Array)) throw new Error('Invalid video input');
+    const sender = event.sender;
+    if (jobs.has(sender.id)) throw new Error('Analysis is already running');
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    jobs.set(sender.id, controller);
+    sender.once('destroyed', cancel);
+    let temporary: string | undefined;
+    try {
+      let inputPath: string;
+      if (session) {
+        inputPath = session.input;
+      } else if (typeof input === 'string') {
+        if (!path.isAbsolute(input)) throw new Error('Expected an absolute video path');
+        inputPath = input;
+      } else if (input instanceof Uint8Array) {
+        temporary = await mkdtemp(path.join(tmpdir(), 'cv-val-video-'));
+        inputPath = path.join(temporary, 'video');
+        await writeFile(inputPath, input);
+      } else throw new Error('Invalid video input');
+      const modelRoot = app.isPackaged
+        ? path.join(process.resourcesPath, 'app.asar.unpacked/out/renderer/external/models')
+        : path.join(app.getAppPath(), 'public/external/models');
+      const progress = (current: number) => { if (!sender.isDestroyed()) sender.send('analysis:progress', current); };
+      if (native) {
+        let cache = session?.cache;
+        if (!cache) {
+          temporary ??= await mkdtemp(path.join(tmpdir(), 'cv-val-video-'));
+          const decoder = native.createDecoder();
+          try { cache = await decoder.request<FrameCache>({ op: 'open-video', input: inputPath, cachePath: path.join(temporary, 'frames.rgb') }, controller.signal); }
+          finally { decoder.close(); }
+        }
+        return await cli.sequence(() => native.client.request({ op: 'analyze-cache', model, modelRoot: native.modelRoot,
+          storeRoot: native.storeRoot, cache }, controller.signal, progress));
+      }
+      return await cli.sequence(() => cli.run(
+        { op: 'analyze', input: inputPath, type, model, modelRoot, cache: session?.cache }, { signal: controller.signal }, progress,
+      ));
+    } finally {
+      jobs.delete(sender.id);
+      sender.removeListener('destroyed', cancel);
+      if (temporary) await rm(temporary, { recursive: true, force: true });
+    }
+  });
+}

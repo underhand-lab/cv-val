@@ -71,15 +71,38 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - uses: actions/setup-python@v6
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Windows build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
         with:
-          python-version: '3.11'
-      - run: python -m pip install -r requirements-cli-test.txt
-      - run: npm run build:pose-helper
+          install: make nasm diffutils
+
+      - name: Prepare Windows native dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install 'libarchive:x64-windows'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "LIB=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\lib;$env:LIB" >> $env:GITHUB_ENV
+          "PATH=$env:PATH;C:\msys64\usr\bin" >> $env:GITHUB_ENV
 
       - name: Build Electron App
-        # 설치 파일(.exe, .dmg)을 생성하기 위해 dist 스크립트를 실행합니다.
-        run: npm run dist
+        run: npm run build:electron
+
+      - name: Include Windows native dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Copy-Item "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/*.dll" out/native/
+
+      - name: Package Electron App
+        run: npx electron-builder --publish never
         env:
           GH_TOKEN: ${{ secrets.TOKEN }}
       - name: Upload Desktop Artifacts
@@ -114,14 +137,35 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - uses: actions/setup-python@v6
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Windows build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
         with:
-          python-version: '3.11'
-      - run: python -m pip install -r requirements-cli-test.txt
-      - run: npm run build:pose-helper
+          install: make nasm diffutils
+
+      - name: Prepare Windows native dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install 'libarchive:x64-windows'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "LIB=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\lib;$env:LIB" >> $env:GITHUB_ENV
+          "PATH=$env:PATH;C:\msys64\usr\bin" >> $env:GITHUB_ENV
 
       - name: Build CLI
         run: npm run build:cli
+
+      - name: Include Windows native dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Copy-Item "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/*.dll" out/cli/
 
       - name: Package CLI
         run: npm run package:cli
@@ -129,7 +173,7 @@ jobs:
       - name: Check Windows launcher
         if: runner.os == 'Windows'
         shell: pwsh
-        run: '& ./out/cli-package/cv-val.cmd --help'
+        run: '& ./out/cli-package/cv-val.exe --help; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'
 
       - name: Check macOS launcher
         if: runner.os == 'macOS'

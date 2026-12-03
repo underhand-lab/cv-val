@@ -20,17 +20,19 @@
     "jsx": "react-jsx",
     "paths": {
       "@mediapipe/tasks-vision": ["./node_modules/@mediapipe/tasks-vision"],
-      "@packages/*": ["./@packages/*"],
-      "@cv-val/*": ["./@packages/cv-val/*"],
-      "@apps/*": ["./@apps/*"],
-      "@shared/*": ["./@shared/*"]
+      "@backend/pipeline/*": ["./backend/javascript/models/pipeline/*"],
+      "@backend/cv-val/core/*": ["./backend/javascript/packages/cv-val/core/*"],
+      "@backend/cv-val/cli/*": ["./backend/javascript/packages/cv-val/cli/*"],
+      "@packages/*": ["./frontend/shared/packages/*"],
+      "@cv-val/gui/*": ["./frontend/shared/packages/cv-val/gui/*"],
+      "@apps/*": ["./frontend/shared/apps/*"],
+      "@shared/*": ["./frontend/shared/shared/*"]
     }
   },
   "include": [
-    "src/**/*",
-    "@packages/**/*",
-    "@apps/**/*",
-    "@shared/**/*",
-    "electron/**/*"
+    "frontend/shared/src/**/*",
+    "backend/javascript/**/*",
+    "frontend/shared/**/*",
+    "frontend/desktop/electron/**/*"
   ]
 }

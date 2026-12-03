@@ -10,17 +10,17 @@ const temp = await mkdtemp(path.join(tmpdir(), 'cvval-wasm-stage2-'));
 try {
   const options = { bundle: true, platform: 'node', format: 'esm',
     banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" } };
-  await build({ ...options, entryPoints: ['@packages/cv-val/cli/wasm/worker.ts'], outfile: path.join(temp, 'worker.mjs') });
+  await build({ ...options, entryPoints: ['backend/javascript/packages/cv-val/cli/wasm/worker.ts'], outfile: path.join(temp, 'worker.mjs') });
   await build({ ...options, stdin: { resolveDir: process.cwd(), contents: `
-    export { loadInstalledWasm } from './@shared/models/wasm/load-installed';
-    export { ModelStore } from './electron/models/store';
-    export { validateEngineLink } from './@shared/models/wasm/module';
-    export { WasmSessionCache } from './@shared/models/wasm/cache';
-    export { workerHandler } from './@shared/models/wasm/worker-protocol';
-    export { readWasmManifest, verifyWasmPackage } from './@shared/models/wasm/package';
-    export { runWasmModel } from './@shared/models/wasm/runner';
-    export { createNodeWasmWorker } from './@packages/cv-val/cli/wasm/node';
-    export { verifyWasmZip } from './@packages/cv-val/cli/wasm/package';
+    export { loadInstalledWasm } from './frontend/shared/shared/models/wasm/load-installed';
+    export { ModelStore } from './frontend/desktop/electron/models/store';
+    export { validateEngineLink } from './frontend/shared/shared/models/wasm/module';
+    export { WasmSessionCache } from './frontend/shared/shared/models/wasm/cache';
+    export { workerHandler } from './frontend/shared/shared/models/wasm/worker-protocol';
+    export { readWasmManifest, verifyWasmPackage } from './frontend/shared/shared/models/wasm/package';
+    export { runWasmModel } from './frontend/shared/shared/models/wasm/runner';
+    export { createNodeWasmWorker } from './backend/javascript/packages/cv-val/cli/wasm/node';
+    export { verifyWasmZip } from './backend/javascript/packages/cv-val/cli/wasm/package';
   ` }, outfile: path.join(temp, 'api.mjs') });
   const { loadInstalledWasm, ModelStore, validateEngineLink, WasmSessionCache, readWasmManifest, verifyWasmPackage,
     runWasmModel, createNodeWasmWorker, verifyWasmZip, workerHandler } = await import(path.join(temp, 'api.mjs'));

@@ -12,10 +12,10 @@ export default defineConfig([
   globalIgnores([
     'dist/**',
     'out/**',
-    'android/**',
-    'ios/**',
+    'frontend/mobile/android/**',
+    'frontend/mobile/ios/**',
     'public/external/**',
-    'src/_legacy/**',
+    'frontend/shared/src/_legacy/**',
   ]),
   {
     // 린트 대상을 TS 파일까지 확장합니다.
@@ -53,7 +53,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['@apps/features/track-ball/detector/yolo-live.js'],
+    files: ['frontend/shared/apps/features/track-ball/detector/yolo-live.js'],
     languageOptions: {
       globals: {
         tf: 'readonly',
@@ -61,7 +61,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['electron/**/*.{js,ts}', '*.config.{js,ts}', 'eslint.config.ts'],
+    files: ['frontend/desktop/electron/**/*.{js,ts}', '*.config.{js,ts}', 'eslint.config.ts'],
     languageOptions: {
       globals: {
         ...globals.node,

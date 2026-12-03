@@ -12,9 +12,9 @@ try {
   const outfile = join(temp, 'contract.mjs');
   await build({
     stdin: { resolveDir: process.cwd(), contents: `
-      export * from './@shared/models/pipeline/manifest';
-      export * from './@shared/models/pipeline/result';
-      export { ModelStore } from './electron/models/store';
+      export * from './backend/javascript/models/pipeline/manifest';
+      export * from './backend/javascript/models/pipeline/result';
+      export { ModelStore } from './frontend/desktop/electron/models/store';
     ` },
     bundle: true, platform: 'node', format: 'esm', outfile,
     banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
@@ -25,12 +25,12 @@ try {
   const definition = { type: 'object', properties: { x: { type: 'number' } }, required: ['x'] };
   const fixture = {
     schemaVersion: 3, id: 'rubber', label: 'Pitching rubber', version: '1.0.0',
-    files: ['assets/model.onnx', 'assets/map.wasm', 'assets/result.json'].map(path => ({
+    files: ['assets/model.onnx', 'assets/prepare.wasm', 'assets/map.wasm', 'assets/result.json'].map(path => ({
       path, size: 1, sha256: '0'.repeat(64),
     })),
     targets: { [target]: { label: 'Rubber', schemaId: target + '.position.v1', schema: 'assets/result.json' } },
     stages: [
-      { id: 'prepare', type: 'builtin', operation: 'image.resize.v1',
+      { id: 'prepare', type: 'wasm', module: 'assets/prepare.wasm',
         inputs: { frame: { type: 'frame', from: '$input.frame' } }, outputs: { tensor: 'tensor' } },
       { id: 'detect', type: 'onnx', model: 'assets/model.onnx',
         inputs: { images: { type: 'tensor', from: '$prepare.tensor' } }, outputs: { detections: 'tensor' } },
@@ -43,6 +43,11 @@ try {
   const manifest = read(fixture);
   assert.throws(() => read({ ...fixture, files: fixture.files.slice(1) }), /Missing or invalid pipeline asset/);
   assert.throws(() => read({ ...fixture, stages: [...fixture.stages].reverse() }), /Invalid input port/);
+  const parts = { ...fixture, files: [...fixture.files, { ...fixture.files[0], path: 'assets/part.bin' }] };
+  const [preprocess, detect, map] = parts.stages;
+  assert.doesNotThrow(() => read({ ...parts, stages: [preprocess, { ...detect, modelParts: ['assets/part.bin'] }, map] }));
+  assert.throws(() => read({ ...parts, stages: [preprocess, { ...detect, modelParts: ['assets/missing.bin'] }, map] }), /Missing or invalid pipeline asset/);
+  assert.throws(() => read({ ...parts, stages: [preprocess, { ...detect, modelParts: ['assets/part.bin', 'assets/part.bin'] }, map] }), /Invalid ONNX model parts/);
   assert.throws(() => read({ ...fixture, outputs: { [target]: '$detect.detections' } }), /Missing result port/);
   const readSchema = async () => JSON.stringify(definition);
   const schemas = await readTargetSchemas(manifest, readSchema);
@@ -73,6 +78,7 @@ try {
     const directory = join(temp, label);
     const files = {
       'assets/model.onnx': Buffer.of(8, 1),
+      'assets/prepare.wasm': Buffer.of(0, 97, 115, 109, 1, 0, 0, 0),
       'assets/map.wasm': Buffer.of(0, 97, 115, 109, 1, 0, 0, 0),
       'assets/result.json': Buffer.from(JSON.stringify(schemaDefinition)),
     };

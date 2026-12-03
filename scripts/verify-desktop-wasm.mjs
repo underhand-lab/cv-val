@@ -65,9 +65,9 @@ try {
       import { join } from 'node:path';
       import { unlink, writeFile } from 'node:fs/promises';
       import { BrowserWindow, app } from 'electron';
-      import { DesktopCli } from './electron/desktop-cli';
-      import { registerAnalysis } from './electron/analysis';
-      import { readPipelineResult } from './@shared/models/pipeline/result';
+      import { DesktopCli } from './frontend/desktop/electron/desktop-cli';
+      import { registerAnalysis } from './frontend/desktop/electron/analysis';
+      import { readPipelineResult } from './backend/javascript/models/pipeline/result';
       const { CV_TEST_CONFIG } = process.env;
       const config = JSON.parse(CV_TEST_CONFIG);
       app.setPath('userData', config.profile);

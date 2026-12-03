@@ -86,8 +86,15 @@ try {
     configFile: false,
     server: { host: '127.0.0.1', port: 0 },
     optimizeDeps: { noDiscovery: true, include: ['ajv', '@tensorflow/tfjs', '@mediapipe/tasks-vision', '@capacitor/core', '@capacitor/filesystem', 'hash-wasm', '@zip.js/zip.js'] },
-    resolve: { alias: Object.fromEntries(['@shared', '@apps', '@cv-val'].map(name =>
-      [name, path.join(root, name === '@cv-val' ? '@packages/cv-val' : name)])) },
+    resolve: { alias: {
+      '@backend/pipeline': path.join(root, 'backend/javascript/models/pipeline'),
+      '@backend/cv-val/core': path.join(root, 'backend/javascript/packages/cv-val/core'),
+      '@backend/cv-val/cli': path.join(root, 'backend/javascript/packages/cv-val/cli'),
+      '@shared': path.join(root, 'frontend/shared/shared'),
+      '@apps': path.join(root, 'frontend/shared/apps'),
+      '@packages': path.join(root, 'frontend/shared/packages'),
+      '@cv-val': path.join(root, 'frontend/shared/packages/cv-val'),
+    } },
     plugins: [{ name: 'wasm-platform-fixture', configureServer({ middlewares }) {
       middlewares.use(async (request, response, next) => {
         const url = request.url;

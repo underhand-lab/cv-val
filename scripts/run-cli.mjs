@@ -1,37 +1,12 @@
-import { copyCliRuntimes } from './copy-cli-runtimes.mjs';
-import { pathToFileURL } from 'node:url';
+import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import * as esbuild from 'esbuild';
 
-const outfile = path.resolve('out/cli-dev/index.js');
-
-await esbuild.build({
-  entryPoints: [path.resolve('@packages/cv-val/cli/index.ts')],
-  bundle: true,
-  external: ['mediabunny', '@mediabunny/server'],
-  outfile,
-  platform: 'node',
-  format: 'esm',
-  target: 'node24',
-  banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
-  logLevel: 'silent',
-});
-
-await esbuild.build({
-  entryPoints: {
-    'wasm-worker': '@packages/cv-val/cli/wasm/worker.ts',
-    'pipeline-worker': '@packages/cv-val/cli/pipeline/worker.ts',
-  },
-  outdir: path.dirname(outfile),
-  outExtension: { '.js': '.mjs' },
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  target: 'node24',
-  banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
-});
-
-if (process.argv[2] === 'analyze') await copyCliRuntimes(path.dirname(outfile));
-
-process.argv = ['node', outfile, ...process.argv.slice(2)];
-await import(pathToFileURL(outfile).href);
+const executable = path.resolve('out/cli', process.platform === 'win32' ? 'cv-val.exe' : 'cv-val');
+if (!existsSync(executable)) {
+  const build = spawnSync(process.execPath, ['scripts/build-cli.mjs'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  if (build.error || build.status !== 0) throw build.error ?? new Error(`CLI build failed (${build.status})`);
+}
+const result = spawnSync(executable, process.argv.slice(2), { stdio: 'inherit' });
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;
