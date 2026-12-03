@@ -55,6 +55,6 @@ export default defineConfig({
         '@shared': path.resolve(__dirname, './frontend/shared/shared'),
       },
     },
-    plugins: [react(), bundledModelManifests(publicDir), copyV3Public(publicDir, 'all')],
+    plugins: [react(), bundledModelManifests(publicDir, true), copyV3Public(publicDir, 'all', true)],
   },
 });

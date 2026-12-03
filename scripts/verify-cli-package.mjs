@@ -14,7 +14,7 @@ const env = { ...process.env, PATH: path.join(temp, 'empty-path'), CV_VAL_MODEL_
 const run = (...args) => JSON.parse(execFileSync(executable, [...argv, ...args, '--json'], { cwd: temp, env, encoding: 'utf8' }));
 
 try {
-  assert.equal(run('models').summary.available, 13);
+  assert.equal(run('models').summary.available, 12);
   const input = path.join(root, 'scripts/fixtures/cli-video.webm');
   for (const type of ['ball', 'pose']) {
     const output = path.join(temp, `${type}.pipeline.json`);

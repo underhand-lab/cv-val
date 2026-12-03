@@ -26,7 +26,8 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     publicDir: command === 'build' ? false : publicDir,
-    plugins: [react(), bundledModelManifests(publicDir), copyV3Public(publicDir, remoteModels ? 'remote' : mode === 'mobile' ? 'lite' : 'all')],
+    plugins: [react(), bundledModelManifests(publicDir, command === 'build'),
+      copyV3Public(publicDir, remoteModels ? 'remote' : mode === 'mobile' ? 'lite' : 'all', command === 'build')],
     base: getBase(),
     build: {
       outDir: 'dist', // capacitor.config.ts의 webDir과 일치해야 합니다.

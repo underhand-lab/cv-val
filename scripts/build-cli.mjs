@@ -16,7 +16,12 @@ if (!desktop) {
   const library = process.platform === 'win32' ? 'onnxruntime.dll' : process.platform === 'darwin' ? 'libonnxruntime.dylib' : 'libonnxruntime.so';
   await cp(path.resolve('out/native-cli', source), path.join(directory, name));
   await cp(path.resolve('out/native-cli', library), path.join(directory, library));
-  await cp(path.resolve('public/external/models/v3'), path.join(directory, 'models/v3'), { recursive: true });
+  const models = path.resolve('public/external/models/v3');
+  const heavyModel = path.join(models, 'mediapipe-pose-heavy');
+  await cp(models, path.join(directory, 'models/v3'), {
+    recursive: true,
+    filter: source => source !== heavyModel && !source.startsWith(heavyModel + path.sep),
+  });
   console.log(`built ${path.relative(process.cwd(), path.join(directory, name))}`);
   process.exit(0);
 }
