@@ -1,0 +1,27 @@
+# feat%2Fwasm-model-backend 작업 색인
+
+## 작업 문서
+
+- [기존 Current Task 계획 및 상태](tasks/000-current-task-context.md)
+- [공통 Wasm 모델 패키지 구현 계획](tasks/001-wasm.md)
+- [Electron과 CLI 공용 분석 구조 검토](tasks/002-electron-cli.md)
+- [CLI 내장 영상 디코더](tasks/003-cli.md)
+- [CLI 후속 검증 및 추론](tasks/004-cli-2.md)
+- [CLI 실제 분석 및 모델 추가](tasks/005-cli-3.md)
+- [CLI 기본 모델 번들](tasks/006-cli-4.md)
+- [커스텀 모델 지원 확인](tasks/007-task.md)
+- [변경 사항 기능별 커밋](tasks/008-task-2.md)
+- [main의 디자인 시스템 변경 반영 및 브랜치 정리](tasks/009-main.md)
+- [기능 브랜치 커밋 메시지 형식 통일](tasks/010-task-3.md)
+- [PR CLI 분석 테스트 빌드 누락 수정](tasks/011-pr-cli.md)
+- [CLI 외부 런타임 의존성 제거 계획](tasks/012-cli-5.md)
+- [Electron 앱 분석 IPC 시작 순서](tasks/013-electron-ipc.md)
+- [Electron 재생·분석 프레임 정렬 및 시작 지연](tasks/014-electron.md)
+- [Electron 공용 영상 프레임 세션](tasks/015-electron-2.md)
+- [자세 분석 완료 표시와 결과 확인](tasks/016-task-4.md)
+- [데스크톱 MediaBunny 네이티브 디코더](tasks/017-mediabunny.md)
+- [데스크톱 분석 워커의 종료 응답](tasks/018-task-5.md)
+- [분석 모달 닫기 버튼 중복](tasks/019-task-6.md)
+- [점진적 디코딩 및 분석 워커 재사용](tasks/020-task-7.md)
+- [Wasm 인스턴스 재사용 및 기본 모델 v2 전환 계획](tasks/021-wasm-v2.md)
+- [웹·모바일과 Electron의 공통 영상 코어 인터페이스](tasks/022-electron-3.md)
