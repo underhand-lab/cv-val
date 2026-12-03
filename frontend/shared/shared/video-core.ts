@@ -18,6 +18,9 @@ export interface VideoSessionInfo extends VideoSessionMetadata {
 export interface CoreAnalysisResult {
     results: unknown[];
     pipeline?: PipelineResult;
+    analysisTools?: Record<string, Record<string, unknown>>;
+    pluginErrors?: { id: string; error: string }[];
+    sessionId?: string;
 }
 
 export interface VideoCore {
@@ -34,5 +37,6 @@ export interface VideoCore {
         runSession(id: string, type: string, model: string): Promise<CoreAnalysisResult>;
         cancel(): void;
         onProgress(listener: (current: number) => void): () => void;
+        onPluginStatus?(listener: (status: { id: string; state: string }) => void): () => void;
     };
 }

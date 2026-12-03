@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "ball-speed-angle",
+  "name": "ball-speed-angle",
+  "version": "1.0.0",
+  "label": "Ball Analysis",
+  "abiVersion": 1,
+  "module": "plugin.wasm",
+  "requiresLabels": [
+    "ball"
+  ],
+  "input": {
+    "schema": "cvval.primary-result.v1",
+    "targets": {
+      "ball": [
+        "ball.bbox.v2"
+      ]
+    }
+  },
+  "output": {
+    "schema": "cvval.analysis-series.v1"
+  },
+  "limits": {
+    "memoryBytes": 134217728,
+    "fuel": 5000000000
+  },
+  "files": [
+    {
+      "path": "plugin.wasm",
+      "size": 225406,
+      "sha256": "859ee91e386200479ea62026a23c3ca94c1b53a437b98187061ac77a058dcad9"
+    }
+  ]
+}

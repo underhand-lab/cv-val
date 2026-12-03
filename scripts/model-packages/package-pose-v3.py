@@ -29,15 +29,19 @@ def package(source, output):
 
     write(root + "manifest.json", nested)
     number = {"type": "number"}
-    point = {"type": "object", "required": ["x", "y"],
-             "properties": {"x": number, "y": number}, "additionalProperties": False}
+    world_point = {"type": "object", "required": ["x", "y", "z"],
+                   "properties": {"x": number, "y": number, "z": number}, "additionalProperties": False}
+    point = {"type": "object", "required": ["x", "y", "z", "world", "visibility"],
+             "properties": {"x": number, "y": number, "z": number, "world": world_point,
+                            "visibility": {"type": "number", "minimum": 0, "maximum": 1}},
+             "additionalProperties": False}
     write("assets/result.json", {
         "type": "object", "required": ["joints"], "additionalProperties": False,
         "properties": {"joints": {"type": "object", "minProperties": 1, "additionalProperties": point}},
     })
     manifest = {
-        "schemaVersion": 3, "id": nested["id"], "version": "3.0.0", "label": nested["label"],
-        "targets": {"pose": {"label": "Pose", "schemaId": "pose.joints.v1", "schema": "assets/result.json"}},
+        "schemaVersion": 3, "id": nested["id"], "version": "3.1.0", "label": nested["label"],
+        "targets": {"pose": {"label": "Pose", "schemaId": "pose.joints.v2", "schema": "assets/result.json"}},
         "stages": [{"id": "pose", "type": "wasm-backend", "package": root + "manifest.json",
                     "inputs": {"frame": {"from": "$input.frame", "type": "frame"}},
                     "outputs": {"result": "result"}}],

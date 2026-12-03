@@ -55,7 +55,7 @@ try {
   await assert.rejects(readTargetSchemas(manifest, readSchema, new Map([[schema.id, 'f'.repeat(64)]])), /schema conflict/);
   await assert.rejects(readTargetSchemas(manifest, async () => JSON.stringify({ ...definition, $ref: 'https://example.invalid' })), /Unsupported target schema keyword/);
   const ball = read({ ...fixture,
-    targets: { ball: { ...fixture.targets[target], schemaId: 'ball.position.v1' } },
+    targets: { ball: { ...fixture.targets[target], schemaId: 'ball.bbox.v2' } },
     outputs: { ball: '$map.result' },
   });
   await assert.rejects(readTargetSchemas(ball, readSchema), /Unsupported built-in target schema/);

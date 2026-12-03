@@ -56,6 +56,7 @@ export interface ModelListing {
     version: string;
     label: string;
     size: number;
+    resultLabels?: string[];
     available?: boolean;
     bundled?: boolean;
 }
@@ -92,6 +93,21 @@ export interface DesktopModels {
     onProgress(requestId: string, listener: (progress: ModelProgress) => void): () => void;
     cancelTransfer(requestId: string): void;
     release(token: string): Promise<void>;
+}
+
+export interface InstalledPlugin { id: string; name: string; version: string; label: string; path?: string }
+
+export interface PluginResultsUpdate {
+    analysisTools: Record<string, Record<string, unknown>>;
+    pluginErrors?: { id: string; error: string }[];
+    analysisVersion?: number;
+    sessionId?: string | null;
+}
+
+export interface DesktopPlugins {
+    list(): Promise<InstalledPlugin[]>;
+    importPackage(sessionId?: string): Promise<{ plugin: InstalledPlugin } & PluginResultsUpdate | null>;
+    remove(id: string, sessionId?: string): Promise<PluginResultsUpdate>;
 }
 
 export function describeModel(manifest: PackageManifest): InstalledModel {

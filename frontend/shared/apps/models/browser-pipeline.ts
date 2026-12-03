@@ -6,6 +6,7 @@ import gpuMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import type { PipelineRequest } from './pipeline-worker';
 import { getModelStorage } from './desktop';
 import { PIPELINE_RESULT_LIMIT, validatePipelineResult, type PipelineResult } from '@backend/pipeline/result';
+import { runBrowserAnalysisPlugins } from './analysis-plugins';
 
 export async function runBrowserPipeline(
     model: string,
@@ -77,7 +78,11 @@ async function runPipeline(
                 }
                 function fail(error: unknown) { cleanup(); reject(error); }
                 signal.addEventListener('abort', abort, { once: true });
-                active.onerror = event => fail(new Error(event.message || 'Pipeline worker failed'));
+                active.onerror = event => {
+                    const detail = event.message || (event.error instanceof Error ? event.error.message : '');
+                    const location = event.filename ? ` (${event.filename}:${event.lineno}:${event.colno})` : '';
+                    fail(new Error(`Pipeline worker failed${detail ? `: ${detail}` : ''}${location}`));
+                };
                 active.onmessageerror = () => fail(new Error('Could not read pipeline worker response'));
                 active.onmessage = ({ data }) => {
                     if (data.error) return fail(data.retryProvider && provider !== 'wasm' ? new ProviderRetryError(data.error) : new Error(data.error));
@@ -126,6 +131,12 @@ async function runPipeline(
         }
         if (!result.frames.length) throw new Error('Video contains no frames');
         validatePipelineResult(result, manifest, new Map(Object.entries(targets)));
+        signal.throwIfAborted();
+        const deltas = result.frames.slice(1).map((frame, index) => frame.timestampUs - result.frames[index].timestampUs).filter(delta => delta > 0);
+        const fps = deltas.length ? 1_000_000 / (deltas.reduce((sum, delta) => sum + delta, 0) / deltas.length) : 30;
+        const analysisTools = await runBrowserAnalysisPlugins(result, fps, signal);
+        signal.throwIfAborted();
+        result.analysisTools = analysisTools;
         return result;
     } finally {
         worker?.terminate();

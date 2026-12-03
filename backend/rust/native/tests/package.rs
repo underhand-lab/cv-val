@@ -3,13 +3,17 @@ use std::{collections::BTreeMap, fs, path::PathBuf};
 
 #[test]
 fn opens_builtin_package_and_rejects_changed_schema() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../public/external/models/v3/yolo11n-ball");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../public/external/models/v3/yolo11n-ball");
     let package = open_package(&root, &BTreeMap::new()).unwrap();
     assert_eq!(package.manifest.id, "yolo11n-ball");
-    assert_eq!(package.schemas["ball"].0, "b494ad977910cac940a7c7814c8fc57d16fae136d93373d7327d9e81f692d970");
+    assert_eq!(
+        package.schemas["ball"].0,
+        "fa8229903355a08cba52cb766758e560257c311d16ed84accadd0358b6905f93"
+    );
 
     let mut hashes = BTreeMap::new();
-    hashes.insert("ball.position.v1".to_owned(), "f".repeat(64));
+    hashes.insert("ball.bbox.v2".to_owned(), "f".repeat(64));
     let error = match open_package(&root, &hashes) {
         Err(error) => error,
         Ok(_) => panic!("Conflicting schema was accepted"),

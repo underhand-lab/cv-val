@@ -10,10 +10,14 @@ fn accepts_real_pipeline_and_rejects_invalid_connections() {
     let mut invalid: serde_json::Value = serde_json::from_str(source).unwrap();
     invalid["stages"][1]["inputs"]["x:0"]["from"] = "$later.tensor".into();
     let manifest: PipelineManifest = serde_json::from_value(invalid).unwrap();
-    assert!(validate_stages(&manifest).unwrap_err().contains("Invalid input port"));
+    assert!(validate_stages(&manifest)
+        .unwrap_err()
+        .contains("Invalid input port"));
 
     let mut invalid: serde_json::Value = serde_json::from_str(source).unwrap();
     invalid["outputs"]["ball"] = "$detect.Identity:0".into();
     let manifest: PipelineManifest = serde_json::from_value(invalid).unwrap();
-    assert!(validate_stages(&manifest).unwrap_err().contains("Missing result port"));
+    assert!(validate_stages(&manifest)
+        .unwrap_err()
+        .contains("Missing result port"));
 }

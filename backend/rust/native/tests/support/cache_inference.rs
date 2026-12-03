@@ -1,5 +1,5 @@
-use cvval_native::frame_cache::{CacheEvent, FrameCache};
 use crate::frame_inference::infer_square;
+use cvval_native::frame_cache::{CacheEvent, FrameCache};
 use cvval_native::onnx::{OnnxSession, TensorOutput};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -30,12 +30,30 @@ pub fn infer_cache(
     mut on_frame: impl FnMut(FrameOutput) -> Result<(), String>,
 ) -> Result<(), String> {
     loop {
-        match cache.wait_next(end_marker, cancelled).map_err(|error| error.to_string())? {
+        match cache
+            .wait_next(end_marker, cancelled)
+            .map_err(|error| error.to_string())?
+        {
             CacheEvent::End => return Ok(()),
             CacheEvent::Frame(frame) => {
-                let tensors = infer_square(session, &frame, input.width, input.height, input.target_width, input.target_height, input.input_name, input.centered)?;
-                if cancelled.load(Ordering::Acquire) { return Err("Processing cancelled".into()); }
-                on_frame(FrameOutput { index: frame.index, timestamp_ms: frame.timestamp_ms, tensors })?;
+                let tensors = infer_square(
+                    session,
+                    &frame,
+                    input.width,
+                    input.height,
+                    input.target_width,
+                    input.target_height,
+                    input.input_name,
+                    input.centered,
+                )?;
+                if cancelled.load(Ordering::Acquire) {
+                    return Err("Processing cancelled".into());
+                }
+                on_frame(FrameOutput {
+                    index: frame.index,
+                    timestamp_ms: frame.timestamp_ms,
+                    tensors,
+                })?;
             }
         }
     }

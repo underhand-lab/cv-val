@@ -15,7 +15,7 @@ interface VideoProcessorModalProps {
 	analysisMap: Record<string, Record<string, any>>;
 	emptyModelsMessage?: string;
 	onManageModels?: () => void;
-	onProcess: (type: string, modelKey: string) => void;
+	onProcess: (target: string, modelKey: string) => void;
 	onCancel?: () => void;
 	isProcessing: boolean;
 	progress: { current: number; total: number };
@@ -42,29 +42,29 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 	errorMessage
 }) => {
 	const { t } = useTranslation();
-	const types = Object.keys(analysisMap);
-	const showEmptyModelNotice = types.length === 0 && Boolean(emptyModelsMessage);
+	const targets = Object.keys(analysisMap);
+	const showEmptyModelNotice = targets.length === 0 && Boolean(emptyModelsMessage);
 	const completed = statusKey === "label-completed" || statusKey === "label-completed-no-pose";
-	const [selectedType, setSelectedType] = useState<string>('');
+	const [selectedTarget, setSelectedTarget] = useState<string>('');
 	const [selectedModel, setSelectedModel] = useState<string>('');
 
 	useEffect(() => {
-		setSelectedType(type => Object.hasOwn(analysisMap, type) ? type : Object.keys(analysisMap)[0] ?? '');
+		setSelectedTarget(target => Object.hasOwn(analysisMap, target) ? target : Object.keys(analysisMap)[0] ?? '');
 	}, [analysisMap]);
 
 	useEffect(() => {
-		const models = analysisMap[selectedType] ?? {};
+		const models = analysisMap[selectedTarget] ?? {};
 		setSelectedModel(model => Object.hasOwn(models, model) ? model : Object.keys(models)[0] ?? '');
-	}, [selectedType, analysisMap]);
+	}, [selectedTarget, analysisMap]);
 
 	const handleStart = () => {
-		if (selectedType && selectedModel) {
-			onProcess(selectedType, selectedModel);
+		if (selectedTarget && selectedModel) {
+			onProcess(selectedTarget, selectedModel);
 		}
 	};
 
-	const currentModels = Object.entries(analysisMap[selectedType] ?? {}).map(([id, model]) => ({
-		label: typeof model === 'string' ? model : id,
+	const currentModels = Object.entries(analysisMap[selectedTarget] ?? {}).map(([id, model]) => ({
+		label: typeof model === 'string' ? model : model.label ?? id,
 		value: id,
 	}));
 
@@ -81,13 +81,13 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 				</div>}
 				<Div style={{ display: 'flex', flexDirection: 'row', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap' }}>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-						<label htmlFor="type-select" style={{ minWidth: '80px' }}>{t('settings.analysisType', '분석 방식')}</label>
+						<label htmlFor="target-select" style={{ minWidth: '80px' }}>{t('settings.analysisTarget', '분석 대상')}</label>
 						<Select
-							id="type-select"
-							value={selectedType}
-							onChange={(e: ChangeEvent<HTMLSelectElement>) => setSelectedType(e.target.value)}
+							id="target-select"
+							value={selectedTarget}
+							onChange={(e: ChangeEvent<HTMLSelectElement>) => setSelectedTarget(e.target.value)}
 							disabled={isProcessing}
-							options={types}
+							options={targets.map(target => ({ label: t(`analysisLabels.${target}`, target), value: target }))}
 							style={{ flex: 1 }}
 						/>
 					</Div>

@@ -16,16 +16,21 @@ export function applyPipelineOverlays(data: CVValData, result: PipelineResult) {
         for (const frame of result.frames) {
             const items = frame.targets[type].items;
             if (type === 'pose') {
-                const joints = items[0]?.joints as Record<string, { x: number; y: number }> | undefined;
-                const points = joints && Object.fromEntries(Object.entries(joints).map(([name, { x, y }]) =>
-                    [name, [x / width, y / height, 0]]));
+                const joints = items[0]?.joints as Record<string, {
+                    x: number; y: number; z: number; world: { x: number; y: number; z: number }; visibility: number;
+                }> | undefined;
+                const points = joints && Object.fromEntries(Object.entries(joints).map(([name, point]) =>
+                    [name, [point.world.x, point.world.y, point.world.z]]));
+                const points2d = joints && Object.fromEntries(Object.entries(joints).map(([name, point]) =>
+                    [name, [point.x / width, point.y / height, point.z / width]]));
+                const visibility = joints && Object.fromEntries(Object.entries(joints).map(([name, point]) =>
+                    [name, point.visibility]));
                 feature.addDataAt(0, images[frame.frameIndex], {
-                    landmarks3d: null, landmarks2dList: [points ?? null], visibilityScoreList: [null],
+                    landmarks3d: points ?? null, landmarks2dList: [points2d ?? null], visibilityScoreList: [visibility ?? null],
                 });
             } else {
                 const candidates = items.map(item => ({
-                    bbox: type === 'ball' ? [Number(item.x) - 0.5, Number(item.y) - 0.5, 1, 1]
-                        : [Number(item.x), Number(item.y), Number(item.width), Number(item.height)],
+                    bbox: [Number(item.x), Number(item.y), Number(item.width), Number(item.height)],
                     confidence: item.confidence ?? 1,
                 })).sort((a, b) => Number(b.confidence) - Number(a.confidence));
                 feature.addDataAt(0, images[frame.frameIndex], candidates);
@@ -34,6 +39,10 @@ export function applyPipelineOverlays(data: CVValData, result: PipelineResult) {
         data.set(type, feature);
         if (config.tools.length) data.addAnalysisTools(type, config.tools);
         feature.setConf?.(config.defaultConf ?? 0.5);
+    }
+    for (const target of Object.keys(result.targets)) {
+        data.registerResultLabel(target);
+        data.setAnalysisSource(target, { packageId: result.packageId, packageVersion: result.packageVersion });
     }
     return Object.assign(Object.create(Object.getPrototypeOf(data)), data) as CVValData;
 }

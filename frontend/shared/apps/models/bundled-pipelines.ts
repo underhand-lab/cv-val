@@ -21,6 +21,7 @@ const packages = Object.entries(manifests).map(([id, source]) => {
 export function listBundledPipelines(): ModelListing[] {
     return packages.map(({ manifest, bundled, available }) => ({
         id: manifest.id, version: manifest.version, label: manifest.label,
+        resultLabels: Object.keys(manifest.targets),
         size: manifest.files.reduce((sum, file) => sum + file.size, 0), available, bundled,
     }));
 }

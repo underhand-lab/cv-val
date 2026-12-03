@@ -184,7 +184,7 @@
 
 ## 분석 백엔드 전환 인수인계
 
-기준: `refactor/architecture` 브랜치의 현재 작업 트리. 기존 변경 사항이 다수 미커밋 상태이므로 다른 대화에서 작업할 때 삭제하거나 되돌리지 않는다. 상세 이력은 [브랜치 작업 기록](working/branch-refactor%2Farchitecture.md), 기존 계획은 같은 문서의 「웹 WebGL 및 데스크톱 Rust CLI 전환 계획」을 참고한다. 아래는 현재 코드와 최근 작업을 기준으로 한 상태이며, 이전 기록의 완료 표시가 전체 전환 완료를 뜻하지는 않는다.
+기준: `refactor/architecture` 브랜치의 현재 작업 트리. 기존 변경 사항이 다수 미커밋 상태이므로 다른 대화에서 작업할 때 삭제하거나 되돌리지 않는다. 상세 이력은 [브랜치 작업 기록](working/branch-refactor%252Farchitecture/README.md), 기존 계획은 [전환 계획](working/branch-refactor%252Farchitecture/tasks/045-webgl-rust-cli.md)을 참고한다. 아래는 현재 코드와 최근 작업을 기준으로 한 상태이며, 이전 기록의 완료 표시가 전체 전환 완료를 뜻하지는 않는다.
 
 ### 목표와 제약
 

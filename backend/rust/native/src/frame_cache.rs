@@ -35,15 +35,30 @@ impl FrameCache {
             .checked_mul(height as usize)
             .and_then(|size| size.checked_mul(3))
             .filter(|size| *size > 0 && *size <= 64 * 1024 * 1024)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Invalid frame dimensions"))?;
-        Ok(Self { pixels, timestamps, frame_bytes, next_index: 0, previous_timestamp: None })
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "Invalid frame dimensions")
+            })?;
+        Ok(Self {
+            pixels,
+            timestamps,
+            frame_bytes,
+            next_index: 0,
+            previous_timestamp: None,
+        })
     }
 
     /// Waits for the next frame, cancellation, or the writer's atomic end marker.
-    pub fn wait_next(&mut self, end_marker: &Path, cancelled: &AtomicBool) -> io::Result<CacheEvent> {
+    pub fn wait_next(
+        &mut self,
+        end_marker: &Path,
+        cancelled: &AtomicBool,
+    ) -> io::Result<CacheEvent> {
         loop {
             if cancelled.load(Ordering::Acquire) {
-                return Err(io::Error::new(io::ErrorKind::Interrupted, "Processing cancelled"));
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    "Processing cancelled",
+                ));
             }
             if let Some(frame) = self.next_ready()? {
                 return Ok(CacheEvent::Frame(frame));
@@ -71,20 +86,29 @@ impl FrameCache {
     /// Returns None while the next timestamp has not yet been published.
     pub fn next_ready(&mut self) -> io::Result<Option<Frame>> {
         let index = self.next_index;
-        let timestamp_offset = index.checked_mul(8)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Timestamp offset overflow"))?;
+        let timestamp_offset = index.checked_mul(8).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "Timestamp offset overflow")
+        })?;
         if self.timestamps.metadata()?.len() < timestamp_offset + 8 {
             return Ok(None);
         }
 
-        let pixel_offset = index.checked_mul(self.frame_bytes as u64)
+        let pixel_offset = index
+            .checked_mul(self.frame_bytes as u64)
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Frame offset overflow"))?;
         let mut timestamp_bytes = [0; 8];
         self.timestamps.seek(SeekFrom::Start(timestamp_offset))?;
         self.timestamps.read_exact(&mut timestamp_bytes)?;
         let timestamp_ms = f64::from_le_bytes(timestamp_bytes);
-        if !timestamp_ms.is_finite() || self.previous_timestamp.is_some_and(|previous| timestamp_ms < previous) {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid presentation timestamp"));
+        if !timestamp_ms.is_finite()
+            || self
+                .previous_timestamp
+                .is_some_and(|previous| timestamp_ms < previous)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Invalid presentation timestamp",
+            ));
         }
 
         let mut pixels = vec![0; self.frame_bytes];
@@ -92,6 +116,10 @@ impl FrameCache {
         self.pixels.read_exact(&mut pixels)?;
         self.next_index += 1;
         self.previous_timestamp = Some(timestamp_ms);
-        Ok(Some(Frame { index, timestamp_ms, pixels }))
+        Ok(Some(Frame {
+            index,
+            timestamp_ms,
+            pixels,
+        }))
     }
 }

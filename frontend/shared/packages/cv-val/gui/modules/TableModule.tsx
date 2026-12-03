@@ -7,6 +7,7 @@ import { Div, InputCheckbox, Select, Toggle } from '@shared/bridges/UIBridge';
 import { AnalysisViewProps, AnalysisSettingsProps, AnalysisModule }
     from '@cv-val/gui/types/analysis-module';
 import { CVValData } from '@backend/cv-val/core/data/cvval-data';
+import { getAnalysisSeries } from './analysis-series-adapter';
 
 interface TableSettingsData {
     selectedToolKey: string;
@@ -33,14 +34,11 @@ export const TableView: React.FC<AnalysisViewProps<TableSettingsData>> = ({ data
     const currentFrameData = useMemo(() => {
         if (!data) return null;
 
-        const tools = data.getAnalysisTools();
-        const toolKeys = Object.keys(tools);
-        if (toolKeys.length === 0) return null;
+        const series = getAnalysisSeries(data);
+        const selected = series.find(item => item.id === settings.selectedToolKey) ?? series[0];
+        if (!selected) return null;
 
-        // 선택된 키가 없거나 존재하지 않는 도구인 경우 첫 번째 도구를 사용합니다.
-        const toolKey = (settings.selectedToolKey && tools[settings.selectedToolKey]) ? settings.selectedToolKey : toolKeys[0];
-
-        const processedData = tools[toolKey].getResult(currentFrame);
+        const processedData = selected.at(currentFrame);
         if (!processedData) return null;
 
         const ret: Record<string, string | number> = {};
@@ -50,7 +48,7 @@ export const TableView: React.FC<AnalysisViewProps<TableSettingsData>> = ({ data
             const val = processedData[key];
 
             // 키 번역 적용 (매핑된 값이 없으면 원본 키 표시)
-            const label = t(`analysisLabels.${key}`, key);
+            const label = t(`analysisLabels.${key}`, selected.labels[key] ?? key);
             ret[label] = (val !== null && val !== undefined)
                 ? (typeof val === 'number' ? val.toFixed(2) : val)
                 : "?";
@@ -60,11 +58,11 @@ export const TableView: React.FC<AnalysisViewProps<TableSettingsData>> = ({ data
 
     const displayTitle = useMemo(() => {
         if (!data) return "";
-        const tools = data.getAnalysisTools();
-        const toolKeys = Object.keys(tools);
-        if (toolKeys.length === 0) return "";
-        const toolKey = (settings.selectedToolKey && tools[settings.selectedToolKey]) ? settings.selectedToolKey : toolKeys[0];
-        return t(`analysisTools.${toolKey}`, toolKey);
+        const series = getAnalysisSeries(data);
+        const selected = series.find(item => item.id === settings.selectedToolKey) ?? series[0];
+        if (!selected) return "";
+        const label = t(`analysisTools.${selected.id}`, selected.label);
+        return selected.unit ? `${label} (${selected.unit})` : label;
     }, [data, settings.selectedToolKey, t]);
 
 
@@ -92,14 +90,13 @@ export const TableSettings: React.FC<AnalysisSettingsProps<TableSettingsData>> =
 
     const toolOptions = useMemo(() => {
         if (!data) return [];
-        const tools = (data as CVValData)?.getAnalysisTools();
-        // If no tools are available, return an option indicating that.
-        if (Object.keys(tools).length === 0) {
+        const series = getAnalysisSeries(data as CVValData);
+        if (series.length === 0) {
             return [{ label: t('common.noToolsAvailable'), value: "" }];
         }
-        return Object.values(tools).map(tool => ({
-            label: t(`analysisTools.${tool.name}`, tool.name) as string,
-            value: tool.name
+        return series.map(item => ({
+            label: t(`analysisTools.${item.id}`, item.label) as string,
+            value: item.id
         }));
     }, [data, t]);
 
@@ -114,13 +111,9 @@ export const TableSettings: React.FC<AnalysisSettingsProps<TableSettingsData>> =
     const availableKeys = useMemo(() => {
         if (!data) return [];
 
-        const tools = data.getAnalysisTools();
-        const toolKeys = Object.keys(tools);
-        if (toolKeys.length === 0) return [];
-
-        const toolKey = (settings.selectedToolKey && tools[settings.selectedToolKey]) ? settings.selectedToolKey : toolKeys[0];
-        const selectedTool = tools[toolKey];
-        const calculatedData = selectedTool.getResult(0);
+        const series = getAnalysisSeries(data);
+        const selected = series.find(item => item.id === settings.selectedToolKey) ?? series[0];
+        const calculatedData = selected?.at(0);
         return calculatedData ? Object.keys(calculatedData) : [];
 
     }, [data, settings.selectedToolKey]);

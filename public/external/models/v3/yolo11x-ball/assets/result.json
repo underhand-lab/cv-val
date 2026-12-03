@@ -1,1 +1,1 @@
-{"type": "object", "required": ["x", "y"], "additionalProperties": false, "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}}}
+{"type":"object","required":["x","y","width","height"],"additionalProperties":false,"properties":{"x":{"type":"number"},"y":{"type":"number"},"width":{"type":"number","exclusiveMinimum":0},"height":{"type":"number","exclusiveMinimum":0},"confidence":{"type":"number","minimum":0,"maximum":1}}}

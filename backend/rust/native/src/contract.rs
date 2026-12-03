@@ -30,7 +30,7 @@ pub struct Asset {
     pub sha256: String,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PipelineResult {
     pub schema_version: u32,
@@ -48,7 +48,7 @@ pub struct TargetSchema {
     pub definition: Value,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResultFrame {
     pub frame_index: u64,
@@ -58,7 +58,7 @@ pub struct ResultFrame {
     pub extra: BTreeMap<String, Value>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Observation {
     pub status: String,
     pub items: Vec<Value>,

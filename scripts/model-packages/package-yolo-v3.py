@@ -30,7 +30,7 @@ def schema(target):
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
     }
     required = ["x", "y"]
-    if target == "bat":
+    if target in ("ball", "bat"):
         for size in ("width", "height"):
             properties[size] = {"type": "number", "exclusiveMinimum": 0}
             required.append(size)
@@ -76,8 +76,8 @@ def package(source, root, mapper, preprocessor):
             for chunk in iter(lambda: file.read(1024 * 1024), b""):
                 digest.update(chunk)
         files.append({"path": name, "size": path.stat().st_size, "sha256": digest.hexdigest()})
-    schema_id = "ball.position.v1" if target == "ball" else "bat.bbox.v1"
-    manifest = {"schemaVersion": 3, "id": model_id, "version": "3.0.0", "label": f"YOLO11{size} {target.title()}",
+    schema_id = "ball.bbox.v2" if target == "ball" else "bat.bbox.v1"
+    manifest = {"schemaVersion": 3, "id": model_id, "version": "3.1.0", "label": f"YOLO11{size} {target.title()}",
                 "targets": {target: {"label": target.title(), "schemaId": schema_id, "schema": "assets/result.json"}},
                 "stages": stages, "outputs": {target: "$map.result"}, "files": files}
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

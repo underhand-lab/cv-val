@@ -1,12 +1,12 @@
 {
   "schemaVersion": 3,
   "id": "yolo11s-ball",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "label": "YOLO11s Ball",
   "targets": {
     "ball": {
       "label": "Ball",
-      "schemaId": "ball.position.v1",
+      "schemaId": "ball.bbox.v2",
       "schema": "assets/result.json"
     }
   },
@@ -70,13 +70,13 @@
     },
     {
       "path": "assets/map.wasm",
-      "size": 1378,
-      "sha256": "400218c1bdded01c10af34c410f4b97658bc653732a3ec8e4cdec3cc6326f366"
+      "size": 1611,
+      "sha256": "b66c90e4a16ba2bec7ca1e6149e305a1149c1124678a3949fdb52324d18815a5"
     },
     {
       "path": "assets/result.json",
-      "size": 202,
-      "sha256": "76fff379b88a3bc5b987c8b4257219a18ce8593b2e854b03f4fa9ef13f14dc2b"
+      "size": 294,
+      "sha256": "c5db97e08f7aec0cc65902dee4db7bf627be723a77e95c5cc0fb2b4e1b0405dc"
     },
     {
       "path": "assets/prepare.wasm",

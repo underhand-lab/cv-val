@@ -51,12 +51,10 @@ static Box box_at(int index) {
 #ifdef BAT
     x -= (transform[4] - transform[0]) / 2;
     y -= (transform[5] - transform[1]) / 2;
+#endif
     float dx = detections[2][index] * sx / 2, dy = detections[3][index] * sy / 2;
     float left = max(x - dx, 0), top = max(y - dy, 0);
     return (Box){ left, top, min(x + dx, transform[0]) - left, min(y + dy, transform[1]) - top, score };
-#else
-    return (Box){ x, y, 0, 0, score };
-#endif
 }
 
 EXPORT("cv_stage_process") int process(void) {
@@ -98,10 +96,8 @@ EXPORT("cv_stage_process") int process(void) {
         if (i) text(",");
         text("{\"x\":"); number(box.x);
         text(",\"y\":"); number(box.y);
-#ifdef BAT
         text(",\"width\":"); number(box.width);
         text(",\"height\":"); number(box.height);
-#endif
         text(",\"confidence\":"); number(box.confidence);
         text("}");
     }

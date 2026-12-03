@@ -21,7 +21,9 @@ npm run cli -- models --add-model ./my-pipeline.zip --json
 npm run cli -- analyze --input ./sample.mp4 --model my-pipeline --json
 ```
 
-앱에서는 **모델 관리**에서 설치하고 **새 분석 → pipeline**에서 선택합니다. `.pipeline.json`을 저장하면 모델 없이 다시 열 수 있습니다. 자세 결과는 2D 관절, 배트 결과는 경계 상자 규격을 사용합니다.
+앱에서는 **모델 관리**에서 설치하고 **새 분석**의 **분석 대상**에서 `targets`에 선언된 대상(예: `pose`, `ball`, `bat`)을 선택합니다. 선택한 대상을 제공하는 v3 패키지만 모델 목록에 표시합니다. 지원 실행 방식은 v3 pipeline입니다. 패키지를 추가하면 새 대상과 해당 대상의 패키지가 목록에 동적으로 나타납니다. v1·v2 패키지는 지원하지 않습니다. `.pipeline.json`을 저장하면 모델 없이 다시 열 수 있습니다. 결과 라벨은 v3 결과의 `targets` 키입니다.
+
+분석 결과 라벨은 매니페스트와 결과의 `targets` 키입니다. 2차 분석 플러그인은 `requiresLabels`와 입력 target 스키마를 선언하고, 해당 target이 있는 결과에만 실행됩니다. 자세한 내용은 [Wasm 플러그인 계약 초안](../analysis/wasm-plugin-contract.md)을 참고하세요.
 
 ## 기존 v3 사용자 패키지 갱신
 

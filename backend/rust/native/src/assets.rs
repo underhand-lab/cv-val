@@ -13,19 +13,27 @@ fn invalid(message: impl Into<String>) -> io::Error {
 
 fn valid_component(component: &str) -> bool {
     let bytes = component.as_bytes();
-    if bytes.is_empty() || !bytes[0].is_ascii_lowercase() && !bytes[0].is_ascii_digit()
-        || component.ends_with('.') {
+    if bytes.is_empty()
+        || !bytes[0].is_ascii_lowercase() && !bytes[0].is_ascii_digit()
+        || component.ends_with('.')
+    {
         return false;
     }
-    if !bytes.iter().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"._-".contains(byte)) {
+    if !bytes
+        .iter()
+        .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"._-".contains(byte))
+    {
         return false;
     }
     let stem = component.split('.').next().unwrap_or_default();
     if matches!(stem, "con" | "prn" | "aux" | "nul") {
         return false;
     }
-    let reserved = stem.strip_prefix("com").or_else(|| stem.strip_prefix("lpt"));
-    !reserved.is_some_and(|digit| matches!(digit, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"))
+    let reserved = stem
+        .strip_prefix("com")
+        .or_else(|| stem.strip_prefix("lpt"));
+    !reserved
+        .is_some_and(|digit| matches!(digit, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"))
 }
 
 fn asset_path(root: &Path, name: &str) -> io::Result<PathBuf> {
@@ -48,23 +56,35 @@ pub fn read_verified_asset(root: &Path, asset: &Asset) -> io::Result<Vec<u8>> {
         return Err(invalid(format!("Invalid asset size: {}", asset.path)));
     }
     let file = File::open(asset_path(root, &asset.path)?)?;
-    if !file.metadata()?.is_file() { return Err(invalid(format!("Asset is not a file: {}", asset.path))); }
+    if !file.metadata()?.is_file() {
+        return Err(invalid(format!("Asset is not a file: {}", asset.path)));
+    }
     let mut bytes = Vec::new();
     file.take(asset.size + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 != asset.size || format!("{:x}", Sha256::digest(&bytes)) != asset.sha256 {
-        return Err(invalid(format!("Asset size or SHA-256 mismatch: {}", asset.path)));
+        return Err(invalid(format!(
+            "Asset size or SHA-256 mismatch: {}",
+            asset.path
+        )));
     }
     Ok(bytes)
 }
 
 pub fn read_model(root: &Path, manifest: &PipelineManifest, paths: &[&str]) -> io::Result<Vec<u8>> {
-    if paths.is_empty() { return Err(invalid("Missing ONNX model")); }
+    if paths.is_empty() {
+        return Err(invalid("Missing ONNX model"));
+    }
     let mut model = Vec::new();
     let mut size = 0_u64;
     for path in paths {
-        let asset = manifest.files.iter().find(|asset| asset.path == *path)
+        let asset = manifest
+            .files
+            .iter()
+            .find(|asset| asset.path == *path)
             .ok_or_else(|| invalid(format!("Missing model asset: {path}")))?;
-        size = size.checked_add(asset.size).filter(|size| *size <= PACKAGE_LIMIT)
+        size = size
+            .checked_add(asset.size)
+            .filter(|size| *size <= PACKAGE_LIMIT)
             .ok_or_else(|| invalid("ONNX model is too large"))?;
         model.extend_from_slice(&read_verified_asset(root, asset)?);
     }
@@ -78,11 +98,22 @@ pub fn verify_assets(root: &Path, manifest: &PipelineManifest) -> io::Result<()>
     let mut paths = HashSet::new();
     let mut total = 0_u64;
     for asset in &manifest.files {
-        if !paths.insert(asset.path.as_str()) || asset.size == 0 || asset.sha256.len() != 64 ||
-            !asset.sha256.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
-            return Err(invalid(format!("Invalid asset declaration: {}", asset.path)));
+        if !paths.insert(asset.path.as_str())
+            || asset.size == 0
+            || asset.sha256.len() != 64
+            || !asset
+                .sha256
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        {
+            return Err(invalid(format!(
+                "Invalid asset declaration: {}",
+                asset.path
+            )));
         }
-        total = total.checked_add(asset.size).ok_or_else(|| invalid("Package size overflow"))?;
+        total = total
+            .checked_add(asset.size)
+            .ok_or_else(|| invalid("Package size overflow"))?;
         if total > PACKAGE_LIMIT {
             return Err(invalid("Pipeline package is too large"));
         }
@@ -96,13 +127,20 @@ pub fn verify_assets(root: &Path, manifest: &PipelineManifest) -> io::Result<()>
         let mut buffer = [0_u8; 64 * 1024];
         loop {
             let read = file.read(&mut buffer)?;
-            if read == 0 { break; }
+            if read == 0 {
+                break;
+            }
             size += read as u64;
-            if size > asset.size { return Err(invalid(format!("Asset size mismatch: {}", asset.path))); }
+            if size > asset.size {
+                return Err(invalid(format!("Asset size mismatch: {}", asset.path)));
+            }
             digest.update(&buffer[..read]);
         }
         if size != asset.size || format!("{:x}", digest.finalize()) != asset.sha256 {
-            return Err(invalid(format!("Asset size or SHA-256 mismatch: {}", asset.path)));
+            return Err(invalid(format!(
+                "Asset size or SHA-256 mismatch: {}",
+                asset.path
+            )));
         }
     }
     Ok(())

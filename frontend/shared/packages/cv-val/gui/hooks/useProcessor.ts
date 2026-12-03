@@ -107,6 +107,7 @@ export function useProcessor() {
             });
             if (results.pipeline && applyPipeline) {
                 const analyzed = applyPipeline(results.pipeline);
+                analyzed.setPluginResults(results.analysisTools ?? results.pipeline.analysisTools ?? {});
                 finishAnalysis('pipeline', results.pipeline.frames.length, undefined);
                 return analyzed;
             }

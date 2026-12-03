@@ -1,12 +1,12 @@
 {
   "schemaVersion": 3,
   "id": "mediapipe-pose-full",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "label": "MediaPipe Pose Full",
   "targets": {
     "pose": {
       "label": "Pose",
-      "schemaId": "pose.joints.v1",
+      "schemaId": "pose.joints.v2",
       "schema": "assets/result.json"
     }
   },
@@ -32,8 +32,8 @@
   "files": [
     {
       "path": "assets/pose/assets/backend.wasm",
-      "size": 4084,
-      "sha256": "c259f48ffbc3ec0bcbfdb4bd50fe39741178ff194cb945ffb223dfdaa47a00ad"
+      "size": 5388,
+      "sha256": "bf67c604b850f0f436d53d3c52011c24e9874088db606b76ba2b660e333a141d"
     },
     {
       "path": "assets/pose/assets/licenses/abseil.txt",
@@ -228,12 +228,12 @@
     {
       "path": "assets/pose/manifest.json",
       "size": 7017,
-      "sha256": "2189b35e5b8a59f0052087d5b858143ca6f34fb8b1bb775b82a8b4dc62022734"
+      "sha256": "0a5a443f459218e76edd3c6f7720e204cd3b128cb5fd0ddaf31ed0bd11f176ed"
     },
     {
       "path": "assets/result.json",
-      "size": 503,
-      "sha256": "398f4f068ead7353e1a8d9b45934340e663f6db790349133e05cd1d139ae8ef4"
+      "size": 1198,
+      "sha256": "6cdbeaff31e31ff72478887025cf3515ed62b93c7e65c4c07aeda3d7e6540024"
     }
   ]
 }

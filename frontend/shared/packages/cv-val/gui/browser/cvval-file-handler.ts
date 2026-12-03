@@ -52,7 +52,8 @@ export class CVValFileHandler {
             version: "1.0",
             videoMetadata: cvValData.getAllVideoMetadata(),
             videoSize: videoBlob.size,
-            analyses: analyses
+            analyses: analyses,
+            analysisTools: cvValData.getPluginResults(),
         };
 
         const headerBlob = new Blob([JSON.stringify(header)], { type: 'application/json' });
@@ -80,6 +81,7 @@ export class CVValFileHandler {
         const headerSize = view.getUint32(0, false);
         const headerJson = new TextDecoder().decode(buffer.slice(4, 4 + headerSize));
         const header = JSON.parse(headerJson);
+        cvValData.setPluginResults(header.analysisTools ?? {});
 
         // 2. 비디오 복원
         const videoStart = 4 + headerSize;

@@ -13,8 +13,8 @@
   "files": [
     {
       "path": "assets/backend.wasm",
-      "size": 4084,
-      "sha256": "c259f48ffbc3ec0bcbfdb4bd50fe39741178ff194cb945ffb223dfdaa47a00ad"
+      "size": 5388,
+      "sha256": "bf67c604b850f0f436d53d3c52011c24e9874088db606b76ba2b660e333a141d"
     },
     {
       "path": "assets/licenses/abseil.txt",

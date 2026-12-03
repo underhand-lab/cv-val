@@ -1,35 +1,7 @@
 import Ajv, { type ValidateFunction } from 'ajv';
-import { builtInTargets, object, validTargetId, validTargetSchemaId, type PipelineManifest } from './manifest';
+import { object, validTargetId, validTargetSchemaId, type PipelineManifest } from './manifest';
 
 const schemaLimit = 32 * 1024;
-const number = { type: 'number' };
-const confidence = { type: 'number', minimum: 0, maximum: 1 };
-const point = { type: 'object', required: ['x', 'y'], properties: { x: number, y: number }, additionalProperties: false };
-const builtInSchemas = {
-  pose: {
-    id: 'pose.joints.v1',
-    definition: {
-      type: 'object', required: ['joints'], additionalProperties: false,
-      properties: { joints: { type: 'object', minProperties: 1, additionalProperties: point } },
-    },
-  },
-  ball: {
-    id: 'ball.position.v1',
-    definition: {
-      type: 'object', required: ['x', 'y'], additionalProperties: false,
-      properties: { x: number, y: number, confidence },
-    },
-  },
-  bat: {
-    id: 'bat.bbox.v1',
-    definition: {
-      type: 'object', required: ['x', 'y', 'width', 'height'], additionalProperties: false,
-      properties: { x: number, y: number, width: { ...number, exclusiveMinimum: 0 },
-        height: { ...number, exclusiveMinimum: 0 }, confidence },
-    },
-  },
-};
-
 export interface TargetSchema {
   id: string;
   label?: string;
@@ -75,12 +47,6 @@ export async function readTargetSchemas(
     if (!object(definition) || definition.type !== 'object') throw new Error('Expected an object target schema');
     checkSchemaTree(definition);
     const source = canonical(definition);
-    if (builtInTargets.has(target)) {
-      const builtIn = builtInSchemas[target as keyof typeof builtInSchemas];
-      if (builtIn.id !== declaration.schemaId || canonical(builtIn.definition) !== source) {
-        throw new Error(`Unsupported built-in target schema: ${target}`);
-      }
-    }
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
     const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     const existing = existingHashes.get(declaration.schemaId);
@@ -122,6 +88,8 @@ export interface PipelineResult {
   packageVersion: string;
   targets: Record<string, TargetSchema>;
   frames: (FrameTiming & { targets: Record<string, Observations> })[];
+  analysisTools?: Record<string, Record<string, unknown>>;
+  pluginErrors?: { id: string; error: string }[];
 }
 
 export function validatePipelineResult(result: unknown, manifest: Pick<PipelineManifest, 'id' | 'version'>, schemas: TargetSchemas): asserts result is PipelineResult {
@@ -162,6 +130,9 @@ export async function readPipelineResult(json: string): Promise<PipelineResult> 
   if (!object(result) || typeof result.packageId !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(result.packageId) ||
       typeof result.packageVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(result.packageVersion) ||
       !object(result.targets) || !Object.keys(result.targets).length) throw new Error('Invalid saved pipeline result');
+  if (result.analysisTools !== undefined && (!object(result.analysisTools) || Object.values(result.analysisTools).some(value => !object(value)))) {
+    throw new Error('Invalid saved plugin result');
+  }
   const declarations: PipelineManifest['targets'] = {};
   const definitions = new Map<string, string>();
   for (const [id, schema] of Object.entries(result.targets)) {

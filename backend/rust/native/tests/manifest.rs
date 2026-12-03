@@ -13,5 +13,7 @@ fn validates_builtin_models_and_rejects_bad_targets() {
     let mut value: serde_json::Value = serde_json::from_str(source).unwrap();
     value["targets"]["ball"]["schemaId"] = "ball.position.v0".into();
     let manifest: PipelineManifest = serde_json::from_value(value).unwrap();
-    assert!(validate_manifest(&manifest).unwrap_err().contains("Invalid pipeline target"));
+    assert!(validate_manifest(&manifest)
+        .unwrap_err()
+        .contains("Invalid pipeline target"));
 }

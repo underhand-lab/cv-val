@@ -98,6 +98,11 @@ static void observations(int width, int height) {
     character('"'); text(names[i]); text("\":{\"x\":");
     number(points[i][0] * width);
     text(",\"y\":"); number(points[i][1] * height);
+    text(",\"z\":"); number(points[i][2] * width);
+    text(",\"world\":{\"x\":"); number(points[i][3]);
+    text(",\"y\":"); number(points[i][4]);
+    text(",\"z\":"); number(points[i][5]);
+    text("},\"visibility\":"); number(points[i][6]);
     character('}');
   }
   text("}}]}");

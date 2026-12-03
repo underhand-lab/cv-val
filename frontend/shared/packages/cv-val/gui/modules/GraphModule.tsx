@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { AnalysisViewProps, AnalysisSettingsProps, AnalysisModule }
     from '@cv-val/gui/types/analysis-module';
 import { CVValData } from '@backend/cv-val/core/data/cvval-data';
+import { getAnalysisSeries } from './analysis-series-adapter';
 
 // Graph.tsx와 동일한 색상 생성 로직 (범례 일치를 위함)
 const getDeterministicColor = (str: string) => {
@@ -84,15 +85,9 @@ export const GraphView: React.FC<AnalysisViewProps<GraphSettingsData>> = ({
     const graphData = useMemo<Record<string, (number | null)[]>>(() => {
         if (!data) return {};
 
-        const tools = data.getAnalysisTools();
-        const toolKeys = Object.keys(tools);
-        if (toolKeys.length === 0) return {};
-
-        const toolKey = (settings.selectedToolKey && tools[settings.selectedToolKey]) ? settings.selectedToolKey : toolKeys[0];
-        const tool = tools[toolKey];
-
-        const result = tool?.getResults();
-        return (result || {}) as Record<string, (number | null)[]>;
+        const series = getAnalysisSeries(data);
+        const selected = series.find(item => item.id === settings.selectedToolKey) ?? series[0];
+        return selected?.values ?? {};
     }, [data, settings.selectedToolKey]);
 
     // 기본 설정과 현재 설정을 병합하여 Graph에 전달 (기본 색상 보장)
@@ -103,11 +98,11 @@ export const GraphView: React.FC<AnalysisViewProps<GraphSettingsData>> = ({
 
     const displayTitle = useMemo(() => {
         if (!data) return "";
-        const tools = data.getAnalysisTools();
-        const toolKeys = Object.keys(tools);
-        if (toolKeys.length === 0) return "";
-        const toolKey = (settings.selectedToolKey && tools[settings.selectedToolKey]) ? settings.selectedToolKey : toolKeys[0];
-        return t(`analysisTools.${toolKey}`, toolKey);
+        const series = getAnalysisSeries(data);
+        const selected = series.find(item => item.id === settings.selectedToolKey) ?? series[0];
+        if (!selected) return "";
+        const label = t(`analysisTools.${selected.id}`, selected.label);
+        return selected.unit ? `${label} (${selected.unit})` : label;
     }, [data, settings.selectedToolKey, t]);
 
     return (
@@ -140,14 +135,13 @@ export const GraphSettings: React.FC<AnalysisSettingsProps<GraphSettingsData>> =
 
     const toolOptions = useMemo(() => {
         if (!data) return [];
-        const tools = (data as CVValData)?.getAnalysisTools();
-        // If no tools are available, return an option indicating that.
-        if (Object.keys(tools).length === 0) {
+        const series = getAnalysisSeries(data as CVValData);
+        if (series.length === 0) {
             return [{ label: t('common.noToolsAvailable'), value: "" }];
         }
-        return Object.values(tools).map(tool => ({
-            label: t(`analysisTools.${tool.name}`, (tool as any).title || tool.name) as string,
-            value: tool.name
+        return series.map(item => ({
+            label: t(`analysisTools.${item.id}`, item.label) as string,
+            value: item.id
         }));
     }, [data, t]);
 
@@ -162,15 +156,14 @@ export const GraphSettings: React.FC<AnalysisSettingsProps<GraphSettingsData>> =
     const labels = useMemo(() => {
         if (!data) return [];
 
-        const tools = data.getAnalysisTools();
-        const toolKeys = Object.keys(tools);
-        if (toolKeys.length === 0) return [];
-
-        const toolKey = (settings.selectedToolKey && tools[settings.selectedToolKey]) ? settings.selectedToolKey : toolKeys[0];
-        const tool = tools[toolKey];
-        const results = tool?.getResults();
-
-        return results ? Object.keys(results) : [];
+        const series = getAnalysisSeries(data);
+        const selected = series.find(item => item.id === settings.selectedToolKey) ?? series[0];
+        return selected ? Object.keys(selected.values) : [];
+    }, [data, settings.selectedToolKey]);
+    const labelMap = useMemo(() => {
+        const selected = getAnalysisSeries(data as CVValData | null)
+            .find(item => item.id === settings.selectedToolKey);
+        return selected?.labels ?? {};
     }, [data, settings.selectedToolKey]);
 
     const handleShowTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -225,7 +218,7 @@ export const GraphSettings: React.FC<AnalysisSettingsProps<GraphSettingsData>> =
                                 return (
                                     <LegendItem
                                         key={label}
-                                        label={t(`analysisLabels.${label}`, label) as string}
+                                        label={t(`analysisLabels.${label}`, labelMap[label] ?? label) as string}
                                         color={settings[label] || defaultSettings[label] || getDeterministicColor(label)}
                                         isVisible={isVisible}
                                         onToggleVisibility={() => {
