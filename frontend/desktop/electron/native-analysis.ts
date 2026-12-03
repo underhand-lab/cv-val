@@ -3,7 +3,7 @@ import { createInterface, type Interface } from 'node:readline';
 import type { FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
 import type { PipelineManifest } from '../../../backend/javascript/models/pipeline/manifest';
 
-type Reply = { kind: 'progress'; current: number } | { kind: 'video-ready'; cache: FrameCache } | { kind: 'error'; message: string } | { kind: 'result'; value: unknown };
+type Reply = { kind: 'progress'; current: number } | { kind: 'plugin-status'; id: string; state: string } | { kind: 'video-ready'; cache: FrameCache } | { kind: 'error'; message: string } | { kind: 'result'; value: unknown };
 
 export class NativeAnalysis {
   private child?: ChildProcessWithoutNullStreams;
@@ -23,7 +23,8 @@ export class NativeAnalysis {
     return this.request({ op: 'analyze-cache', package: packagePath, cache, manifest }, signal, progress);
   }
 
-  request<T>(request: Record<string, unknown>, signal?: AbortSignal, progress?: (current: number) => void, ready?: (cache: FrameCache) => void): Promise<T> {
+  request<T>(request: Record<string, unknown>, signal?: AbortSignal, progress?: (current: number) => void, ready?: (cache: FrameCache) => void,
+    pluginStatus?: (id: string, state: string) => void): Promise<T> {
     signal?.throwIfAborted();
     if (this.busy) return Promise.reject(new Error('Analysis is already running'));
     this.busy = true;
@@ -70,6 +71,7 @@ export class NativeAnalysis {
         try { reply = JSON.parse(line) as Reply; } catch { failed(new Error('Invalid native service response')); return; }
         if (!reply || typeof reply !== 'object') { failed(new Error('Invalid native service response')); return; }
         if (reply.kind === 'progress' && Number.isSafeInteger(reply.current) && reply.current >= 0) progress?.(reply.current);
+        else if (reply.kind === 'plugin-status' && typeof reply.id === 'string' && typeof reply.state === 'string') pluginStatus?.(reply.id, reply.state);
         else if (reply.kind === 'video-ready' && reply.cache) ready?.(reply.cache);
         else if (reply.kind === 'error' && typeof reply.message === 'string') failed(new Error(reply.message));
         else if (reply.kind === 'result' && 'value' in reply) {

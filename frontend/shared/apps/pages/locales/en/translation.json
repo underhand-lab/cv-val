@@ -35,6 +35,13 @@
       "committing": "Saving installation…"
     }
   },
+  "plugins": {
+    "title": "Wasm plugins",
+    "desktopOnly": "Built-in Wasm plugins run in the browser. Installing or removing custom plugins requires the desktop native service.",
+    "install": "Install ZIP",
+    "remove": "Remove",
+    "close": "Close"
+  },
   "settings": {
     "title": "Settings",
     "themeMode": "Theme Mode",
@@ -42,7 +49,7 @@
     "lightMode": "Light Mode",
     "language": "Language",
     "selectLanguage": "Select Language",
-    "analysisType": "Analysis Type",
+    "analysisTarget": "Analysis Target",
     "analysisModel": "Analysis Model",
     "confThreshold": "Threshold",
     "analysisTool": "Analysis Tool",
@@ -100,5 +107,13 @@
     "label-error": "Error",
     "errorDetail": "Error detail"
   },
-  "analysisLabels": {}
+  "analysis": {
+    "confirmOverwrite": "Results already exist for these labels: {{labels}}\nPrevious analysis: {{previous}}\nNew analysis: {{next}}\nRun the analysis again?",
+    "unknownSource": "Unknown model package"
+  },
+  "analysisLabels": {
+    "pose": "Pose",
+    "ball": "Ball",
+    "bat": "Bat"
+  }
 }

@@ -35,6 +35,13 @@
       "committing": "설치 정보 저장 중…"
     }
   },
+  "plugins": {
+    "title": "Wasm 플러그인",
+    "desktopOnly": "웹에서는 기본 Wasm 플러그인이 브라우저에서 실행됩니다. 사용자 플러그인의 설치·제거에는 데스크톱 네이티브 서비스가 필요합니다.",
+    "install": "ZIP 설치",
+    "remove": "삭제",
+    "close": "닫기"
+  },
   "settings": {
     "title": "설정",
     "themeMode": "테마 모드",
@@ -42,7 +49,7 @@
     "lightMode": "라이트 모드",
     "language": "언어",
     "selectLanguage": "언어 선택",
-    "analysisType": "분석 방식",
+    "analysisTarget": "분석 대상",
     "analysisModel": "분석 모델",
     "confThreshold": "임계값",
     "analysisTool": "분석 도구",
@@ -100,5 +107,13 @@
     "label-error": "오류",
     "errorDetail": "오류 상세"
   },
-  "analysisLabels": {}
+  "analysis": {
+    "confirmOverwrite": "이미 같은 결과 라벨이 있습니다: {{labels}}\n기존 분석: {{previous}}\n새 분석: {{next}}\n다시 분석하시겠습니까?",
+    "unknownSource": "분석 패키지 정보 없음"
+  },
+  "analysisLabels": {
+    "pose": "자세",
+    "ball": "공",
+    "bat": "배트"
+  }
 }

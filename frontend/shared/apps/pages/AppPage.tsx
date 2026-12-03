@@ -24,7 +24,7 @@ import Navigation from '@apps/common/bridges/NavigationBridge';
 import VideoProcessorModal from '@cv-val/gui/component/VideoProcessorModal';
 import { ANALYSIS_FILE_EXTENSIONS } from '@apps/features/app/analysis-file-converters';
 import { toCVValBlob } from '@cv-val/gui/browser/cvval-file-handler';
-import { ToolAddModal, AppSettingsModal } from '@apps/features/app/components';
+import { ToolAddModal, AppSettingsModal, WasmPluginsModal } from '@apps/features/app/components';
 
 import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/features/app/hooks/useAppLogic';
 import { usePlaybackControlsTap } from '@apps/features/app/hooks/usePlaybackControlsTap';
@@ -34,7 +34,7 @@ import { listAnalysisModels } from '@apps/models/catalog';
 import { CANCELLED } from '@shared/models/transfer';
 import { getModelStorage } from '@apps/models/desktop';
 import ModelStorageModal from '@apps/models/ModelStorageModal';
-import type { InstalledModel } from '@shared/models/contract';
+import type { DesktopPlugins, InstalledModel, PluginResultsUpdate } from '@shared/models/contract';
 import { vars, getSystemTheme, setThemeMode, setGlobalFont } from '@shared/bridges/UIBridge.ts';
 
 const ALL_EXTENSIONS = [...ANALYSIS_FILE_EXTENSIONS, ...VIDEO_EXTENSIONS, '.pipeline.json'].join(',');
@@ -45,8 +45,10 @@ const AppPage: React.FC = () => {
 	const [isProcessModalOpen, setProcessModalOpen] = useState(false);
 	const [modelError, setModelError] = useState<string | null>(null);
 	const [isModelStorageOpen, setModelStorageOpen] = useState(false);
+	const [isWasmPluginsOpen, setWasmPluginsOpen] = useState(false);
 	const [installedModels, setInstalledModels] = useState<InstalledModel[]>([]);
 	const modelStorage = getModelStorage();
+	const wasmPlugins = (window as Window & { api?: { plugins?: DesktopPlugins } }).api?.plugins;
 	const analysisModels = useMemo(() => listAnalysisModels(installedModels), [installedModels]);
 	const refreshModels = useCallback(async () => {
 		setInstalledModels(await modelStorage.list());
@@ -161,6 +163,7 @@ const AppPage: React.FC = () => {
 				fileButtons={[
 					{ name: t('settings.title'), action: () => setSettingsModalOpen(true) },
 					{ name: t('models.title', 'Model management'), action: () => { void refreshModels().catch(console.error); setModelStorageOpen(true); } },
+					{ name: t('plugins.title', 'Wasm plugins'), action: () => setWasmPluginsOpen(true) },
 					{ name: t('navigation.newAnalysis', '새 분석'), action: () => { if (logic.processedData.getFrameCnt() > 0) setProcessModalOpen(true); else videoInputRef.current?.click(); } },
 					{ name: t('navigation.load', '불러오기'), action: () => dataInputRef.current?.click() },
 					...(logic.pipelineResult ? [{
@@ -252,10 +255,29 @@ const AppPage: React.FC = () => {
 					setModelStorageOpen(true);
 				}}
 				onCancel={logic.cancelProcessing}
-				onProcess={async (type, model) => {
+				onProcess={async (target, model) => {
 					setModelError(null);
+					const option = analysisModels[target]?.[model];
+					const existingLabels = new Set<string>(logic.processedData.getResultLabels());
+					for (const [label] of logic.processedData.getDataStore().getEntries()) existingLabels.add(label);
+					for (const label of Object.keys(logic.pipelineResult?.targets ?? {})) existingLabels.add(label);
+					const overlaps = (option?.resultLabels ?? []).filter(label => existingLabels.has(label));
+					if (overlaps.length) {
+						const previous = overlaps.map(label => {
+							const source = logic.processedData.getAnalysisSource(label);
+							const pipeline = logic.pipelineResult?.targets[label] ? logic.pipelineResult : undefined;
+							const modelInfo = source ? `${source.packageId}@${source.packageVersion}`
+								: pipeline ? `${pipeline.packageId}@${pipeline.packageVersion}` : t('analysis.unknownSource', '알 수 없는 모델');
+							return `${label}: ${modelInfo}`;
+						}).join('\n');
+						const confirmed = window.confirm(t('analysis.confirmOverwrite', {
+							labels: overlaps.join(', '), previous, next: `${model} (${option?.label ?? model})`,
+							defaultValue: '이미 같은 결과 라벨이 있습니다: {{labels}}\n기존 분석: {{previous}}\n새 분석: {{next}}\n다시 분석하시겠습니까?',
+						}));
+						if (!confirmed) return;
+					}
 					try {
-						await logic.handleProcessVideo(type, model);
+						await logic.handleProcessVideo(target, model);
 						void refreshModels().catch(console.error);
 					} catch (error) {
 						const message = errorMessage(error, `Analysis failed for model ${model}`);
@@ -268,6 +290,10 @@ const AppPage: React.FC = () => {
 				statusKey={`label-${logic.status}`}
 				errorMessage={modelError ?? logic.errorMessage}
 			/>
+			{logic.pluginErrors.length > 0 && <Div role="alert" style={{ position: 'absolute', top: 12, right: 12, zIndex: 2000, background: 'var(--surface, white)', padding: 12, maxWidth: 420 }}>
+				{logic.pluginErrors.map(item => <div key={item.id}>{item.id}: {item.error}</div>)}
+			</Div>}
+			{Object.entries(logic.pluginStatuses).map(([id, state]) => <Div key={id} role="status" style={{ position: 'absolute', top: 12, left: 12, zIndex: 1900 }}>{id}: {state}</Div>)}
 
 			<ToolAddModal
 				isOpen={isToolModalOpen}
@@ -282,6 +308,19 @@ const AppPage: React.FC = () => {
 				storage={modelStorage}
 				installed={installedModels}
 				refresh={refreshModels}
+			/>
+
+			<WasmPluginsModal
+				isOpen={isWasmPluginsOpen}
+				close={() => setWasmPluginsOpen(false)}
+				api={wasmPlugins}
+				sessionId={logic.activeVideoSessionId}
+				onResults={(update: PluginResultsUpdate) => {
+					if (update.sessionId !== logic.activeVideoSessionId) return;
+					logic.applyPluginResults(update.analysisTools);
+					logic.setPluginErrors(update.pluginErrors ?? []);
+				}}
+				onRemove={id => logic.removePluginResult(id)}
 			/>
 
 			<AppSettingsModal

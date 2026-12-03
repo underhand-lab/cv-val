@@ -7,7 +7,7 @@ import type { DesktopCli } from './desktop-cli';
 import type { NativeAnalysis } from './native-analysis';
 import type { FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
 
-export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string }) {
+export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown> }) {
   const getVideo = registerVideoSessions(cli, native?.createDecoder);
   const jobs = new Map<number, AbortController>();
   ipcMain.on('analysis:cancel', event => jobs.get(event.sender.id)?.abort());
@@ -40,6 +40,7 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
         : path.join(app.getAppPath(), 'public/external/models');
       const progress = (current: number) => { if (!sender.isDestroyed()) sender.send('analysis:progress', current); };
       if (native) {
+        await native.ensurePlugins();
         let cache = session?.cache;
         if (!cache) {
           temporary ??= await mkdtemp(path.join(tmpdir(), 'cv-val-video-'));
@@ -48,7 +49,8 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
           finally { decoder.close(); }
         }
         return await cli.sequence(() => native.client.request({ op: 'analyze-cache', model, modelRoot: native.modelRoot,
-          storeRoot: native.storeRoot, cache }, controller.signal, progress));
+          storeRoot: native.storeRoot, cache, sessionId: session?.id }, controller.signal, progress, undefined,
+          (id, state) => { if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state }); }));
       }
       return await cli.sequence(() => cli.run(
         { op: 'analyze', input: inputPath, type, model, modelRoot, cache: session?.cache }, { signal: controller.signal }, progress,

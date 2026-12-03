@@ -6,6 +6,11 @@ import { CVValData } from './cvval-data';
  */
 export type AnalysisType = string;
 
+export interface AnalysisSource {
+    packageId: string;
+    packageVersion: string;
+}
+
 export interface IAnalysisData {
     toBlob(dataOnly?: boolean): Promise<unknown>;
     getRawImgList?(idx: number): unknown[];

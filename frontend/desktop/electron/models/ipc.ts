@@ -33,7 +33,10 @@ export function registerModelStorage(): void {
     const nativeRuntime = process.env.CV_VAL_ORT_LIBRARY ?? join(nativeRoot, libraryName);
     const native = nativeExe && nativeRuntime && existsSync(nativeExe) && existsSync(nativeRuntime) ? new NativeAnalysis(nativeExe, nativeRuntime, nativeArgs) : undefined;
     app.once('will-quit', () => { cli.discardAnalysisWorker(); native?.close(); });
-    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs), modelRoot: bundledRoot, storeRoot: root } : undefined);
+    const pluginBundle = app.isPackaged ? join(process.resourcesPath, 'plugins') : join(app.getAppPath(), 'public/external/plugins');
+    let pluginsReady: Promise<unknown> | undefined;
+    const ensurePlugins = () => pluginsReady ??= native!.request({ op: 'sync-default-plugins', storeRoot: root, pluginRoot: pluginBundle });
+    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs), modelRoot: bundledRoot, storeRoot: root, ensurePlugins } : undefined);
     const activeLeases = new Map<string, number>();
     const owners = new Set<number>();
     const transfers = new DesktopTransfers();
@@ -120,4 +123,22 @@ export function registerModelStorage(): void {
         await store.release(token, event.sender.id);
         activeLeases.delete(token);
     }));
+
+    ipcMain.handle('plugins:list', () => {
+        if (!native) throw new Error('Native plugin service is unavailable');
+        return cli.sequence(() => native.request({ op: 'list-plugins', storeRoot: root }));
+    });
+    ipcMain.handle('plugins:import', async (event, sessionId?: string) => {
+        if (!native) throw new Error('Native plugin service is unavailable');
+        const window = BrowserWindow.fromWebContents(event.sender);
+        if (!window) throw new Error('No window for the plugin import dialog');
+        const result = await dialog.showOpenDialog(window, { properties: ['openFile'], filters: [{ name: 'Wasm plugin', extensions: ['zip'] }] });
+        if (result.canceled) return null;
+        return cli.sequence(() => native!.request({ op: 'install-plugin', source: result.filePaths[0], storeRoot: root, sessionId }, undefined,
+            undefined, undefined, (id, state) => { if (!event.sender.isDestroyed()) event.sender.send('analysis:plugin-status', { id, state }); }));
+    });
+    ipcMain.handle('plugins:remove', (_event, id: string, sessionId?: string) => {
+        if (!native || typeof id !== 'string') throw new Error('Invalid plugin request');
+        return cli.sequence(() => native.request({ op: 'remove-plugin', id, storeRoot: root, sessionId }));
+    });
 }

@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 
-import type { DesktopModels, ModelProgress } from '../../shared/shared/models/contract';
+import type { DesktopModels, DesktopPlugins, ModelProgress } from '../../shared/shared/models/contract';
 
 const models: DesktopModels = {
   list: () => ipcRenderer.invoke('models:list'),
@@ -19,6 +19,11 @@ const models: DesktopModels = {
   },
   cancelTransfer: requestId => ipcRenderer.send('models:cancel', requestId),
   release: token => ipcRenderer.invoke('models:release', token),
+};
+const plugins: DesktopPlugins = {
+  list: () => ipcRenderer.invoke('plugins:list'),
+  importPackage: sessionId => ipcRenderer.invoke('plugins:import', sessionId),
+  remove: (id, sessionId) => ipcRenderer.invoke('plugins:remove', id, sessionId),
 };
 async function videoSource(file: Blob) {
   return webUtils.getPathForFile(file as File) || new Uint8Array(await file.arrayBuffer());
@@ -48,8 +53,13 @@ const analysis = {
     ipcRenderer.on('analysis:progress', receive);
     return () => ipcRenderer.removeListener('analysis:progress', receive);
   },
+  onPluginStatus(listener: (status: { id: string; state: string }) => void) {
+    const receive = (_event: Electron.IpcRendererEvent, status: { id: string; state: string }) => listener(status);
+    ipcRenderer.on('analysis:plugin-status', receive);
+    return () => ipcRenderer.removeListener('analysis:plugin-status', receive);
+  },
 };
-const api = { models, analysis, video };
+const api = { models, plugins, analysis, video };
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.

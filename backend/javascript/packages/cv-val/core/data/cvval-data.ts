@@ -1,5 +1,5 @@
 import type { VideoMetadata } from '@backend/cv-val/core/types/video-metadata';
-import { AnalysisType, IAnalysisData, IAnalysisTool } from './cvval-types';
+import { AnalysisSource, AnalysisType, IAnalysisData, IAnalysisTool } from './cvval-types';
 import { CVValImageListManager } from './cvval-image-list-manager';
 import { CVValDataStore } from './cvval-data-store';
 import { CVValAnalysisToolManager } from './cvval-analysis-tool-manager';
@@ -22,6 +22,9 @@ export class CVValData {
     private imageListManager: CVValImageListManager;
     private dataStoreManager: CVValDataStore;
     private analysisToolManager: CVValAnalysisToolManager;
+    private analysisSources = new Map<AnalysisType, AnalysisSource>();
+    private resultLabels = new Set<AnalysisType>();
+    private pluginResults = new Map<string, Record<string, unknown>>();
 
     constructor() {
         this.imageListManager = new CVValImageListManager();
@@ -64,6 +67,22 @@ export class CVValData {
         return this.videoMetaDataList;
     }
 
+    setAnalysisSource(label: AnalysisType, source: AnalysisSource): void {
+        this.analysisSources.set(label, source);
+    }
+
+    getAnalysisSource(label: AnalysisType): AnalysisSource | undefined {
+        return this.analysisSources.get(label);
+    }
+
+    registerResultLabel(label: AnalysisType): void {
+        this.resultLabels.add(label);
+    }
+
+    getResultLabels(): string[] {
+        return [...this.resultLabels];
+    }
+
     setAllVideoMetadata(metadata: VideoMetadata[]) {
         this.videoMetaDataList = metadata;
     }
@@ -73,13 +92,43 @@ export class CVValData {
      */
     set(key: AnalysisType, data: IAnalysisData): void {
         this.dataStoreManager.set(key, data);
+        this.analysisSources.delete(key);
+        this.resultLabels.add(key);
 
         this.imageListManager.copyRawImgListFromData(data);
         this.imageListManager.clearRawImgListForData(data);
         this.analysisToolManager.runToolsForType(key);
     }
     
-    clearDataStore() { this.dataStoreManager.clear(); }
+    clearDataStore() { this.dataStoreManager.clear(); this.analysisSources.clear(); this.resultLabels.clear(); this.pluginResults.clear(); }
+
+    setPluginResult(id: string, result: Record<string, unknown>): void {
+        if (!/^[a-z0-9][a-z0-9_-]{0,127}$/.test(id) || !result || typeof result !== 'object' || Array.isArray(result)) {
+            throw new Error('Invalid analysis plugin result');
+        }
+        this.pluginResults.set(id, result);
+    }
+
+    getPluginResult(id: string): Record<string, unknown> | undefined { return this.pluginResults.get(id); }
+
+    getPluginResults(): Record<string, Record<string, unknown>> { return Object.fromEntries(this.pluginResults); }
+
+    setPluginResults(results: Record<string, Record<string, unknown>>): void {
+        const next = new Map<string, Record<string, unknown>>();
+        for (const [id, result] of Object.entries(results)) {
+            this.validatePluginResult(id, result);
+            next.set(id, result);
+        }
+        this.pluginResults = next;
+    }
+
+    removePluginResult(id: string): void { this.pluginResults.delete(id); }
+
+    private validatePluginResult(id: string, result: Record<string, unknown>): void {
+        if (!/^[a-z0-9][a-z0-9_-]{0,127}$/.test(id) || !result || typeof result !== 'object' || Array.isArray(result)) {
+            throw new Error('Invalid analysis plugin result');
+        }
+    }
 
     /**
      * 특정 분석 타입에 대한 데이터 존재 여부를 확인합니다.

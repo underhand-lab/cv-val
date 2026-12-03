@@ -26,6 +26,10 @@ export interface AppLogic {
   setEditingType: Dispatch<SetStateAction<'ball' | 'bat' | null>>;
   status: string;
   errorMessage: string | null;
+  pluginErrors: { id: string; error: string }[];
+  setPluginErrors: Dispatch<SetStateAction<{ id: string; error: string }[]>>;
+  pluginStatuses: Record<string, string>;
+  activeVideoSessionId?: string;
   progress: { current: number; total: number };
   isProcessing: boolean;
   cancelProcessing: () => void;
@@ -33,11 +37,13 @@ export interface AppLogic {
   batFrame: ReturnType<typeof useTrackBatFrame>;
   loadData: (file: File) => Promise<string | undefined>;
   handleVideoSelect: (files: FileList | null) => Promise<boolean | undefined>;
-  handleProcessVideo: (type: string, modelKey: string) => Promise<void>;
+  handleProcessVideo: (target: string, modelKey: string) => Promise<void>;
   handleAddModule: (type: string) => AnalysisModule<any> | undefined;
   handleConfChange: (type: string, e: ChangeEvent<HTMLInputElement>) => void;
   handleEditorCandidateSelect: (type: string, frameIdx: number, candIdx: number) => void;
   removeModule: (item: AnalysisModule<any>) => void;
+  applyPluginResults: (results: Record<string, Record<string, unknown>>) => void;
+  removePluginResult: (id: string) => void;
 }
 
 export const useAppLogic = (): AppLogic => {
@@ -48,6 +54,8 @@ export const useAppLogic = (): AppLogic => {
   const [processedData, setProcessedData] = useState<CVValData>(() => new CVValData());
   const [currentIdx, setCurrentIdx] = useState(0);
   const [pipelineResult, setPipelineResult] = useState<PipelineResult | null>(null);
+  const [pluginErrors, setPluginErrors] = useState<{ id: string; error: string }[]>([]);
+  const [pluginStatuses, setPluginStatuses] = useState<Record<string, string>>({});
   const [activeModules, setActiveModules] = useState<AnalysisModule<any>[]>([
     // 초기 모듈에도 ID를 부여하지 않습니다. (레이아웃 시스템이 부여)
     { ...ALL_AVAILABLE_MODULES["Video"] }
@@ -59,6 +67,8 @@ export const useAppLogic = (): AppLogic => {
   const analysisRunning = useRef(false);
   const core = useMemo(() => getDesktopVideo() ?? createBrowserCore(), []);
   const [editingType, setEditingType] = useState<'ball' | 'bat' | null>(null);
+
+  useEffect(() => core.analysis.onPluginStatus?.(({ id, state }) => setPluginStatuses(current => ({ ...current, [id]: state }))), [core]);
 
   const { status, progress, isProcessing, errorMessage, loadVideo, runRemoteInference, cancelProcessing } = useProcessor();
   const loadVideoWithSource: typeof loadVideo = useCallback(async (files, data) => {
@@ -105,6 +115,7 @@ export const useAppLogic = (): AppLogic => {
         videoSource.current = undefined;
         const standalone = new CVValData();
         standalone.setName(file.name);
+        standalone.setPluginResults(result.analysisTools ?? {});
         setProcessedData(standalone);
         setPipelineResult(result);
         setCurrentIdx(0);
@@ -153,12 +164,12 @@ export const useAppLogic = (): AppLogic => {
     }
   };
 
-  const handleProcessVideo = async (type: string, modelKey: string) => {
+  const handleProcessVideo = async (target: string, modelKey: string) => {
     if (analysisRunning.current) throw new Error('Analysis is already running');
     analysisRunning.current = true;
+    setPluginErrors([]);
+    setPluginStatuses({});
     try {
-      const config = FEATURE_REGISTRY[type];
-      const featureData = config ? new config.DataClass() : undefined;
       const source = videoSource.current;
       if (!source) throw new Error('Load the source video before running analysis');
       const analysisData = videoSession.current ? processedData : await loadVideoWithSource([source], new CVValData());
@@ -167,22 +178,23 @@ export const useAppLogic = (): AppLogic => {
       const result = await runRemoteInference(async report => {
         const detach = core.analysis.onProgress(report);
         try {
-          const result = await core.analysis.runSession(session.id, type, modelKey);
+          const result = await core.analysis.runSession(session.id, 'pipeline', modelKey);
+          if (result.sessionId !== session.id || videoSession.current?.id !== session.id) {
+            throw new Error('Analysis result belongs to a different video session');
+          }
+          setPluginErrors(result.pluginErrors ?? []);
           await analysisData.waitForVideo?.();
           return result;
         } finally {
           detach();
         }
-      }, type, analysisData, featureData, type === 'pipeline' ? pipeline => {
+      }, target, analysisData, undefined, pipeline => {
         const data = applyPipelineOverlays(analysisData, pipeline);
         setPipelineResult(pipeline);
         return data;
-      } : undefined);
-      if (config?.tools.length > 0) result.addAnalysisTools(type, config.tools);
-      if (featureData?.setConf) featureData.setConf(config.defaultConf || 0.5);
+      });
       setProcessedData(result);
-      const firstPose = type === 'pose' ? featureData.getLandmarks2dList(0).findIndex(Boolean) : 0;
-      setCurrentIdx(Math.max(0, firstPose));
+      setCurrentIdx(0);
     } finally {
       analysisRunning.current = false;
     }
@@ -221,6 +233,14 @@ export const useAppLogic = (): AppLogic => {
 
   // 객체 참조를 비교하여 삭제 수행
   const removeModule = (item: AnalysisModule<any>) => setActiveModules(prev => prev.filter(m => m !== item));
+  const applyPluginResults = useCallback((results: Record<string, Record<string, unknown>>) => {
+    processedData.setPluginResults(results);
+    setProcessedData(current => Object.assign(Object.create(Object.getPrototypeOf(current)), current));
+  }, [processedData]);
+  const removePluginResult = useCallback((id: string) => {
+    processedData.removePluginResult(id);
+    setProcessedData(current => Object.assign(Object.create(Object.getPrototypeOf(current)), current));
+  }, [processedData]);
 
   return {
     processedData,
@@ -234,6 +254,10 @@ export const useAppLogic = (): AppLogic => {
     setEditingType,
     status,
     errorMessage,
+    pluginErrors,
+    setPluginErrors,
+    pluginStatuses,
+    activeVideoSessionId: videoSession.current?.id,
     progress,
     isProcessing,
     cancelProcessing: () => {
@@ -251,6 +275,8 @@ export const useAppLogic = (): AppLogic => {
     handleAddModule,
     handleConfChange,
     handleEditorCandidateSelect,
-    removeModule
+    removeModule,
+    applyPluginResults,
+    removePluginResult
   };
 };
