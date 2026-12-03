@@ -6,6 +6,7 @@
 
 ## 작업 문서
 
+- [Rust 빌드 산출물 ignore](tasks/128-ignore-rust-build-artifacts.md) — Cargo target 변경 노출 방지 (완료)
 - [작업 내용별 커밋 분리](tasks/127-commit-by-work.md) — 미커밋 변경을 기능 단위로 나누어 기록 (완료)
 - [Pose Heavy 배포 산출물 제외](tasks/126-exclude-pose-heavy-from-distribution.md) — 원본을 유지하고 웹·데스크톱·CLI 배포에서 제외 (완료)
 - [데스크톱 Pose Wasm trap 조사](tasks/125-desktop-pose-wasm-trap.md) — `analysis:run` Wasmtime backtrace 재현 및 원인 파악
