@@ -11,7 +11,7 @@ export function useProcessor() {
     const [progress, setProgress] = useState({ current: 0, total: 0 });
     const [isProcessing, setIsProcessing] = useState(false);
     const [provider, setProvider] = useState<string | undefined>();
-    const [videoDetails, setVideoDetails] = useState<{ backend?: string; device?: string; output?: string }>();
+    const [videoDetails, setVideoDetails] = useState<{ backend?: string; device?: string; output?: string; cacheDisabled?: boolean }>();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const processor = useMemo(() => new Processor(), []);
@@ -50,7 +50,8 @@ export function useProcessor() {
             const metadata = cvval.getVideoMetadata(0);
             setVideoDetails({ backend: typeof metadata?.backend === 'string' ? metadata.backend : undefined,
                 device: typeof metadata?.decodingDevice === 'string' ? metadata.decodingDevice : undefined,
-                output: typeof metadata?.decodingOutput === 'string' ? metadata.decodingOutput : undefined });
+                output: typeof metadata?.decodingOutput === 'string' ? metadata.decodingOutput : undefined,
+                cacheDisabled: metadata?.cacheDisabled === true });
             setStatus("video-loaded");
             // React의 상태 변경 감지를 위해 객체 참조를 새로 생성하여 반환합니다.
             return Object.assign(Object.create(Object.getPrototypeOf(cvval)), cvval);
@@ -97,7 +98,7 @@ export function useProcessor() {
     }, [processor]);
 
     const runRemoteInference = useCallback(async (
-        work: (report: (current: number, provider?: string) => void) => Promise<CoreAnalysisResult>,
+        work: (report: (current: number, provider?: string) => void, reportSaving: (count: number) => void) => Promise<CoreAnalysisResult>,
         type: string,
         cvval: CVValData,
         data: any,
@@ -108,7 +109,6 @@ export function useProcessor() {
         setIsProcessing(true);
         setErrorMessage(null);
         setProvider(undefined);
-        setVideoDetails(undefined);
         setStatus("video-loading");
         setProgress({ current: 0, total: images.length });
         try {
@@ -117,9 +117,13 @@ export function useProcessor() {
                 const metadata = cvval.getVideoMetadata(0);
                 setVideoDetails({ backend: typeof metadata?.backend === 'string' ? metadata.backend : undefined,
                     device: typeof metadata?.decodingDevice === 'string' ? metadata.decodingDevice : undefined,
-                    output: typeof metadata?.decodingOutput === 'string' ? metadata.decodingOutput : undefined });
+                    output: typeof metadata?.decodingOutput === 'string' ? metadata.decodingOutput : undefined,
+                cacheDisabled: metadata?.cacheDisabled === true });
                 setStatus(current === 0 ? "model-loading" : "on-process");
                 setProgress({ current, total: Math.max(current, images.length) });
+            }, count => {
+                setStatus('video-saving-frames');
+                setProgress({ current: count, total: 0 });
             });
             if (results.pipeline && applyPipeline) {
                 const analyzed = applyPipeline(results.pipeline);

@@ -115,8 +115,12 @@ npm run cli -- validate --input sample.cvbl --json
 npm run cli -- export --input sample.cvbl --format csv --json
 npm run cli -- models --json
 npm run cli -- models --add-model ./model-package --json
+npm run cli -- decode --input sample.mp4 --frames-dir ./sample.frames --json
+npm run cli -- analyze --input ./sample.frames --type ball --json
 npm run cli -- analyze --input sample.mp4 --type ball --model yolo11n-ball --json
 ```
+
+`decode`는 RGB 프레임, 타임스탬프, 매니페스트를 디렉터리에 저장합니다. `--frames-dir`을 생략하면 작업 디렉터리에 `sample.mp4.frames`를 만듭니다. 영상 입력으로 `analyze`를 실행하면 같은 방식으로 저장하거나 원본과 디코더가 일치하는 저장본을 재사용합니다. `--frames`는 분석할 프레임 수만 제한합니다. 디렉터리 입력은 저장된 프레임을 바로 분석하며 기본 결과 경로는 `sample.frames.pipeline.json`입니다.
 
 CLI 빌드와 검증:
 

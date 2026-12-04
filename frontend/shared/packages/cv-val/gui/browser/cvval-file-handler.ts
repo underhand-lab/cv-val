@@ -16,12 +16,13 @@ export class CVValFileHandler {
         const videoConverter = new (MediabunnyImageListToVideo as any)();
 
         for (let index = 0; index < imageList.length; index++) {
-            const img = await cvValData.readVideoFrame(index);
+            const frame = await cvValData.acquireVideoFrame(index);
+            const img = frame?.image;
             if (!img) throw new Error('Video frame is unavailable');
             const canvas = document.createElement('canvas');
             canvas.width = img.width;
             canvas.height = img.height;
-            canvas.getContext('2d')?.drawImage(img, 0, 0);
+            try { canvas.getContext('2d')?.drawImage(img, 0, 0); } finally { frame?.release(); }
 
             const blob = await new Promise<Blob | null>(res =>
                 canvas.toBlob(res, 'image/jpeg', 0.9)

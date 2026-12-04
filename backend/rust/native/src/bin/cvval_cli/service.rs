@@ -1,14 +1,15 @@
-use cvval_native::{frame_cache::FrameCache, onnx::OnnxSession, session_cache::SessionCache};
+use cvval_native::{
+    frame_cache::FrameCache, frame_directory, onnx::OnnxSession, session_cache::SessionCache,
+};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::{
     fs::File,
     io::{self, BufRead, Write},
     path::PathBuf,
     sync::{
-        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
-        mpsc,
+        mpsc, Arc, Mutex,
     },
     thread,
 };
@@ -25,6 +26,8 @@ struct Request {
     store_root: Option<PathBuf>,
     input: Option<PathBuf>,
     cache_path: Option<PathBuf>,
+    max_bytes: Option<u64>,
+    source_sha256: Option<String>,
     source: Option<PathBuf>,
     id: Option<String>,
     expected_id: Option<String>,
@@ -36,6 +39,8 @@ struct Request {
 
 #[derive(Deserialize)]
 struct Cache {
+    #[serde(default)]
+    complete: bool,
     file: PathBuf,
     video: Video,
 }
@@ -160,6 +165,17 @@ fn analyze(
     let timestamps = File::open(suffix(".pts")).map_err(|error| error.to_string())?;
     let mut frames = FrameCache::new(pixels, timestamps, input.video.width, input.video.height)
         .map_err(|error| error.to_string())?;
+    if input.complete {
+        let directory = input.file.parent().ok_or("Missing frame directory")?;
+        let manifest = frame_directory::read(directory, cancelled).map_err(|e| e.to_string())?;
+        if input.file != directory.join("frames.rgb")
+            || input.video.width != manifest.width
+            || input.video.height != manifest.height
+        {
+            return Err("Frame cache metadata mismatch".into());
+        }
+        frames = frames.with_end_index(manifest.frame_count);
+    }
     let result = pipeline.analyze_cache(
         &mut frames,
         &suffix(".end"),
@@ -206,6 +222,28 @@ fn execute(
 ) -> Result<Value, String> {
     match request.op.as_str() {
         "analyze-cache" => analyze(request, cache, cancelled, output, active),
+        "save-video" => {
+            let input = request.input.ok_or("Missing video input")?;
+            let directory = request.cache_path.ok_or("Missing cache path")?;
+            let mut last = std::time::Instant::now();
+            let manifest = frame_directory::ensure(&input, &directory, true, request.max_bytes, request.source_sha256.as_deref(), cancelled, |file, video| {
+                if video.frame_count == 1 {
+                    send(output, json!({"kind":"video-ready", "cache":{"file":file,"video":{
+                        "width":video.width,"height":video.height,"frameCount":video.frame_count,
+                        "duration":video.duration,"fps":video.fps,"backend":"ffmpeg","decodingDevice":"cpu","decodingOutput":"rgb24-cache"
+                    }}}));
+                } else if last.elapsed().as_millis() >= 100 {
+                    send(output, json!({"kind":"progress","current":video.frame_count}));
+                    last = std::time::Instant::now();
+                }
+            }).map_err(|error| error.to_string())?;
+            Ok(
+                json!({"file":directory.join("frames.rgb"),"complete":true,"video":{
+                    "width":manifest.width,"height":manifest.height,"frameCount":manifest.frame_count,
+                    "duration":manifest.duration_seconds,"fps":manifest.fps,"backend":"ffmpeg","decodingDevice":"cpu","decodingOutput":"rgb24-cache"
+                }}),
+            )
+        }
         "open-video" => {
             let input = request.input.ok_or("Missing video input")?;
             let file = request.cache_path.ok_or("Missing cache path")?;
@@ -234,12 +272,10 @@ fn execute(
             .map_err(|error| error.to_string())?;
             Ok(json!({"file":file,"video":video}))
         }
-        "list-models" => Ok(json!(
-            cvval_native::store_models::list(
-                request.store_root.as_deref().ok_or("Missing model store")?
-            )
-            .map_err(|e| e.to_string())?
-        )),
+        "list-models" => Ok(json!(cvval_native::store_models::list(
+            request.store_root.as_deref().ok_or("Missing model store")?
+        )
+        .map_err(|e| e.to_string())?)),
         "install-model" => {
             let root = request.store_root.as_deref().ok_or("Missing model store")?;
             let source = request.source.as_deref().ok_or("Missing package source")?;
@@ -259,12 +295,10 @@ fn execute(
             .map_err(|e| e.to_string())?;
             Ok(Value::Null)
         }
-        "list-plugins" => Ok(json!(
-            cvval_native::plugin_store::list(
-                request.store_root.as_deref().ok_or("Missing model store")?
-            )
-            .map_err(|e| e.to_string())?
-        )),
+        "list-plugins" => Ok(json!(cvval_native::plugin_store::list(
+            request.store_root.as_deref().ok_or("Missing model store")?
+        )
+        .map_err(|e| e.to_string())?)),
         "sync-default-plugins" => super::plugins::sync_defaults(
             request.store_root.as_deref().ok_or("Missing model store")?,
             request
@@ -422,6 +456,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             "cancel" => cancelled.store(true, Ordering::Release),
             "analyze-cache"
             | "open-video"
+            | "save-video"
             | "list-models"
             | "install-model"
             | "remove-model"
@@ -440,6 +475,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             "analyze-cache"
             | "open-video"
+            | "save-video"
             | "list-models"
             | "install-model"
             | "remove-model"

@@ -4,16 +4,37 @@ import { CVValImageListManager } from './cvval-image-list-manager';
 import { CVValDataStore } from './cvval-data-store';
 import { CVValAnalysisToolManager } from './cvval-analysis-tool-manager';
 
+export interface VideoFrameLease {
+    image: ImageBitmap;
+    release(): void;
+}
+
 export class CVValData {
     waitForVideo?: () => Promise<void>;
     private frameReader?: (index: number) => Promise<ImageBitmap>;
+    private leaseReader?: (index: number) => Promise<VideoFrameLease>;
 
     setFrameReader(reader: (index: number) => Promise<ImageBitmap>) {
         this.frameReader = reader;
+        this.leaseReader = undefined;
+    }
+
+    setFrameLeaseReader(reader: (index: number) => Promise<VideoFrameLease>) {
+        this.leaseReader = reader;
     }
 
     async readVideoFrame(index: number): Promise<ImageBitmap | undefined> {
+        if (this.leaseReader) {
+            const frame = await this.leaseReader(index);
+            try { return await createImageBitmap(frame.image); } finally { frame.release(); }
+        }
         return this.frameReader ? this.frameReader(index) : this.getRawImgList(0)?.[index] as ImageBitmap | undefined;
+    }
+
+    async acquireVideoFrame(index: number): Promise<VideoFrameLease | undefined> {
+        if (this.leaseReader) return this.leaseReader(index);
+        const image = await this.readVideoFrame(index);
+        return image && { image, release() {} };
     }
 
     private name: string = "";

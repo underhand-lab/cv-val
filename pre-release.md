@@ -23,3 +23,5 @@
 - [ ] 대상 환경에서 GPU 가속과 CPU 폴백을 비교하고 FPS·메모리·디코딩·모델 준비·첫 결과 시간을 측정한다. 개발 단계에서는 GPU/CPU 성능 비교를 수행하지 않았다.
 
 - [ ] Linux x64에서 Vulkan 어댑터가 없는 환경의 기본 CLI ball 분석 및 CPU 재시도를 확인한다. Windows에서 GPU 초기화 비정상 종료의 CPU 재시도도 확인한다. [작업 기록](working/branch-refactor%252Farchitecture/tasks/137-rust-cli-gpu-fallback-plan.md)
+
+- [ ] Windows와 Linux에서 프레임 디렉터리 게시·잠금 회수·프로세스 취소 시 정리와 Electron 재시작 후 캐시 재사용을 확인한다. Safari와 모바일 WebView의 OPFS 지원 및 메모리 경로 전환도 확인한다. macOS와 Chrome 로컬 결과는 [구현 작업 기록](working/branch-feat%252Fdecoding-improve/tasks/007-cli-frame-directory-implementation.md)에 있다.

@@ -32,7 +32,7 @@ export interface AppLogic {
   activeVideoSessionId?: string;
   progress: { current: number; total: number };
   provider?: string;
-  videoDetails?: { backend?: string; device?: string; output?: string };
+  videoDetails?: { backend?: string; device?: string; output?: string; cacheDisabled?: boolean };
   isProcessing: boolean;
   cancelProcessing: () => void;
   ballFrame: ReturnType<typeof useTrackBallFrame>;
@@ -63,7 +63,7 @@ export const useAppLogic = (): AppLogic => {
     { ...ALL_AVAILABLE_MODULES["Video"] }
   ]);
   const [confValue, setConfValue] = useState(0.5);
-  const videoSession = useRef<{ id: string; close(): void } | undefined>(undefined);
+  const videoSession = useRef<{ id: string; diskProtocol: boolean; close(): void } | undefined>(undefined);
   useEffect(() => () => videoSession.current?.close(), []);
   const videoSource = useRef<Blob | undefined>(undefined);
   const analysisRunning = useRef(false);
@@ -76,16 +76,17 @@ export const useAppLogic = (): AppLogic => {
   const loadVideoWithSource: typeof loadVideo = useCallback(async (files, data) => {
     const result = await loadVideo(files, data, async () => {
       const file = files[0];
+      videoSession.current?.close();
+      videoSession.current = undefined;
       const info = await core.video.open(file);
       const { id, width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput } = info;
-      const metadata = { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput, decoding: !info.complete };
-      videoSession.current?.close();
+      const metadata = { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput, cacheDisabled: info.cacheDisabled, decoding: !info.complete };
       const reader = createDesktopFrameReader(core.video, info);
 
       if (file instanceof File) data.setName(file.name);
       data.setRawImgList(reader.images, 0);
       data.setVideoMetadata([metadata]);
-      data.setFrameReader(reader.read);
+      data.setFrameLeaseReader(reader.read);
       const update = (latest: Awaited<ReturnType<typeof core.video.info>>) => {
         if (latest.id !== id || videoSession.current?.id !== id) return;
         reader.images.length = Math.max(reader.images.length, latest.frameCount);
@@ -97,7 +98,7 @@ export const useAppLogic = (): AppLogic => {
       };
       data.waitForVideo = async () => update(await core.video.wait(id));
       const detach = core.video.onUpdate(update);
-      videoSession.current = { id, close() { detach(); reader.close(); } };
+      videoSession.current = { id, diskProtocol: !!info.frameToken, close() { detach(); reader.close(); } };
       void core.video.info(id).then(update).catch(console.error);
     });
     videoSource.current = files[0];
@@ -177,9 +178,13 @@ export const useAppLogic = (): AppLogic => {
       const analysisData = videoSession.current ? processedData : await loadVideoWithSource([source], new CVValData());
       const session = videoSession.current;
       if (!session) throw new Error('Could not open a core video session');
-      const result = await runRemoteInference(async report => {
+      const result = await runRemoteInference(async (report, reportSaving) => {
         const detach = core.analysis.onProgress(report);
+        const detachVideo = core.video.onUpdate(latest => {
+          if (session.diskProtocol && latest.id === session.id && !latest.complete) reportSaving(latest.frameCount);
+        });
         try {
+          if (session.diskProtocol && analysisData.getVideoMetadata(0)?.decoding) reportSaving(analysisData.getFrameCnt());
           const result = await core.analysis.runSession(session.id, 'pipeline', modelKey);
           if (result.sessionId !== session.id || videoSession.current?.id !== session.id) {
             throw new Error('Analysis result belongs to a different video session');
@@ -189,6 +194,7 @@ export const useAppLogic = (): AppLogic => {
           return result;
         } finally {
           detach();
+          detachVideo();
         }
       }, target, analysisData, undefined, pipeline => {
         const data = applyPipelineOverlays(analysisData, pipeline);

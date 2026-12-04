@@ -4,6 +4,7 @@ pub mod binary_stage;
 pub mod cli_analysis_file;
 pub mod contract;
 pub mod frame_cache;
+pub mod frame_directory;
 pub mod generic_pipeline;
 pub mod generic_stage;
 pub mod manifest;

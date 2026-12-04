@@ -20,7 +20,7 @@ interface VideoProcessorModalProps {
 	isProcessing: boolean;
 	progress: { current: number; total: number };
 	provider?: string;
-	videoDetails?: { backend?: string; device?: string; output?: string };
+	videoDetails?: { backend?: string; device?: string; output?: string; cacheDisabled?: boolean };
 	statusKey?: string;
 	modelProgress?: ModelProgress | null;
 	cancellingModel?: boolean;
@@ -151,7 +151,9 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 									output: t(`status.decodeOutput.${videoDetails.output ?? 'unknown'}`, { defaultValue: videoDetails.output ?? 'unknown' }),
 									defaultValue: `Video: ${videoDetails.backend ?? 'unknown'} · ${videoDetails.device ?? 'device unknown'} · ${videoDetails.output ?? 'output unknown'}`
 								})}`}
-								{isProcessing && progress.total > 0 && ` : ${progress.current} / ${progress.total}`}
+								{videoDetails?.cacheDisabled && ` · ${t('status.frameCacheDisabled', 'Local frame cache unavailable')}`}
+                                {isProcessing && statusKey === 'label-video-saving-frames' && ` · ${t('status.savedFrames', { count: progress.current, defaultValue: '{{count}} frames saved' })}`}
+                                {isProcessing && progress.total > 0 && ` : ${progress.current} / ${progress.total}`}
 							</p>
 						)}
 						{errorMessage && (

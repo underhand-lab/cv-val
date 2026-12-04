@@ -1,14 +1,15 @@
 import { registerVideoSessions } from './video-sessions';
 import { app, ipcMain } from 'electron';
+import { openFrameDirectory } from '../../../backend/javascript/packages/cv-val/cli/native/frame-manifest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { DesktopCli } from './desktop-cli';
 import type { NativeAnalysis } from './native-analysis';
-import type { FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
+import { publishCacheEnd, type FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
 
-export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown> }) {
-  const getVideo = registerVideoSessions(cli, native?.createDecoder);
+export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown>; legacy?: boolean }) {
+  const getVideo = registerVideoSessions(cli, native?.legacy ? undefined : native?.createDecoder);
   const jobs = new Map<number, AbortController>();
   ipcMain.on('analysis:cancel', event => jobs.get(event.sender.id)?.abort());
   ipcMain.handle('analysis:run', async (event, input: string | Uint8Array | { sessionId: string }, type: 'pipeline', model: string) => {
@@ -22,11 +23,25 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
     const cancel = () => controller.abort();
     jobs.set(sender.id, controller);
     sender.once('destroyed', cancel);
+    session?.controller.signal.addEventListener('abort', cancel, { once: true });
     let temporary: string | undefined;
     try {
+      let cache: FrameCache | undefined;
+      if (session) {
+        const signal = controller.signal;
+        await new Promise<void>((resolve, reject) => {
+          const abort = () => reject(new Error('Processing cancelled'));
+          signal.addEventListener('abort', abort, { once: true });
+          if (signal.aborted || session.controller.signal.aborted) abort();
+          void session.completion.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+        });
+        getVideo(sender.id, session.id);
+        if (session.error) throw new Error(session.error);
+        cache = native?.legacy ? (await openFrameDirectory(path.dirname(session.cache.file), signal)).cache : session.cache;
+      }
       let inputPath: string;
       if (session) {
-        inputPath = session.input;
+        inputPath = cache!.file;
       } else if (typeof input === 'string') {
         if (!path.isAbsolute(input)) throw new Error('Expected an absolute video path');
         inputPath = input;
@@ -41,23 +56,35 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
       const progress = (current: number) => { if (!sender.isDestroyed()) sender.send('analysis:progress', current); };
       if (native) {
         await native.ensurePlugins();
-        let cache = session?.cache;
+
         if (!cache) {
           temporary ??= await mkdtemp(path.join(tmpdir(), 'cv-val-video-'));
           const decoder = native.createDecoder();
           try { cache = await decoder.request<FrameCache>({ op: 'open-video', input: inputPath, cachePath: path.join(temporary, 'frames.rgb') }, controller.signal); }
           finally { decoder.close(); }
         }
-        return await cli.sequence(() => native.client.request({ op: 'analyze-cache', model, modelRoot: native.modelRoot,
-          storeRoot: native.storeRoot, cache, sessionId: session?.id }, controller.signal, progress, undefined,
-          (id, state) => { if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state }); }));
+        const source = cache;
+        return await cli.sequence(async () => {
+          controller.signal.throwIfAborted();
+          const marker = native.legacy && source.complete ? source.file + '.end' : undefined;
+          if (marker) await publishCacheEnd(source.file);
+          try {
+            return await native.client.request({ op: 'analyze-cache', model, modelRoot: native.modelRoot,
+              storeRoot: native.storeRoot, cache: source, sessionId: session?.id }, controller.signal, progress, undefined,
+              (id, state) => { if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state }); });
+          } finally {
+            if (marker) await rm(marker, { force: true });
+          }
+        });
       }
-      return await cli.sequence(() => cli.run(
-        { op: 'analyze', input: inputPath, type, model, modelRoot, cache: session?.cache }, { signal: controller.signal }, progress,
+      const result = await cli.sequence(() => cli.run<object>(
+        { op: 'analyze', input: inputPath, type, model, modelRoot, cache }, { signal: controller.signal }, progress,
       ));
+      return { ...result, sessionId: session?.id };
     } finally {
       jobs.delete(sender.id);
       sender.removeListener('destroyed', cancel);
+      session?.controller.signal.removeEventListener('abort', cancel);
       if (temporary) await rm(temporary, { recursive: true, force: true });
     }
   });

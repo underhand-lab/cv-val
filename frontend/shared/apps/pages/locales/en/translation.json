@@ -96,6 +96,9 @@
   "status": {
     "label-video-loaded": "Ready",
     "label-before-process": "Ready",
+    "label-video-saving-frames": "Saving video frames before analysis…",
+    "savedFrames": "{{count}} frames saved",
+    "frameCacheDisabled": "Local frame cache unavailable",
     "label-video-loading": "Loading video...",
     "label-video-ready": "Video ready",
     "label-model-loading": "Loading model...",

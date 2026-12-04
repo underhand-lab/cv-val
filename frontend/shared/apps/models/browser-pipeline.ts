@@ -8,9 +8,12 @@ import { getModelStorage } from './desktop';
 import { PIPELINE_RESULT_LIMIT, validatePipelineResult, type PipelineResult } from '@backend/pipeline/result';
 import { runBrowserAnalysisPlugins } from './analysis-plugins';
 
+type AnalysisFrame = { timestampMs: number } & ({ bitmap: ImageBitmap } | { rgb: Uint8Array<ArrayBuffer>; width: number; height: number });
+type FrameReader = (index: number) => Promise<AnalysisFrame | undefined>;
+
 export async function runBrowserPipeline(
     model: string,
-    frameAt: (index: number) => Promise<{ bitmap: ImageBitmap; timestampMs: number } | undefined>,
+    frameAt: FrameReader,
     report: (current: number, provider: 'webgpu' | 'webgl' | 'wasm') => void,
     signal: AbortSignal,
 ): Promise<PipelineResult> {
@@ -32,7 +35,7 @@ class ProviderRetryError extends Error {}
 
 async function runPipeline(
     model: string,
-    frameAt: (index: number) => Promise<{ bitmap: ImageBitmap; timestampMs: number } | undefined>,
+    frameAt: FrameReader,
     report: (current: number, provider: 'webgpu' | 'webgl' | 'wasm') => void,
     signal: AbortSignal,
     provider: 'webgpu' | 'webgl' | 'wasm',
@@ -107,17 +110,22 @@ async function runPipeline(
             const frame = await frameAt(frameIndex);
             signal.throwIfAborted();
             if (!frame) break;
-            const { width, height } = frame.bitmap;
-            if (canvas.width !== width || canvas.height !== height) {
-                canvas.width = width;
-                canvas.height = height;
-            }
-            context.clearRect(0, 0, width, height);
-            context.drawImage(frame.bitmap, 0, 0);
-            const rgba = context.getImageData(0, 0, width, height).data;
-            const pixels = new Uint8Array(width * height * 3);
-            for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-                pixels[j] = rgba[i]; pixels[j + 1] = rgba[i + 1]; pixels[j + 2] = rgba[i + 2];
+            const { width, height } = 'rgb' in frame ? frame : frame.bitmap;
+            let pixels: Uint8Array<ArrayBuffer>;
+            if ('rgb' in frame) {
+                pixels = frame.rgb;
+            } else {
+                if (canvas.width !== width || canvas.height !== height) {
+                    canvas.width = width;
+                    canvas.height = height;
+                }
+                context.clearRect(0, 0, width, height);
+                context.drawImage(frame.bitmap, 0, 0);
+                const rgba = context.getImageData(0, 0, width, height).data;
+                pixels = new Uint8Array(width * height * 3);
+                for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+                    pixels[j] = rgba[i]; pixels[j + 1] = rgba[i + 1]; pixels[j + 2] = rgba[i + 2];
+                }
             }
             origin ??= frame.timestampMs;
             const timestampUs = Math.round((frame.timestampMs - origin) * 1000);

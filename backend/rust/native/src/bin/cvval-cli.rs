@@ -1,6 +1,5 @@
 use cvval_native::{
-    frame_cache::FrameCache, onnx::OnnxSession, session_cache::SessionCache,
-    video_ffmpeg::decode_to_cache,
+    frame_cache::FrameCache, frame_directory, onnx::OnnxSession, session_cache::SessionCache,
 };
 use serde_json::{json, Value};
 use std::{
@@ -40,7 +39,7 @@ fn options() -> Result<BTreeMap<String, String>, String> {
     let mut arguments = env::args().skip(1);
     let command = arguments.next().ok_or("Missing command")?;
     if ![
-        "analyze", "models", "plugins", "inspect", "validate", "export",
+        "analyze", "decode", "models", "plugins", "inspect", "validate", "export",
     ]
     .contains(&command.as_str())
     {
@@ -59,6 +58,7 @@ fn options() -> Result<BTreeMap<String, String>, String> {
             "--type",
             "--model-root",
             "--frames",
+            "--frames-dir",
             "--add-model",
             "--remove-model",
             "--add-plugin",
@@ -246,13 +246,67 @@ fn plugins(options: &BTreeMap<String, String>) -> Result<Value, String> {
     }
 }
 
+fn frames_path(options: &BTreeMap<String, String>, input: &Path) -> Result<PathBuf, String> {
+    let directory = match options.get("--frames-dir") {
+        Some(path) => PathBuf::from(path),
+        None => frame_directory::suffix(
+            Path::new(input.file_name().ok_or("Missing video filename")?),
+            ".frames",
+        ),
+    };
+    std::path::absolute(directory)
+        .map(|path| path.components().collect())
+        .map_err(|e| e.to_string())
+}
+
+fn save_frames(
+    options: &BTreeMap<String, String>,
+    input: &Path,
+    directory: &Path,
+    reuse: bool,
+) -> Result<frame_directory::Manifest, String> {
+    if !input.is_file() {
+        return Err(format!(
+            "INPUT_NOT_FOUND|Input video not found: {}",
+            input.display()
+        ));
+    }
+    let mut last = Instant::now();
+    frame_directory::ensure(
+        input,
+        directory,
+        reuse,
+        None,
+        None,
+        &CANCELLED,
+        |_, video| {
+            if !options.contains_key("--quiet")
+                && (video.frame_count == 1 || last.elapsed().as_millis() >= 1000)
+            {
+                eprintln!("Saved {} frames", video.frame_count);
+                last = Instant::now();
+            }
+        },
+    )
+    .map_err(|e| e.to_string())
+}
+
+fn decode(options: &BTreeMap<String, String>) -> Result<Value, String> {
+    let input = options.get("--input").ok_or("Missing --input")?;
+    let directory = frames_path(options, Path::new(input))?;
+    let video = save_frames(options, Path::new(input), &directory, false)?;
+    Ok(json!({"input": input, "outputs": [directory], "summary": video}))
+}
+
 fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
     let input = options.get("--input").ok_or("Missing --input")?;
     if options.contains_key("--mock") {
         return Err("Mock analysis is no longer supported".into());
     }
-    let input_path = PathBuf::from(input);
-    if !input_path.exists() {
+    let input_path: PathBuf = Path::new(input).components().collect();
+    let pending_directory =
+        !input_path.exists() && frame_directory::suffix(&input_path, ".lock").is_file();
+    if !input_path.exists() && !pending_directory {
         return Err(format!(
             "INPUT_NOT_FOUND|Input video not found: {}",
             env::current_dir()
@@ -352,22 +406,30 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
             })
         });
     OnnxSession::initialize_runtime(&runtime).map_err(|error| error.to_string())?;
-    let mut nonce = [0_u8; 16];
-    getrandom::getrandom(&mut nonce).map_err(|error| error.to_string())?;
-    let unique: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
-    let temp_root = env::var_os("CVVAL_INTERNAL_ORT_STAGE")
-        .and_then(|path| PathBuf::from(path).parent().map(Path::to_path_buf))
-        .unwrap_or_else(env::temp_dir);
-    let temporary = Temp(temp_root.join(format!("cvval-{unique}")));
-    fs::create_dir(&temporary.0).map_err(|error| error.to_string())?;
-    let cache = temporary.0.join("frames.rgb");
-    let video = decode_to_cache(Path::new(input), &cache, limit, &CANCELLED).map_err(|error| {
-        if CANCELLED.load(Ordering::Acquire) {
-            "Processing cancelled".into()
-        } else {
-            format!("VIDEO_DECODE_ERROR|{error}")
+    let unique = frame_directory::nonce().map_err(|error| error.to_string())?;
+    let is_directory = input_path.is_dir() || pending_directory;
+    let (directory, video) = if is_directory {
+        if options.contains_key("--frames-dir") {
+            return Err("INVALID_FRAMES_DIR|--frames-dir requires video input".into());
         }
-    })?;
+        let directory = std::path::absolute(&input_path).map_err(|error| error.to_string())?;
+        let video =
+            frame_directory::wait_for_directory(&directory, &CANCELLED).map_err(|error| {
+                let message = error.to_string();
+                if message.starts_with("FRAME_DIRECTORY_") || CANCELLED.load(Ordering::Acquire) {
+                    message
+                } else {
+                    format!("INVALID_FRAME_DIRECTORY|{message}")
+                }
+            })?;
+        let directory = fs::canonicalize(directory).map_err(|error| error.to_string())?;
+        (directory, video)
+    } else {
+        let directory = frames_path(options, &input_path)?;
+        let video = save_frames(options, &input_path, &directory, true)?;
+        (directory, video)
+    };
+    let cache = directory.join("frames.rgb");
     let mut sessions = SessionCache::new(512 * 1024 * 1024);
     let (pipeline, _) = sessions.acquire_with_manifest(
         &package,
@@ -375,14 +437,15 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
     )?;
     let mut frames = FrameCache::new(
         File::open(&cache).map_err(|e| e.to_string())?,
-        File::open(format!("{}.pts", cache.display())).map_err(|e| e.to_string())?,
+        File::open(frame_directory::suffix(&cache, ".pts")).map_err(|e| e.to_string())?,
         video.width,
         video.height,
     )
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())?
+    .with_end_index(limit.unwrap_or(video.frame_count).min(video.frame_count));
     let result = pipeline.analyze_cache(
         &mut frames,
-        Path::new(&format!("{}.end", cache.display())),
+        &frame_directory::suffix(&cache, ".end"),
         &CANCELLED,
         video.width,
         video.height,
@@ -395,7 +458,13 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
     let destination = options
         .get("--output")
         .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(input).with_extension("pipeline.json"));
+        .unwrap_or_else(|| {
+            if is_directory {
+                frame_directory::suffix(&directory, ".pipeline.json")
+            } else {
+                Path::new(input).with_extension("pipeline.json")
+            }
+        });
     let destination = if destination.is_absolute() {
         destination
     } else {
@@ -447,7 +516,7 @@ fn main() {
     let start = Instant::now();
     let args: Vec<_> = env::args().skip(1).collect();
     if args.is_empty() || args.iter().any(|arg| arg == "--help" || arg == "-h") {
-        println!("Usage: cv-val <inspect|validate|export|models|plugins|analyze> [options]\n\nOptions: --input --output --format --type --model --add-model --remove-model --add-plugin --remove-plugin --plugin --exclude-plugin --frames --mock --json --quiet --verbose --config --cwd --model-root --help --version");
+        println!("Usage: cv-val <inspect|validate|export|models|plugins|analyze|decode> [options]\n\nOptions: --input --output --format --type --model --add-model --remove-model --add-plugin --remove-plugin --plugin --exclude-plugin --frames --frames-dir --mock --json --quiet --verbose --config --cwd --model-root --help --version");
         return;
     }
     if args.iter().any(|arg| arg == "--version" || arg == "-v") {
@@ -473,6 +542,7 @@ fn main() {
             "models" => models(&options),
             "plugins" => plugins(&options),
             "analyze" => analyze(&options),
+            "decode" => decode(&options),
             _ => cvval_native::cli_analysis_file::run(
                 &command,
                 options.get("--input").ok_or("Missing --input")?,
@@ -518,6 +588,7 @@ fn main() {
                     (
                         code,
                         if [
+                            "INVALID_FRAMES_DIR",
                             "UNKNOWN_COMMAND",
                             "UNKNOWN_OPTION",
                             "INVALID_FORMAT",

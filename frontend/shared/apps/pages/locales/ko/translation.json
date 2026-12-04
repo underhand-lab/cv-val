@@ -96,6 +96,9 @@
   "status": {
     "label-video-loaded": "대기 중",
     "label-before-process": "대기 중",
+    "label-video-saving-frames": "프레임 저장이 끝나면 분석을 시작합니다.",
+    "savedFrames": "프레임 {{count}}개 저장됨",
+    "frameCacheDisabled": "로컬 프레임 캐시를 사용할 수 없습니다",
     "label-video-loading": "비디오 불러오는 중...",
     "label-video-ready": "비디오 준비 완료",
     "label-model-loading": "모델 로드 중...",
