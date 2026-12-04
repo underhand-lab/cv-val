@@ -6,6 +6,9 @@
 
 ## 작업 문서
 
+- [Rust CLI GPU 실패 후 CPU 전환 복구 계획](tasks/137-rust-cli-gpu-fallback-plan.md) — CPU 자동 재시도 구현 및 macOS 검증 완료
+
+- [PR 분석 검증의 WebGPU 어댑터 오류 원인 분석 및 계획](tasks/136-pr-webgpu-no-adapter-plan.md) — 전체 로그에서 Rust CLI의 ONNX Runtime WebGPU 초기화 종료 및 CPU fallback 미도달 확인
 - [CLI 분석 테스트의 모델 버전 기준 동기화](tasks/135-cli-model-version-expectation.md) — 매니페스트 기반 버전 비교, macOS CLI 분석 검증 통과
 - [macOS arm64 정적 FFmpeg Electron 패키지 확인](tasks/134-static-ffmpeg-build-plan.md) — CLI와 Electron 앱에서 FFmpeg 공유 라이브러리 의존성 없음 확인 완료
 - [PR 검증 FFmpeg 라이브러리 누락 진단](tasks/133-pr-ffmpeg-linux-diagnostic.md) — Ubuntu CLI 검증에서 FFmpeg 개발 라이브러리 탐색이 실패한 호출 경로와 원인 기록

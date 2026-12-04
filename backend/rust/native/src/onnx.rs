@@ -14,38 +14,66 @@ pub struct TensorOutput {
 
 impl OnnxSession {
     pub fn initialize_runtime(library: &Path) -> Result<(), String> {
-        ort::init_from(library)
-            .map_err(|error| error.to_string())?
-            .commit();
+        if let Some(marker) = std::env::var_os("CVVAL_INTERNAL_ORT_STAGE") {
+            std::fs::write(marker, "runtime load").map_err(|error| error.to_string())?;
+        }
+        let loaded = ort::init_from(library).map_err(|error| error.to_string());
+        if let Some(marker) = std::env::var_os("CVVAL_INTERNAL_ORT_STAGE") {
+            std::fs::remove_file(marker).map_err(|error| error.to_string())?;
+        }
+        loaded?.commit();
         Ok(())
     }
 
     pub fn open(model: &[u8]) -> Result<Self, String> {
-        let environment =
-            ort::environment::Environment::current().map_err(|error| error.to_string())?;
-        let gpu_session = Session::builder()
-            .map_err(|error| error.to_string())?
-            .with_auto_device(AutoDevicePolicy::PreferGPU)
-            .map_err(|error| error.to_string())?
-            .commit_from_memory(model);
-        let session = match gpu_session {
-            Ok(session) => session,
-            Err(gpu_error) => {
-                let devices: Vec<_> = environment
-                    .devices()
-                    .filter(|device| device.ep().ok() == Some("CPUExecutionProvider"))
-                    .collect();
-                if devices.is_empty() {
-                    return Err(format!(
-                        "GPU session failed ({gpu_error}); ONNX Runtime CPU device unavailable"
-                    ));
-                }
-                Session::builder()
-                    .map_err(|error| error.to_string())?
-                    .with_devices(devices, None)
-                    .map_err(|error| error.to_string())?
+        let cpu_only = std::env::var_os("CVVAL_INTERNAL_ORT_CPU").is_some();
+        let marker = std::env::var_os("CVVAL_INTERNAL_ORT_STAGE").map(std::path::PathBuf::from);
+        let stage = |name: &str| -> Result<(), String> {
+            if let Some(path) = &marker {
+                std::fs::write(path, name).map_err(|error| error.to_string())?;
+            }
+            Ok(())
+        };
+        let cpu = || -> Result<Session, String> {
+            let environment =
+                ort::environment::Environment::current().map_err(|error| error.to_string())?;
+            let devices: Vec<_> = environment
+                .devices()
+                .filter(|device| device.ep().ok() == Some("CPUExecutionProvider"))
+                .collect();
+            if devices.is_empty() {
+                return Err("ONNX Runtime CPU device unavailable".into());
+            }
+            Session::builder()
+                .map_err(|error| error.to_string())?
+                .with_devices(devices, None)
+                .map_err(|error| error.to_string())?
+                .commit_from_memory(model)
+                .map_err(|error| error.to_string())
+        };
+        let session = if cpu_only {
+            cpu()?
+        } else {
+            let gpu = (|| -> Result<Session, String> {
+                stage("environment and session builder")?;
+                let builder = Session::builder().map_err(|error| error.to_string())?;
+                stage("GPU policy")?;
+                let mut builder = builder
+                    .with_auto_device(AutoDevicePolicy::PreferGPU)
+                    .map_err(|error| error.to_string())?;
+                stage("GPU session creation")?;
+                builder
                     .commit_from_memory(model)
-                    .map_err(|error| error.to_string())?
+                    .map_err(|error| error.to_string())
+            })();
+            if let Some(path) = marker {
+                std::fs::remove_file(path).map_err(|error| error.to_string())?;
+            }
+            match gpu {
+                Ok(session) => session,
+                Err(error) => cpu().map_err(|cpu| {
+                    format!("GPU session failed ({error}); CPU session failed ({cpu})")
+                })?,
             }
         };
         Ok(Self { session })

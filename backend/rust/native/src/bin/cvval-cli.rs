@@ -12,6 +12,8 @@ use std::{
     time::Instant,
 };
 
+#[path = "cvval_cli/gpu_fallback.rs"]
+mod gpu_fallback;
 #[path = "cvval_cli/plugins.rs"]
 mod plugins;
 #[path = "cvval_cli/service.rs"]
@@ -353,7 +355,10 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
     let mut nonce = [0_u8; 16];
     getrandom::getrandom(&mut nonce).map_err(|error| error.to_string())?;
     let unique: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
-    let temporary = Temp(env::temp_dir().join(format!("cvval-{unique}")));
+    let temp_root = env::var_os("CVVAL_INTERNAL_ORT_STAGE")
+        .and_then(|path| PathBuf::from(path).parent().map(Path::to_path_buf))
+        .unwrap_or_else(env::temp_dir);
+    let temporary = Temp(temp_root.join(format!("cvval-{unique}")));
     fs::create_dir(&temporary.0).map_err(|error| error.to_string())?;
     let cache = temporary.0.join("frames.rgb");
     let video = decode_to_cache(Path::new(input), &cache, limit, &CANCELLED).map_err(|error| {
@@ -450,6 +455,15 @@ fn main() {
             serde_json::from_str(include_str!("../../../../../package.json")).unwrap();
         println!("{}", package["version"].as_str().unwrap_or("0.0.0"));
         return;
+    }
+    if args[0] == "analyze" && env::var_os("CVVAL_INTERNAL_ORT_WORKER").is_none() {
+        match gpu_fallback::run(&args) {
+            Ok(code) => std::process::exit(code),
+            Err(error) => {
+                eprintln!("Cannot run analysis worker: {error}");
+                std::process::exit(1);
+            }
+        }
     }
     let mut json_output = false;
     let command = env::args().nth(1).unwrap_or_else(|| "unknown".into());
