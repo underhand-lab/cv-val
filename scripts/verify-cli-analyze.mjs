@@ -17,14 +17,16 @@ function run(args, success = true) {
   return JSON.parse(result.stdout);
 }
 
-async function analyze(type, model, version = '3.0.0') {
+async function analyze(type, model, expectedVersion) {
   const output = path.join(temp, `${type}.pipeline.json`);
   const result = run(['analyze', '--input', input, '--type', type, '--frames', '1', '--output', output]);
   assert.equal(result.summary.model, model);
   assert.deepEqual(result.summary.targets, [type]);
   assert.equal(result.summary.frameCount, 1);
   const payload = JSON.parse(await readFile(output, 'utf8'));
-  assert.equal(payload.packageVersion, version);
+  const manifestPath = path.join(root, 'public/external/models/v3', model, 'manifest.json');
+  const bundledVersion = expectedVersion ?? JSON.parse(await readFile(manifestPath, 'utf8')).version;
+  assert.equal(payload.packageVersion, bundledVersion);
   assert.equal(payload.frames[0].timestampUs, 0);
   assert.ok(payload.frames[0].targets[type]);
 }
