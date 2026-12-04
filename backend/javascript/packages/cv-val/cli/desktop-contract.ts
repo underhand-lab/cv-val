@@ -2,6 +2,7 @@ import type { FrameCache } from './native/frame-cache';
 import type { ModelProgress } from '@shared/models/contract';
 
 export type DesktopRequest =
+  | { op: 'save-video'; input: string; cachePath: string; maxBytes: number; sourceSha256: string }
   | { op: 'open-video'; input: string; cachePath: string }
   | { op: 'list' }
   | { op: 'install'; source: string; kind: 'folder' | 'zip' }

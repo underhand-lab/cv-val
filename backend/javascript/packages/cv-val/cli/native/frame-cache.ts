@@ -7,12 +7,13 @@ export type { VideoSessionMetadata } from '@shared/video-core';
 
 export interface FrameCache {
   file: string;
+  complete?: boolean;
   video: VideoSessionMetadata;
 }
 
 export async function createFrameCache(
   input: string, file: string, signal: AbortSignal,
-  ready: (cache: FrameCache) => void, progress: (count: number) => void,
+  ready: (cache: FrameCache) => void, progress: (count: number) => void, maxBytes = 8 * 1024 ** 3,
 ): Promise<FrameCache> {
   const source = await openVideoSource(input, undefined, signal);
   const { width, height, fps, duration, backend, decodingDevice, decodingOutput } = source;
@@ -26,7 +27,9 @@ export async function createFrameCache(
     const timestamp = Buffer.alloc(8);
     for await (const { pixels, timestampMs } of source.frames) {
       signal.throwIfAborted();
-      if ((frameCount + 1) * pixels.length > 8 * 1024 ** 3) throw new Error('Decoded video exceeds the 8 GiB desktop frame cache limit');
+      if (pixels.length !== width * height * 3 || !Number.isFinite(timestampMs) ||
+          (frameCount > 0 && timestampMs < lastTimestamp)) throw new Error('Invalid decoded frame');
+      if ((frameCount + 1) * (pixels.length + 8) > maxBytes) throw new Error('Decoded video exceeds frame cache limit');
       await frames.writeFile(pixels);
       timestamp.writeDoubleLE(timestampMs);
       await timestamps.writeFile(timestamp);
@@ -59,7 +62,7 @@ export async function* cachedFrames(cache: FrameCache, limit?: number, signal?: 
   await using frames = await open(cache.file, 'r');
   await using timestamps = await open(cache.file + '.pts', 'r');
   const timestamp = Buffer.alloc(8);
-  for (let index = 0; index < (limit ?? Infinity); index++) {
+  for (let index = 0; index < Math.min(limit ?? Infinity, cache.complete ? cache.video.frameCount : Infinity); index++) {
     signal?.throwIfAborted();
     // The writer publishes timestamps only after the corresponding RGB bytes are ready.
     while ((await timestamps.stat()).size < (index + 1) * timestamp.length) {
@@ -82,10 +85,10 @@ export async function* cachedFrames(cache: FrameCache, limit?: number, signal?: 
   }
 }
 
-export async function readCachedFrame(file: Awaited<ReturnType<typeof open>>, pixels: Uint8Array, index: number) {
+export async function readCachedFrame(file: Awaited<ReturnType<typeof open>>, pixels: Uint8Array, index: number, position = index * pixels.length) {
   let offset = 0;
   while (offset < pixels.length) {
-    const { bytesRead } = await file.read(pixels, offset, pixels.length - offset, index * pixels.length + offset);
+    const { bytesRead } = await file.read(pixels, offset, pixels.length - offset, position + offset);
     if (!bytesRead) throw new Error('Incomplete cached frame');
     offset += bytesRead;
   }

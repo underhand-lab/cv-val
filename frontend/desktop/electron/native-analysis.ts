@@ -6,6 +6,7 @@ import type { PipelineManifest } from '../../../backend/javascript/models/pipeli
 type Reply = { kind: 'progress'; current: number } | { kind: 'plugin-status'; id: string; state: string } | { kind: 'video-ready'; cache: FrameCache } | { kind: 'error'; message: string } | { kind: 'result'; value: unknown };
 
 export class NativeAnalysis {
+  readonly profile = 'cvval-ffmpeg-rgb24-v1:0.1.0:ffmpeg-next-9.1.0';
   private child?: ChildProcessWithoutNullStreams;
   private lines?: Interface;
   private busy = false;

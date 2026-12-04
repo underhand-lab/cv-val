@@ -26,6 +26,7 @@ pub struct FrameCache {
     timestamps: File,
     frame_bytes: usize,
     next_index: u64,
+    end_index: Option<u64>,
     previous_timestamp: Option<f64>,
 }
 
@@ -43,8 +44,14 @@ impl FrameCache {
             timestamps,
             frame_bytes,
             next_index: 0,
+            end_index: None,
             previous_timestamp: None,
         })
+    }
+
+    pub fn with_end_index(mut self, end_index: u64) -> Self {
+        self.end_index = Some(end_index);
+        self
     }
 
     /// Waits for the next frame, cancellation, or the writer's atomic end marker.
@@ -60,8 +67,17 @@ impl FrameCache {
                     "Processing cancelled",
                 ));
             }
+            if self.end_index == Some(self.next_index) {
+                return Ok(CacheEvent::End);
+            }
             if let Some(frame) = self.next_ready()? {
                 return Ok(CacheEvent::Frame(frame));
+            }
+            if self.end_index.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "Incomplete frame cache",
+                ));
             }
             match std::fs::read_to_string(end_marker) {
                 Ok(marker) => {

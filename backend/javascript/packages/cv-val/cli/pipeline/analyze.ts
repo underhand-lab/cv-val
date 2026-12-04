@@ -51,7 +51,7 @@ export async function analyzePipeline(
     const [targets, opened] = await Promise.all([preparing, opening]);
     source = opened;
     const { width, height } = cache?.video ?? opened!;
-    const total = limit;
+    const total = cache?.complete ? Math.min(limit ?? cache.video.frameCount, cache.video.frameCount) : (limit ?? 0);
     progress?.(0, total);
     const result: PipelineResult = {
       schemaVersion: 1, packageId: manifest.id, packageVersion: manifest.version,

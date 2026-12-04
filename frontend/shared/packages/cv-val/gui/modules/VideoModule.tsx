@@ -122,22 +122,23 @@ export function createVideoModule(
 
         const drawImageAt = async (frameIdx: number) => {
             if (!data) return null;
-            const backgroundImage = await data.readVideoFrame(frameIdx);
+            const frame = await data.acquireVideoFrame(frameIdx);
+            const backgroundImage = frame?.image;
             if (!backgroundImage) return null;
 
             const compositeCanvas = document.createElement('canvas');
             compositeCanvas.width = backgroundImage.width;
             compositeCanvas.height = backgroundImage.height;
             const ctx = compositeCanvas.getContext('2d');
-            if (!ctx) return null;
+            if (!ctx) { frame?.release(); return null; }
 
-            // Draw background image only if showBackground is true
-            if (moduleSettings.showBackground !== false) {
-                ctx.drawImage(backgroundImage, 0, 0);
-            } else {
-                ctx.fillRect(0, 0, compositeCanvas.width, compositeCanvas.height); // Fill with black if no background
-            }
-            
+            try {
+                if (moduleSettings.showBackground !== false) {
+                    ctx.drawImage(backgroundImage, 0, 0);
+                } else {
+                    ctx.fillRect(0, 0, compositeCanvas.width, compositeCanvas.height);
+                }
+            } finally { frame?.release(); }
             plugins.forEach((p, i) => {
                 p.drawOverlay(ctx, frameIdx, data, settings[p.type] ?? p.defaultSettings, contexts[i]);
             });

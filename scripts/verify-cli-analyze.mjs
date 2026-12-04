@@ -1,11 +1,11 @@
-import { mkdir, mkdtemp, cp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, cp, readFile, realpath, rm, truncate, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
 const root = process.cwd();
-const temp = await mkdtemp(path.join(os.tmpdir(), 'cv-val-real-analysis-'));
+const temp = await realpath(await mkdtemp(path.join(os.tmpdir(), 'cv-val-real-analysis-')));
 const modelStore = path.join(temp, 'store');
 const env = { ...process.env, CV_VAL_MODEL_STORE: modelStore, PATH: '' };
 const executable = path.join(root, 'out/cli', process.platform === 'win32' ? 'cv-val.exe' : 'cv-val');
@@ -31,6 +31,43 @@ async function analyze(type, model, expectedVersion) {
   assert.ok(payload.frames[0].targets[type]);
 }
 
+async function verifyFrameDirectories() {
+  const explicit = path.join(temp, 'explicit.frames');
+  const decoded = run(['decode', '--input', input, '--frames-dir', explicit]);
+  assert.deepEqual(decoded.outputs, [explicit]);
+  const manifest = JSON.parse(await readFile(path.join(explicit, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.state, 'complete');
+  const { width, height, frameCount } = manifest;
+  const defaultDirectory = path.join(temp, 'cli-video.webm.frames');
+  for (const [name, size] of [['frames.rgb', width * height * frameCount * 3], ['frames.rgb.pts', frameCount * 8]]) {
+    const bytes = await readFile(path.join(explicit, name));
+    assert.equal(bytes.length, size);
+    assert.deepEqual(bytes, await readFile(path.join(defaultDirectory, name)));
+  }
+  assert.equal(run(['decode', '--input', input, '--frames-dir', explicit], false).error.code, 'FRAME_DIRECTORY_CONFLICT');
+  const defaultInput = path.join(temp, 'standalone.webm');
+  await cp(input, defaultInput);
+  const standalone = run(['decode', '--input', 'standalone.webm']);
+  assert.deepEqual(standalone.outputs, [path.join(temp, 'standalone.webm.frames')]);
+
+  const videoOutput = path.join(temp, 'video.pipeline.json');
+  run(['analyze', '--input', input, '--type', 'ball', '--frames-dir', explicit, '--output', videoOutput]);
+  const directoryResult = run(['analyze', '--input', explicit, '--type', 'ball']);
+  assert.deepEqual(directoryResult.outputs, [explicit + '.pipeline.json']);
+  const video = JSON.parse(await readFile(videoOutput, 'utf8'));
+  const directory = JSON.parse(await readFile(directoryResult.outputs[0], 'utf8'));
+  assert.deepEqual(directory.frames, video.frames);
+  assert.equal(directory.frames.length, frameCount);
+  assert.equal(run(['analyze', '--input', explicit, '--type', 'ball', '--frames-dir', 'unused'], false).error.code, 'INVALID_FRAMES_DIR');
+
+  const corrupt = path.join(temp, 'corrupt.frames');
+  await cp(explicit, corrupt, { recursive: true });
+  await truncate(path.join(corrupt, 'frames.rgb.pts'), frameCount * 8 - 1);
+  const output = corrupt + '.pipeline.json';
+  assert.equal(run(['analyze', '--input', corrupt, '--type', 'ball', '--frames', '1'], false).error.code, 'INVALID_FRAME_DIRECTORY');
+  await assert.rejects(readFile(output), { code: 'ENOENT' });
+}
+
 try {
   const legacyDir = path.join(temp, 'legacy');
   await mkdir(legacyDir);
@@ -45,6 +82,7 @@ try {
   ]));
   assert.deepEqual(run(['models']).summary.installed, []);
   await analyze('ball', 'yolo11n-ball');
+  await verifyFrameDirectories();
   await analyze('pose', 'mediapipe-pose-lite');
   await analyze('bat', 'yolo11n-bat');
   const custom = path.join(temp, 'ball');

@@ -6,7 +6,7 @@ export interface VideoSessionMetadata {
     fps: number;
     duration: number;
     frameCount: number;
-    backend?: 'mediabunny' | 'wasm' | 'webcodecs';
+    backend?: 'ffmpeg' | 'mediabunny' | 'wasm' | 'webcodecs';
     decodingDevice?: 'cpu' | 'unknown';
     decodingOutput?: 'rgb24-cache' | 'image-bitmap';
 }
@@ -14,6 +14,8 @@ export interface VideoSessionMetadata {
 export interface VideoSessionInfo extends VideoSessionMetadata {
     id: string;
     complete: boolean;
+    frameToken?: string;
+    cacheDisabled?: boolean;
     error?: string;
 }
 
@@ -31,7 +33,7 @@ export interface VideoCore {
         wait(id: string): Promise<VideoSessionInfo>;
         info(id: string): Promise<VideoSessionInfo>;
         onUpdate(listener: (info: VideoSessionInfo) => void): () => void;
-        frame(id: string, index: number): Promise<Uint8Array | ImageBitmap>;
+        frame?(id: string, index: number): Promise<Uint8Array | ImageBitmap>;
         close(id: string): void;
         cancel(): void;
     };

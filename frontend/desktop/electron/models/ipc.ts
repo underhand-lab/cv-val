@@ -11,6 +11,9 @@ import { NativeAnalysis } from '../native-analysis';
 import { existsSync } from 'node:fs';
 
 protocol.registerSchemesAsPrivileged([{
+    scheme: 'cvval-frame',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+}, {
     scheme: 'cvval-model',
     privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
 }]);
@@ -36,7 +39,7 @@ export function registerModelStorage(): void {
     const pluginBundle = app.isPackaged ? join(process.resourcesPath, 'plugins') : join(app.getAppPath(), 'public/external/plugins');
     let pluginsReady: Promise<unknown> | undefined;
     const ensurePlugins = () => pluginsReady ??= native!.request({ op: 'sync-default-plugins', storeRoot: root, pluginRoot: pluginBundle });
-    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs), modelRoot: bundledRoot, storeRoot: root, ensurePlugins } : undefined);
+    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs), modelRoot: bundledRoot, storeRoot: root, ensurePlugins, legacy: !!legacyService } : undefined);
     const activeLeases = new Map<string, number>();
     const owners = new Set<number>();
     const transfers = new DesktopTransfers();

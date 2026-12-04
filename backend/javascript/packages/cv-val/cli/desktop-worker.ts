@@ -1,3 +1,6 @@
+import { ensureFrameDirectory } from './native/frame-directory';
+import { openFrameDirectory } from './native/frame-manifest';
+import path from 'node:path';
 import { createFrameCache, publishCacheEnd } from './native/frame-cache';
 import { analyzePipeline } from './pipeline/analyze';
 import { openNativePipeline } from './pipeline/model';
@@ -18,6 +21,10 @@ async function execute(request: DesktopRequest, signal: AbortSignal) {
   const transfer = { signal, onProgress: progress => send({ kind: 'transfer', progress }) } satisfies
     import('@shared/models/contract').ModelTransfer;
   switch (request.op) {
+    case 'save-video': return ensureFrameDirectory(request.input, request.cachePath, signal, {
+      maxBytes: request.maxBytes, hash: request.sourceSha256, ready: cache => send({ kind: 'video-ready', cache }),
+      progress: current => send({ kind: 'progress', current }),
+    });
     case 'open-video': {
       try {
         const cache = await createFrameCache(request.input, request.cachePath, signal,
@@ -44,7 +51,9 @@ async function execute(request: DesktopRequest, signal: AbortSignal) {
       const { manifest, assets, release } = await openNativePipeline(request.model, resolver, store);
       try {
         const pipeline = await analyzePipeline(request.input, manifest, assets, new URL('./pipeline-worker.mjs', import.meta.url),
-          undefined, signal, request.cache, current => send({ kind: 'progress', current }));
+          undefined, signal, request.cache?.complete
+            ? (await openFrameDirectory(path.dirname(request.cache.file), signal)).cache : request.cache,
+          current => send({ kind: 'progress', current }));
         return { results: pipeline.frames, pipeline };
       } finally { await release(); }
     }

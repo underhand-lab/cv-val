@@ -138,6 +138,17 @@ pub fn decode_to_cache_stream(
     output: &Path,
     limit: Option<u64>,
     cancelled: &AtomicBool,
+    on_frame: impl FnMut(&DecodedVideo),
+) -> io::Result<DecodedVideo> {
+    decode_to_cache_bounded(video, output, limit, None, cancelled, on_frame)
+}
+
+pub fn decode_to_cache_bounded(
+    video: &Path,
+    output: &Path,
+    limit: Option<u64>,
+    max_bytes: Option<u64>,
+    cancelled: &AtomicBool,
     mut on_frame: impl FnMut(&DecodedVideo),
 ) -> io::Result<DecodedVideo> {
     ffmpeg::init().map_err(invalid)?;
@@ -214,6 +225,15 @@ pub fn decode_to_cache_stream(
                             io::ErrorKind::Interrupted,
                             "Processing cancelled",
                         ));
+                    }
+                    if max_bytes.is_some_and(|max| {
+                        let bytes = u64::from(frame.width())
+                            .saturating_mul(u64::from(frame.height()))
+                            .saturating_mul(3)
+                            .saturating_add(8);
+                        (cache.count + 1).saturating_mul(bytes) > max
+                    }) {
+                        return Err(invalid("Decoded video exceeds frame cache limit"));
                     }
                     cache.write(&frame, &mut scaler)?;
                     on_frame(&DecodedVideo {
