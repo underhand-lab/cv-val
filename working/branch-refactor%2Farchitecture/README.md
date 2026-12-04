@@ -6,6 +6,9 @@
 
 ## 작업 문서
 
+- [CLI 분석 테스트의 모델 버전 기준 동기화](tasks/135-cli-model-version-expectation.md) — 매니페스트 기반 버전 비교, macOS CLI 분석 검증 통과
+- [macOS arm64 정적 FFmpeg Electron 패키지 확인](tasks/134-static-ffmpeg-build-plan.md) — CLI와 Electron 앱에서 FFmpeg 공유 라이브러리 의존성 없음 확인 완료
+- [PR 검증 FFmpeg 라이브러리 누락 진단](tasks/133-pr-ffmpeg-linux-diagnostic.md) — Ubuntu CLI 검증에서 FFmpeg 개발 라이브러리 탐색이 실패한 호출 경로와 원인 기록
 - [데스크톱 영상 디코딩 자원 표시](tasks/132-desktop-video-decode-status.md) — 실제 디코더, 자원, 프레임 출력 경로 표시 (완료)
 - [처리 장치 상태 문구 표시](tasks/131-processing-device-status.md) — CLI·GUI 처리 장치 및 실행 경로를 진행 문구에 연결 (완료)
 - [Rust 영상 하드웨어 디코딩 확인 및 계획](tasks/130-rust-video-hardware-decode.md) — OS별 FFmpeg 가속 경로·CPU 폴백 계획 조사 완료; 실제 프레임 검증은 입력 확장자에서 미도달

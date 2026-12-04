@@ -2,12 +2,14 @@ import { spawnSync } from 'node:child_process';
 import { access, chmod, cp, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { prepareFFmpegBuildTools } from './ffmpeg-build-tools.mjs';
 
 const platform = process.platform, arch = process.arch;
 if (!['darwin', 'linux', 'win32'].includes(platform) || !['arm64', 'x64'].includes(arch)) {
   throw new Error(`Unsupported native platform: ${platform}-${arch}`);
 }
 const root = process.cwd(), output = path.join(root, 'out/native');
+const buildEnv = prepareFFmpegBuildTools();
 const buildDir = process.env.CARGO_TARGET_DIR ?? path.join(root, 'out/native-build');
 const executable = platform === 'win32' ? 'cvval-cli.exe' : 'cvval-cli';
 const library = platform === 'win32' ? 'onnxruntime.dll' : platform === 'darwin' ? 'libonnxruntime.dylib' : 'libonnxruntime.so';
@@ -26,7 +28,7 @@ try {
   }
   await access(source);
   run('cargo', ['build', '--release', '--locked', '--manifest-path', 'backend/rust/native/Cargo.toml', '--bin', 'cvval-cli'],
-    { env: { ...process.env, CARGO_TARGET_DIR: buildDir } });
+    { env: { ...buildEnv, CARGO_TARGET_DIR: buildDir } });
   await mkdir(output, { recursive: true });
   await cp(path.join(buildDir, 'release', executable), path.join(output, executable));
   const destination = path.join(output, library);
