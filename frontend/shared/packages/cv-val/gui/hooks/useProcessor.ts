@@ -11,7 +11,7 @@ export function useProcessor() {
     const [progress, setProgress] = useState({ current: 0, total: 0 });
     const [isProcessing, setIsProcessing] = useState(false);
     const [provider, setProvider] = useState<string | undefined>();
-    const [videoBackend, setVideoBackend] = useState<string | undefined>();
+    const [videoDetails, setVideoDetails] = useState<{ backend?: string; device?: string; output?: string }>();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const processor = useMemo(() => new Processor(), []);
@@ -33,7 +33,7 @@ export function useProcessor() {
         setIsProcessing(true);
         setErrorMessage(null);
         setProvider(undefined);
-        setVideoBackend(undefined);
+        setVideoDetails(undefined);
         try {
             processor.setting(null as any, {
                 onState: (state) => setStatus(state),
@@ -47,8 +47,10 @@ export function useProcessor() {
             } else {
                 await processor.loadVideo(videoList, cvval);
             }
-            const backend = cvval.getVideoMetadata(0)?.backend;
-            if (typeof backend === 'string') setVideoBackend(backend);
+            const metadata = cvval.getVideoMetadata(0);
+            setVideoDetails({ backend: typeof metadata?.backend === 'string' ? metadata.backend : undefined,
+                device: typeof metadata?.decodingDevice === 'string' ? metadata.decodingDevice : undefined,
+                output: typeof metadata?.decodingOutput === 'string' ? metadata.decodingOutput : undefined });
             setStatus("video-loaded");
             // React의 상태 변경 감지를 위해 객체 참조를 새로 생성하여 반환합니다.
             return Object.assign(Object.create(Object.getPrototypeOf(cvval)), cvval);
@@ -106,14 +108,16 @@ export function useProcessor() {
         setIsProcessing(true);
         setErrorMessage(null);
         setProvider(undefined);
-        setVideoBackend(undefined);
+        setVideoDetails(undefined);
         setStatus("video-loading");
         setProgress({ current: 0, total: images.length });
         try {
             const results = await work((current, activeProvider) => {
                 if (activeProvider) setProvider(activeProvider);
-                const backend = cvval.getVideoMetadata(0)?.backend;
-                if (typeof backend === 'string') setVideoBackend(backend);
+                const metadata = cvval.getVideoMetadata(0);
+                setVideoDetails({ backend: typeof metadata?.backend === 'string' ? metadata.backend : undefined,
+                    device: typeof metadata?.decodingDevice === 'string' ? metadata.decodingDevice : undefined,
+                    output: typeof metadata?.decodingOutput === 'string' ? metadata.decodingOutput : undefined });
                 setStatus(current === 0 ? "model-loading" : "on-process");
                 setProgress({ current, total: Math.max(current, images.length) });
             });
@@ -162,5 +166,5 @@ export function useProcessor() {
         setStatus("cancelled");
     }, [processor]);
 
-    return { status, progress, provider, videoBackend, isProcessing, errorMessage, loadVideo, runInference, runRemoteInference, cancelProcessing, reset };
+    return { status, progress, provider, videoDetails, isProcessing, errorMessage, loadVideo, runInference, runRemoteInference, cancelProcessing, reset };
 }

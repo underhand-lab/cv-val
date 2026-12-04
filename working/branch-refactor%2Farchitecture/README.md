@@ -6,6 +6,7 @@
 
 ## 작업 문서
 
+- [데스크톱 영상 디코딩 자원 표시](tasks/132-desktop-video-decode-status.md) — 실제 디코더, 자원, 프레임 출력 경로 표시 (완료)
 - [처리 장치 상태 문구 표시](tasks/131-processing-device-status.md) — CLI·GUI 처리 장치 및 실행 경로를 진행 문구에 연결 (완료)
 - [Rust 영상 하드웨어 디코딩 확인 및 계획](tasks/130-rust-video-hardware-decode.md) — OS별 FFmpeg 가속 경로·CPU 폴백 계획 조사 완료; 실제 프레임 검증은 입력 확장자에서 미도달
 - [Rust ONNX GPU 런타임 공급 확인 및 보완](tasks/129-rust-onnx-gpu-runtime.md) — GPU 우선 추론·CPU 폴백 현재 환경 검증 완료, 타 환경 점검은 배포 전 목록으로 이관

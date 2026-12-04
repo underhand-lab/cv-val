@@ -7,6 +7,8 @@ export interface VideoSessionMetadata {
     duration: number;
     frameCount: number;
     backend?: 'mediabunny' | 'wasm' | 'webcodecs';
+    decodingDevice?: 'cpu' | 'unknown';
+    decodingOutput?: 'rgb24-cache' | 'image-bitmap';
 }
 
 export interface VideoSessionInfo extends VideoSessionMetadata {

@@ -15,7 +15,7 @@ export async function createFrameCache(
   ready: (cache: FrameCache) => void, progress: (count: number) => void,
 ): Promise<FrameCache> {
   const source = await openVideoSource(input, undefined, signal);
-  const { width, height, fps, duration, backend } = source;
+  const { width, height, fps, duration, backend, decodingDevice, decodingOutput } = source;
   let frameCount = 0;
   let firstTimestamp = 0;
   let lastTimestamp = 0;
@@ -32,7 +32,7 @@ export async function createFrameCache(
       await timestamps.writeFile(timestamp);
       if (++frameCount === 1) {
         firstTimestamp = timestampMs;
-        ready({ file, video: { width, height, fps, duration, frameCount, backend } });
+        ready({ file, video: { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput } });
       }
       lastTimestamp = timestampMs;
       if (Date.now() - lastUpdate >= 100) {
@@ -42,7 +42,7 @@ export async function createFrameCache(
     }
     if (!frameCount) throw new Error('Video contains no frames');
     return { file, video: { width, height, fps, duration: duration || (lastTimestamp - firstTimestamp) / 1000 + 1 / fps,
-      frameCount, backend } };
+      frameCount, backend, decodingDevice, decodingOutput } };
   } finally {
     try { await source.frames.return(undefined); } finally { source.close(); }
   }

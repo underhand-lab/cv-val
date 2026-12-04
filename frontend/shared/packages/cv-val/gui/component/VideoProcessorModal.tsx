@@ -20,7 +20,7 @@ interface VideoProcessorModalProps {
 	isProcessing: boolean;
 	progress: { current: number; total: number };
 	provider?: string;
-	videoBackend?: string;
+	videoDetails?: { backend?: string; device?: string; output?: string };
 	statusKey?: string;
 	modelProgress?: ModelProgress | null;
 	cancellingModel?: boolean;
@@ -39,7 +39,7 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 	isProcessing,
 	progress,
 	provider,
-	videoBackend,
+	videoDetails,
 	statusKey,
 	modelProgress,
 	cancellingModel = false,
@@ -138,9 +138,19 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 						{!modelProgress && (
 							<p style={{ fontSize: '14px', color: '#666' }}>
 								{statusKey ? t(`status.${statusKey}`, statusKey) : ''}
-								{isProcessing && statusKey?.includes('video-loading') && ` · ${t('status.videoDevice', { backend: videoBackend ?? 'WebCodecs / MediaBunny', defaultValue: `Video decoder: ${videoBackend ?? 'WebCodecs / MediaBunny'}` })}`}
+								{isProcessing && videoDetails && ` · ${t('status.videoDevice', {
+									backend: videoDetails.backend ?? t('status.unknownDecoder', 'decoder unknown'),
+									device: t(`status.decodeDevice.${videoDetails.device ?? 'unknown'}`, { defaultValue: videoDetails.device ?? 'unknown' }),
+									output: t(`status.decodeOutput.${videoDetails.output ?? 'unknown'}`, { defaultValue: videoDetails.output ?? 'unknown' }),
+									defaultValue: `Video: ${videoDetails.backend ?? 'unknown'} · ${videoDetails.device ?? 'device unknown'} · ${videoDetails.output ?? 'output unknown'}`
+								})}`}
 								{isProcessing && (statusKey?.includes('model-loading') || statusKey?.includes('on-process')) && ` · ${t('status.modelDevice', { device: provider ? provider.toUpperCase() : 'GPU', defaultValue: `Model: ${provider ? provider.toUpperCase() : 'GPU'}` })}`}
-								{isProcessing && (statusKey?.includes('model-loading') || statusKey?.includes('on-process')) && videoBackend && ` · ${t('status.videoDevice', { backend: videoBackend, defaultValue: `Video decoder: ${videoBackend}` })}`}
+								{isProcessing && (statusKey?.includes('model-loading') || statusKey?.includes('on-process')) && videoDetails && ` · ${t('status.videoDevice', {
+									backend: videoDetails.backend ?? t('status.unknownDecoder', 'decoder unknown'),
+									device: t(`status.decodeDevice.${videoDetails.device ?? 'unknown'}`, { defaultValue: videoDetails.device ?? 'unknown' }),
+									output: t(`status.decodeOutput.${videoDetails.output ?? 'unknown'}`, { defaultValue: videoDetails.output ?? 'unknown' }),
+									defaultValue: `Video: ${videoDetails.backend ?? 'unknown'} · ${videoDetails.device ?? 'device unknown'} · ${videoDetails.output ?? 'output unknown'}`
+								})}`}
 								{isProcessing && progress.total > 0 && ` : ${progress.current} / ${progress.total}`}
 							</p>
 						)}

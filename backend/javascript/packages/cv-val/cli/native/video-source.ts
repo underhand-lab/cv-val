@@ -10,6 +10,8 @@ interface VideoSource {
   fps: number;
   duration: number;
   backend: 'mediabunny' | 'wasm';
+  decodingDevice: 'cpu';
+  decodingOutput: 'rgb24-cache';
   frames: AsyncGenerator<Frame, void, unknown>;
   close(): void;
 }
@@ -67,7 +69,7 @@ async function openNative(path: string, limit?: number, signal?: AbortSignal): P
         if (++count === limit) break;
       }
     }
-    return { width, height, fps, duration, backend: 'mediabunny', frames: frames(), close };
+    return { width, height, fps, duration, backend: 'mediabunny', decodingDevice: 'cpu', decodingOutput: 'rgb24-cache', frames: frames(), close };
   } catch (error) {
     close();
     throw error;
@@ -104,5 +106,5 @@ export async function openVideoSource(path: string, limit?: number, signal?: Abo
     }
     if (index !== Math.min(limit ?? Infinity, timestamps.length)) throw new Error('Decoded frame count differs from video metadata');
   }
-  return { width, height, fps, duration, backend: 'wasm', frames: frames(), close() {} };
+  return { width, height, fps, duration, backend: 'wasm', decodingDevice: 'cpu', decodingOutput: 'rgb24-cache', frames: frames(), close() {} };
 }

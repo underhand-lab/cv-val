@@ -32,7 +32,7 @@ export interface AppLogic {
   activeVideoSessionId?: string;
   progress: { current: number; total: number };
   provider?: string;
-  videoBackend?: string;
+  videoDetails?: { backend?: string; device?: string; output?: string };
   isProcessing: boolean;
   cancelProcessing: () => void;
   ballFrame: ReturnType<typeof useTrackBallFrame>;
@@ -72,13 +72,13 @@ export const useAppLogic = (): AppLogic => {
 
   useEffect(() => core.analysis.onPluginStatus?.(({ id, state }) => setPluginStatuses(current => ({ ...current, [id]: state }))), [core]);
 
-  const { status, progress, provider, videoBackend, isProcessing, errorMessage, loadVideo, runRemoteInference, cancelProcessing } = useProcessor();
+  const { status, progress, provider, videoDetails, isProcessing, errorMessage, loadVideo, runRemoteInference, cancelProcessing } = useProcessor();
   const loadVideoWithSource: typeof loadVideo = useCallback(async (files, data) => {
     const result = await loadVideo(files, data, async () => {
       const file = files[0];
       const info = await core.video.open(file);
-      const { id, width, height, fps, duration, frameCount, backend } = info;
-      const metadata = { width, height, fps, duration, frameCount, backend, decoding: !info.complete };
+      const { id, width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput } = info;
+      const metadata = { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput, decoding: !info.complete };
       videoSession.current?.close();
       const reader = createDesktopFrameReader(core.video, info);
 
@@ -262,7 +262,7 @@ export const useAppLogic = (): AppLogic => {
     activeVideoSessionId: videoSession.current?.id,
     progress,
     provider,
-    videoBackend,
+    videoDetails,
     isProcessing,
     cancelProcessing: () => {
       if (analysisRunning.current) core.analysis.cancel();

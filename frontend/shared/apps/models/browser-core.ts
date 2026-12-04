@@ -128,7 +128,8 @@ export function createBrowserCore(): VideoCore {
                     ]);
                     if (opening !== input) throw new Error('Processing cancelled');
                     const info = { id: String(++counter), width, height, duration: duration ?? 0,
-                        fps: stats.averagePacketRate || 30, frameCount: 0, complete: false, backend: 'webcodecs' as const };
+                        fps: stats.averagePacketRate || 30, frameCount: 0, complete: false, backend: 'webcodecs' as const,
+                        decodingDevice: 'unknown' as const, decodingOutput: 'image-bitmap' as const };
                     current = { info, input, frames: [], changed: Promise.withResolvers<void>(), decoded: Promise.resolve(), closed: false };
                     const first = Promise.withResolvers<void>();
                     current.decoded = decode(current, track, first);
