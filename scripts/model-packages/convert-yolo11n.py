@@ -1,4 +1,4 @@
-"""Convert the repository's two YOLO11n GraphModels without replacing their weights."""
+"""Convert the repository's YOLO11 GraphModels without replacing their weights."""
 import argparse
 import subprocess
 import sys
@@ -16,15 +16,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--variant", choices=VARIANTS)
+    parser.add_argument("--size", choices="nsmlx", default="n")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     for variant in [args.variant] if args.variant else VARIANTS:
         directory, outputs = VARIANTS[variant]
+        directory = directory.replace("yolo11n", f"yolo11{args.size}")
         subprocess.run([
             sys.executable, "-m", "tf2onnx.convert",
             "--tfjs", str(MODELS / directory / "model.json"),
             "--inputs", "x:0", "--outputs", outputs, "--opset", "17",
-            "--output", str(args.output / f"yolo11n-{variant}.onnx"),
+            "--output", str(args.output / f"yolo11{args.size}-{variant}.onnx"),
         ], check=True)
 
 

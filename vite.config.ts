@@ -1,21 +1,14 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { cpSync } from 'node:fs';
+import { bundledModelManifests } from './scripts/bundled-model-manifests';
+import { copyV3Public } from './scripts/copy-v3-public';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd());
   const remoteModels = command === 'build' && mode === 'web' && Boolean(env.VITE_WEB_MODEL_BASE_URL?.trim());
-  const mobileModels = command === 'build' && mode === 'mobile';
-  const filterModels = remoteModels || mobileModels;
   const publicDir = path.resolve(__dirname, 'public');
-  const models = path.join(publicDir, 'external/models');
-  const runtime = path.join(models, 'mediapipe/wasm');
-  const poseStarter = path.join(models, 'mediapipe/pose_landmarker_lite.task');
-  const poseV2 = path.join(models, 'v2/mediapipe-pose-lite');
-  const engines = path.join(models, 'v2/engines');
-  const engineIndex = path.join(models, 'v2/shared-engines.json');
   // 빌드 모드에 따른 base 경로 설정
   const getBase = () => {
     if (mode === 'web') {
@@ -32,39 +25,23 @@ export default defineConfig(({ command, mode }) => {
   };
 
   return {
-    publicDir: filterModels ? false : publicDir,
-    plugins: [
-      react(),
-      {
-        name: 'copy-platform-public-assets',
-        apply: () => filterModels,
-        writeBundle({ dir }) {
-          if (!dir) throw new Error('Web build output directory is required');
-          cpSync(publicDir, dir, {
-            recursive: true,
-            filter(source) {
-              if (mobileModels && (poseV2 === source || poseV2.startsWith(source + path.sep) || source.startsWith(poseV2 + path.sep))) return true;
-              if (mobileModels && (source === engineIndex || source === engines || source.startsWith(engines + path.sep))) return true;
-              if (source === models || runtime.startsWith(source + path.sep)) return true;
-              return !source.startsWith(models + path.sep) ||
-                source === runtime || source.startsWith(runtime + path.sep) ||
-                (mobileModels && source === poseStarter);
-            },
-          });
-        },
-      },
-    ],
+    publicDir: command === 'build' ? false : publicDir,
+    plugins: [react(), bundledModelManifests(publicDir, command === 'build'),
+      copyV3Public(publicDir, remoteModels ? 'remote' : mode === 'mobile' ? 'lite' : 'all', command === 'build')],
     base: getBase(),
     build: {
       outDir: 'dist', // capacitor.config.ts의 webDir과 일치해야 합니다.
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
-        '@cv-val': path.resolve(__dirname, './@packages/cv-val'),
-        '@packages': path.resolve(__dirname, './@packages'),
-        '@apps': path.resolve(__dirname, './@apps'),
-        '@shared': path.resolve(__dirname, './@shared'),
+        '@': path.resolve(__dirname, './frontend/shared/src'),
+        '@backend/pipeline': path.resolve(__dirname, './backend/javascript/models/pipeline'),
+        '@backend/cv-val/core': path.resolve(__dirname, './backend/javascript/packages/cv-val/core'),
+        '@backend/cv-val/cli': path.resolve(__dirname, './backend/javascript/packages/cv-val/cli'),
+        '@cv-val': path.resolve(__dirname, './frontend/shared/packages/cv-val'),
+        '@packages': path.resolve(__dirname, './frontend/shared/packages'),
+        '@apps': path.resolve(__dirname, './frontend/shared/apps'),
+        '@shared': path.resolve(__dirname, './frontend/shared/shared'),
         'react-native': 'react-native-web',
       },
       // 리액트 인스턴스를 하나로 강제 고정하여 버전 충돌 방지

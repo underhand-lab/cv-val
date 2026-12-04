@@ -24,7 +24,7 @@ static char output[16 * 1024];
 static char* cursor;
 static int json_valid;
 static const char error[] = "{\"code\":\"POSE_ENGINE_FAILED\",\"message\":\"Pose engine operation failed\"}";
-static const char empty[] = "null";
+static const char empty[] = "{\"status\":\"not_detected\",\"items\":[]}";
 static const char* result;
 static int result_size;
 static float points[33][7];
@@ -91,6 +91,23 @@ static void joints(int offset, int count) {
   character('}');
 }
 
+static void observations(int width, int height) {
+  text("{\"status\":\"detected\",\"items\":[{\"joints\":{");
+  for (int i = 0; i < 33; ++i) {
+    if (i) character(',');
+    character('"'); text(names[i]); text("\":{\"x\":");
+    number(points[i][0] * width);
+    text(",\"y\":"); number(points[i][1] * height);
+    text(",\"z\":"); number(points[i][2] * width);
+    text(",\"world\":{\"x\":"); number(points[i][3]);
+    text(",\"y\":"); number(points[i][4]);
+    text(",\"z\":"); number(points[i][5]);
+    text("},\"visibility\":"); number(points[i][6]);
+    character('}');
+  }
+  text("}}]}");
+}
+
 EXPORT("cv_alloc") void* cv_alloc(int size) {
   if (size <= 0 || size > 64 * 1024 * 1024) return 0;
   uintptr_t pointer = (uintptr_t)&__heap_base;
@@ -151,13 +168,7 @@ EXPORT("cv_process") int cv_process(const void* input, int size, int width, int 
   if (status != 0 || engine_read(pose_output(), points, sizeof(points)) != sizeof(points)) return fail();
   cursor = output;
   json_valid = 1;
-  text("{\"landmarks3d\":");
-  joints(3, 3);
-  text(",\"landmarks2dList\":[");
-  joints(0, 3);
-  text("],\"visibilityScoreList\":[");
-  joints(6, 1);
-  text("]}");
+  observations(width, height);
   if (!json_valid) return fail();
   result = output;
   result_size = cursor - output;

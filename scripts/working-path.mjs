@@ -5,7 +5,7 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const branch = git('branch', '--show-current');
 
 if (!branch) {
-  console.log(`working/detached-${git('rev-parse', 'HEAD')}.md`);
+  console.log(`working/detached-${git('rev-parse', 'HEAD')}`);
 } else {
   // Keep branch paths distinct on case-insensitive filesystems.
   const encoded = Array.from(Buffer.from(branch), byte => {
@@ -14,8 +14,8 @@ if (!branch) {
       ? character
       : `%${byte.toString(16).toUpperCase().padStart(2, '0')}`;
   }).join('');
-  const filename = encoded.length <= 220
+  const directory = encoded.length <= 220
     ? `branch-${encoded}`
     : `long-${createHash('sha256').update(branch).digest('hex')}`;
-  console.log(`working/${filename}.md`);
+  console.log(`working/${directory}`);
 }

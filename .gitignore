@@ -13,6 +13,8 @@ dist-ssr
 out
 release
 *.local
+backend/rust/native/target/
+scripts/model-packages/analysis-plugins/target/
 
 # Editor directories and files
 .vscode/*

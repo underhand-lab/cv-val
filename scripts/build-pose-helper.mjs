@@ -10,7 +10,7 @@ const result = spawnSync(python, [
   '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir', '--name', 'cv-val-pose',
   '--distpath', path.join(root, 'dist'), '--workpath', path.join(root, 'work'), '--specpath', root,
   '--collect-data', 'mediapipe', '--collect-binaries', 'mediapipe',
-  '@packages/cv-val/cli/native/pose-worker.py',
+  'backend/javascript/packages/cv-val/cli/native/pose-worker.py',
 ], { stdio: 'inherit', env: { ...process.env, PYINSTALLER_CONFIG_DIR: path.join(root, 'cache') } });
 if (result.error || result.status !== 0) {
   throw new Error('Pose helper build failed. Install requirements-cli-test.txt in the build Python environment.', { cause: result.error });

@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 3,
+  "id": "yolo11x-ball",
+  "version": "3.1.0",
+  "label": "YOLO11x Ball",
+  "targets": {
+    "ball": {
+      "label": "Ball",
+      "schemaId": "ball.bbox.v2",
+      "schema": "assets/result.json"
+    }
+  },
+  "stages": [
+    {
+      "id": "prepare",
+      "type": "wasm",
+      "inputs": {
+        "frame": {
+          "type": "frame",
+          "from": "$input.frame"
+        }
+      },
+      "outputs": {
+        "tensor": "tensor",
+        "transform": "transform"
+      },
+      "module": "assets/prepare.wasm"
+    },
+    {
+      "id": "detect",
+      "type": "onnx",
+      "model": "assets/model.onnx",
+      "inputs": {
+        "x:0": {
+          "type": "tensor",
+          "from": "$prepare.tensor"
+        }
+      },
+      "outputs": {
+        "Identity:0": "tensor"
+      },
+      "modelParts": [
+        "assets/model-part-00.bin",
+        "assets/model-part-01.bin",
+        "assets/model-part-02.bin"
+      ]
+    },
+    {
+      "id": "map",
+      "type": "wasm",
+      "module": "assets/map.wasm",
+      "inputs": {
+        "detections": {
+          "type": "tensor",
+          "from": "$detect.Identity:0"
+        },
+        "transform": {
+          "type": "transform",
+          "from": "$prepare.transform"
+        }
+      },
+      "outputs": {
+        "result": "result"
+      }
+    }
+  ],
+  "outputs": {
+    "ball": "$map.result"
+  },
+  "files": [
+    {
+      "path": "assets/model.onnx",
+      "size": 67108864,
+      "sha256": "4c197cb83b2c5c96ea67566fef5cd259fa6b9d4ac20de8d83cafc1be94e51b30"
+    },
+    {
+      "path": "assets/map.wasm",
+      "size": 1611,
+      "sha256": "b66c90e4a16ba2bec7ca1e6149e305a1149c1124678a3949fdb52324d18815a5"
+    },
+    {
+      "path": "assets/result.json",
+      "size": 294,
+      "sha256": "c5db97e08f7aec0cc65902dee4db7bf627be723a77e95c5cc0fb2b4e1b0405dc"
+    },
+    {
+      "path": "assets/model-part-00.bin",
+      "size": 67108864,
+      "sha256": "4beb12fb1972100fee378460eab1cb5de3bec3cfb6cceddd50ba12658f170ae9"
+    },
+    {
+      "path": "assets/model-part-01.bin",
+      "size": 67108864,
+      "sha256": "ce0c2509216209488c6590155f95bf10741356fa2b67b82d2cc3131b0e32ef66"
+    },
+    {
+      "path": "assets/model-part-02.bin",
+      "size": 27065583,
+      "sha256": "0eb8f2081f714911e3b724005db15f9995a9653258c456ab504915ce7eec9776"
+    },
+    {
+      "path": "assets/prepare.wasm",
+      "size": 4916658,
+      "sha256": "c315600bc2b261c3f07ee7e406e50cecb8584928ce28fd998dccc267990fa844"
+    }
+  ]
+}

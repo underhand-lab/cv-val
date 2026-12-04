@@ -1,6 +1,8 @@
 # Wasm 모델 패키지 v2와 실행 규격 v1
 
-이 문서는 패키지 작성과 실행기의 계약이다. CLI와 앱의 모델 관리에서 같은 v2 패키지를 설치·교체할 수 있다. 데스크톱 GUI는 분석과 모델 관리를 번들된 CLI 프로세스에 위임한다. Android는 후순위 지원 대상으로 현재 전체 기능과 실기 동작을 보장하지 않는다.
+v3의 ONNX 단계와 Wasm 매퍼는 [파이프라인 제작 규격](../video-analysis-architecture.md#5-분석-패키지)을 참고한다.
+
+이 문서는 v3 `wasm-backend` 단계가 패키지 내부에서 사용하는 Wasm ABI 및 역사적 v2 규격을 설명한다. 앱과 CLI는 외부 모델 설치에 [v3 패키지](README.md)를 사용한다. Android는 후순위 지원 대상이다.
 
 ## ZIP 구성
 
@@ -26,10 +28,10 @@ node docs/model-packages/examples/make-red-marker-model.mjs ./red-marker
 node docs/model-packages/examples/make-wasm-manifest.mjs ./red-marker red-marker ball assets/model.bin > ./red-marker/manifest.json
 (cd ./red-marker && zip -q -r ../red-marker.zip manifest.json assets -D)
 npm run cli -- models --add-model ./red-marker.zip --json
-npm run cli -- analyze --input ./video.mp4 --type ball --model red-marker --json
+npm run cli -- analyze --input ./video.mp4 --target ball --model red-marker --json
 ```
 
-CLI와 데스크톱은 FFmpeg와 ffprobe를 PATH에서 찾는다. macOS의 표준 Homebrew 경로도 확인하며, 다른 위치의 실행 파일은 `CV_VAL_FFMPEG`와 `CV_VAL_FFPROBE`로 지정할 수 있다. 웹에서는 모델 관리에서 같은 ZIP을 가져온 뒤 공 분석의 모델 선택기에서 고른다. CLI는 디코딩 타임스탬프를 전달하고 웹의 기존 재생 프레임 경로는 평균 FPS로 타임스탬프를 계산한다. 픽셀 단위 비교 테스트는 양쪽에 같은 픽셀과 타임스탬프를 제공한다.
+독립 CLI와 Electron 서비스는 실행 파일에 정적으로 연결된 FFmpeg 라이브러리로 디코딩하며, 시스템 `ffmpeg`·`ffprobe` 실행 파일을 요구하지 않는다. CLI는 디코딩 타임스탬프를 결과에 전달한다. 웹에서는 모델 관리에서 같은 ZIP을 가져온 뒤 공 분석의 모델 선택기에서 고른다. 픽셀 단위 백엔드 비교에서는 양쪽에 같은 픽셀과 타임스탬프를 제공한다.
 
 ## 모듈과 메모리
 

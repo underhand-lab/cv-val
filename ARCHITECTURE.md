@@ -2,36 +2,66 @@
 
 ## Overview
 
-CV-Val is a Vite-based React application that targets web, Electron desktop, and Capacitor mobile builds from a single codebase.
+CV-Val separates analysis packages under `backend/` from the React application under `frontend/`. Shared frontend code lives in `frontend/shared`; platform-specific code lives under `frontend/desktop`, `frontend/mobile`, and `frontend/web`.
 
-The current codebase is organized around three top-level layers:
+## Backend
 
-* `@apps` for product-level screens, feature orchestration, and app-specific bridges
-* `@packages` for reusable analysis and panel-layout primitives
-* `@shared` for UI primitives, utilities, and cross-app helpers
+### Rust
 
-## Current Structure
+* `backend/rust/native` is the native analysis engine and Rust CLI. The same executable provides the long-running service mode used by Electron.
+* It owns FFmpeg video decoding, ONNX inference, model package validation/storage, and the native v3 pipeline.
+
+### JavaScript / TypeScript
+
+* `backend/javascript/models/pipeline` contains the shared sequential v3 runner, result contracts, and Wasm stage integration.
+* `backend/javascript/packages/cv-val/core` contains shared JavaScript analysis data and detector contracts.
+* Browser execution is hosted by the platform workers and providers described under Frontend; those modules are adapters, not a separate backend implementation.
+
+## Frontend
+
+### Desktop
+
+* `frontend/desktop/electron` contains Electron main/preload processes, IPC, native service integration, and desktop video sessions.
+* `frontend/desktop/navigation` contains desktop-specific navigation; shared React UI is under `frontend/shared`.
+
+### Mobile
+
+* Mobile uses Capacitor to host the shared web UI in iOS and Android WebViews.
+* `frontend/mobile/capacitor.config.ts` configures the wrapper; `frontend/mobile/ios` and `frontend/mobile/android` are Capacitor platform projects and generated native output. The root `capacitor.config.ts` forwards to it for CLI compatibility.
+* `frontend/mobile/navigation` contains mobile-specific navigation. The WebView uses the shared browser pipeline and inline worker path.
+
+### Web
+
+* Vite serves the React application in a desktop or mobile browser.
+* `frontend/web` contains web-specific UI such as browser navigation. `frontend/shared/apps/models/browser-core.ts` and its workers provide browser video and inference execution using WebGPU → WebGL → WASM fallback.
+
+## Shared UI and Product Code
+
+* `frontend/shared/apps` contains product screens, feature orchestration, model UI, and app-specific bridges.
+* `frontend/shared/packages` contains reusable analysis UI and panel-layout primitives.
+* `frontend/shared/shared` contains cross-platform UI, contracts, utilities, and services.
+
+## Repository Paths
 
 ```text
-src/
-  main.tsx          # React bootstrap
-  App.tsx           # Hash router + platform bridges
-  _legacy/          # Older page implementations kept for reference
+backend/
+  rust/native/                       # Rust CLI/service, FFmpeg decode, ONNX and model store
+  javascript/models/pipeline/        # Shared v3 JS runner and Wasm stage integration
+  javascript/packages/cv-val/core/   # JS analysis data and detector contracts
+  javascript/packages/cv-val/cli/    # JS CLI/worker adapters
 
-@apps/
-  pages/            # App shell and top-level pages
-  features/         # Domain features such as pose, ball, and bat
-  common/           # App-specific bridges and handlers
-
-@packages/
-  cv-val/           # Analysis core, CLI surface, and GUI adapters/modules
-  panel-layout/     # Generic panel layout system
-
-@shared/
-  bridges/          # UI bridge abstraction
-  components/       # Shared UI components
-  utils/            # Shared utilities
-  service/          # Media / export helpers
+frontend/
+  shared/src/                        # React bootstrap and app routing
+  shared/apps/                       # Product UI, features, browser core and bridges
+  shared/packages/cv-val/gui/        # Analysis UI modules and browser adapters
+  shared/packages/panel-layout/      # Reusable panel layout
+  shared/shared/                     # Shared UI, services and utilities
+  desktop/electron/                  # Electron main/preload and IPC
+  desktop/navigation/                # Desktop-specific navigation
+  mobile/capacitor.config.ts         # Capacitor config (root shim preserves CLI default)
+  mobile/ios/, mobile/android/       # Capacitor platform projects
+  mobile/navigation/                 # Mobile-specific navigation
+  web/                               # Web-specific UI, including WebNavigation
 
 public/
   external/models/  # Runtime model assets
@@ -39,21 +69,24 @@ public/
   *.md              # Home page content blocks
 ```
 
+Backend packages live under `backend`; frontend packages and shared UI live under `frontend/shared`. Platform-specific code and Capacitor projects live under `frontend/desktop`, `frontend/mobile`, and `frontend/web`.
+
 ## Design Notes
 
 * `AppPage` is the current composition root for the main product UI.
 * `FeatureRegistry` acts as the feature wiring layer for detectors, analysis tools, and modules.
-* `src/_legacy/pages` should be treated as historical or fallback code unless a migration explicitly targets it.
+* `frontend/shared/src/_legacy/pages` should be treated as historical or fallback code unless a migration explicitly targets it.
 * `public/external/models` is large by design because model assets are loaded at runtime by the browser/Electron app.
 
 ## CV-Val Package Layers
 
 ```text
-@packages/cv-val/
+backend/javascript/packages/cv-val/
   core/             # Analysis data containers, detector contracts, shared analysis types
-  cli/              # Node CLI commands, option parsing, config loading, JSON contracts
-  gui/              # React modules, hooks, panel components, and browser adapters
-    browser/        # Browser-only Blob/File/ImageBitmap/canvas/MediaBunny processing
+  cli/              # JavaScript CLI/worker adapters and JSON contracts
+
+frontend/shared/packages/cv-val/gui/
+  browser/          # Browser-only Blob/File/ImageBitmap/canvas/MediaBunny processing
 ```
 
 Dependency direction is intentionally one-way:
@@ -65,18 +98,18 @@ Dependency direction is intentionally one-way:
 
 Public imports should use the explicit aliases:
 
-* `@cv-val/core/*`
-* `@cv-val/cli/*`
+* `@backend/cv-val/core/*`
+* `@backend/cv-val/cli/*`
 * `@cv-val/gui/*`
 
 ## Data Flow
 
-1. A user loads a video or analysis file through `AppPage`.
-2. `useAppLogic` routes the file by extension and delegates video decoding or data loading.
-3. `useProcessor` wraps the browser `Processor` from `@cv-val/gui/browser/processor` and exposes processing status, progress, and errors to React.
-4. The browser `Processor` converts video frames through `MediaBunnyVideoToImageList`, initializes the selected detector, and writes feature data into `CVValData`.
-5. `CVValData.set()` stores primary analysis data, moves raw frame ownership into `CVValImageListManager`, and runs registered secondary analysis tools.
-6. Panel modules receive the current `CVValData` and `currentFrame` from `PanelModuleContainer`.
+1. `useAppLogic` opens video and analysis through the [VideoCore interface](frontend/shared/shared/video-core.ts). Desktop routes those requests through Electron IPC to the Rust service. Web and Mobile use the [browser core](frontend/shared/apps/models/browser-core.ts); Mobile runs it in the Capacitor WebView.
+2. Electron shares a disk-backed frame cache between playback and inference. The browser core shares the MediaBunny/WebCodecs frame session. Analysis waits for each next presentation index to become available.
+3. The independent CLI can stream decoded frames directly to inference. For v3, CLI and browser workers share the sequential stage runner. Each platform supplies its own ONNX session and worker transport.
+4. `useProcessor` relays progress and errors. Built-in v3 targets feed the existing `CVValData` overlays, while the timeline reads observations directly from the v3 result. Custom targets use the schema and display label supplied by their package.
+
+See the [frame processing documentation](docs/analysis/frame-processing.md) and [analysis architecture](docs/video-analysis-architecture.md) for details.
 
 ## Module Lifecycle
 
@@ -87,11 +120,13 @@ Panel modules implement the `AnalysisModule` contract from `@cv-val/gui/types/an
 * `defaultSettings` seeds per-instance settings.
 * `init` and `cleanup` are optional hooks for resources such as WebGL scenes or loaded plugins.
 
-`ALL_AVAILABLE_MODULES` in `@apps/FeatureRegistry.ts` is the current registry for built-in modules. New modules should be registered there after their feature-local implementation is added.
+`ALL_AVAILABLE_MODULES` in `frontend/shared/apps/FeatureRegistry.ts` is the current registry for built-in modules. New modules should be registered there after their feature-local implementation is added.
 
 ## Save Formats
 
-Feature data files use feature-specific extensions:
+A v3 `.pipeline.json` file contains package identity, target schemas and hashes, and frame observations with display timestamps. The app validates and opens it without a video or installed model. The [package documentation](docs/model-packages/README.md) describes the contract.
+
+Legacy feature data files use feature-specific extensions:
 
 * `.cvp` for pose data
 * `.cvbl` for ball tracking data
@@ -107,38 +142,39 @@ The header includes format version, video metadata, video blob size, and ordered
 
 ## Practical Guidance
 
-* Add new feature-specific code under `@apps/features/<domain>` when it belongs to a product flow.
-* Add reusable analysis or layout primitives under `@packages`.
-* Add generic UI and utility code under `@shared`.
-* Prefer updating `FeatureRegistry` and the domain feature folder together when introducing a new analysis feature.
+* Add new feature-specific code under `frontend/shared/apps/features/<domain>` when it belongs to a product flow.
+* Add frontend UI/layout packages under `frontend/shared/packages` and JavaScript backend packages under `backend/javascript/packages`.
+* Add generic UI and utility code under `frontend/shared/shared`.
+* Update `FeatureRegistry` when introducing a built-in feature, overlay, or domain tool. A v3 package can introduce a custom target through its manifest and schema.
 * Keep generated platform output out of broad tooling runs unless the task specifically targets those outputs.
 
-## Platform Validation Matrix
+## Frontend Platform Matrix
 
-| Area | Web | Electron | Capacitor Mobile |
+| Area | Web | Desktop | Mobile (Capacitor) |
 | --- | --- | --- | --- |
 | Video open | Browser file picker through hidden file input | Renderer picker plus main-process external file bridge | Native WebView file input after Capacitor sync |
-| Analysis open | `.cvp`, `.cvbl`, `.cvbt`, `.cvval` through file input | Same extensions plus OS file association path through `electron/main.ts` | Same web flow after mobile build |
+| Analysis open | `.cvp`, `.cvbl`, `.cvbt`, `.cvval` through file input | Same extensions plus OS file association path through `frontend/desktop/electron/main.ts` | Same web flow after mobile build |
 | Save | File System Access API when available, fallback IPC in Electron | `save-file-dialog` IPC handler writes selected path | Browser/WebView download or platform picker support must be checked per device |
 | Native menu | Not applicable | `update-native-menu` IPC builds per-window menu | Not applicable |
-| Generated folders | Not present | `out/**` is generated by electron-vite | `android/**` and `ios/**` contain platform projects and generated output |
+| Platform integration | Browser APIs | Electron main/preload and IPC | Capacitor plugins and WebView bridges |
+| Platform projects | `frontend/web` | Electron configuration in `frontend/desktop/electron` | `frontend/mobile/capacitor.config.ts`, `frontend/mobile/ios/**`, and `frontend/mobile/android/**` |
 
 ## Build Asset Notes
 
-The model assets under `public/external/models` occupy about 1 GiB. Set `VITE_WEB_MODEL_BASE_URL` when building for web to serve model files from a separate HTTP origin. The origin must allow cross-origin requests and preserve the model manifests' relative shard paths. The web build keeps the MediaPipe JavaScript/WASM runtime on the app origin. Model weights are requested when the selected detector initializes.
+The model assets under `public/external/models` occupy about 1 GiB. Set `VITE_WEB_MODEL_BASE_URL` when building for Web or Mobile to serve model files from a separate HTTP origin. The origin must allow cross-origin requests and preserve the model manifests' relative shard paths. Web and Mobile keep the MediaPipe JavaScript/WASM runtime on the app origin. Model weights are requested when the selected detector initializes.
 
-The GitHub Pages workflow uses the repository variable `WEB_MODEL_BASE_URL` when set, or the exact commit's raw model directory for a public repository. Web development and builds with no configured model origin use the local assets. Electron and Capacitor include all existing model assets and resolve them relative to the app for offline analysis. A configured web build measured about 40 MiB, compared with about 1 GiB for the previous web build.
+The GitHub Pages workflow uses the repository variable `WEB_MODEL_BASE_URL` when set, or the exact commit's raw model directory for a public repository. Web development and builds with no configured model origin use the local assets. Desktop and Mobile builds include all existing model assets and resolve them relative to the app for offline analysis. A configured Web build measured about 40 MiB, compared with about 1 GiB for the previous Web build.
 
 See [analysis flow and frame memory](docs/analysis/frame-processing.md) for the GUI/CLI boundary, file contracts, and measured frame retention costs.
 
 ## Feature Registry Loading
 
-`FEATURE_REGISTRY` currently creates detector instances when `@apps/FeatureRegistry.ts` is imported. The heavy model files are still loaded later by each detector's `initialize()` method, but the registry eagerly allocates detector wrapper objects for every built-in model. If startup time or memory becomes an issue, the next structural improvement should be to replace detector instances with small factory functions while keeping the same UI model labels.
+`FEATURE_REGISTRY` currently creates detector instances when `frontend/shared/apps/FeatureRegistry.ts` is imported. The heavy model files are still loaded later by each detector's `initialize()` method, but the registry eagerly allocates detector wrapper objects for every built-in model. If startup time or memory becomes an issue, the next structural improvement should be to replace detector instances with small factory functions while keeping the same UI model labels.
 
 ## Structure Cleanup Decisions
 
-`src/_legacy` is excluded from lint and should remain read-only reference code until a specific migration or removal task is approved. New work should target `@apps`, `@packages`, and `@shared`.
+`frontend/shared/src/_legacy` is excluded from lint and should remain read-only reference code until a specific migration or removal task is approved. New work should target `frontend/shared/apps`, `frontend/shared/packages`, and `frontend/shared/shared`.
 
-`@shared/components/ui-brick` owns reusable React UI primitives and theme variables. The application installs global layout, focus, and control rules from `variables.ts`. The same module owns theme colors, typography, spacing, radii, and control shadows. Components consume those tokens in their style props. The general, navigation, and icon buttons share one implementation.
+`frontend/shared/shared/components/ui-brick` owns reusable React UI primitives and theme variables. The application installs global layout, focus, and control rules from `variables.ts`. The same module owns theme colors, typography, spacing, radii, and control shadows. Components consume those tokens in their style props. The general, navigation, and icon buttons share one implementation.
 
 See the [design system documentation](docs/design-system/README.md) for token values, usage, and control states.

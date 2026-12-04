@@ -7,18 +7,24 @@
   "type": "module",
   "main": "./out/main/index.js",
   "bin": {
-    "cv-val": "./out/cli/index.js"
+    "cv-val": "./out/cli/cv-val"
   },
   "scripts": {
     "dev": "vite dev --mode web",
-    "dev:electron": "node scripts/build-cli.mjs --desktop && electron-vite dev --mode desktop",
+    "dev:electron": "npm run build:native && node scripts/build-cli.mjs --desktop && electron-vite dev --mode desktop",
     "build:web": "vite build --mode web",
-    "build:electron": "vite build --mode desktop && electron-vite build --mode desktop && node scripts/build-cli.mjs --desktop",
+    "build:native": "node scripts/build-native.mjs",
+    "ensure:ffmpeg-build-tools": "node scripts/ensure-ffmpeg-build-tools.mjs",
+    "build:electron": "npm run build:native && vite build --mode desktop && electron-vite build --mode desktop && node scripts/build-cli.mjs --desktop",
     "build:mobile": "npx capacitor-assets generate & vite build --mode mobile",
     "build:ios": "npm run build:mobile && npx cap sync ios && npx cap open ios",
     "build:android": "npm run build:mobile && npx cap sync android && npx cap open android",
-    "dist": "electron-vite build --mode desktop && node scripts/build-cli.mjs --desktop && electron-builder",
+    "dist": "npm run package:electron",
+    "dist:cli": "npm run build:cli && npm run package:cli",
+    "package:electron": "npm run build:electron && electron-builder --publish never",
     "lint": "eslint .",
+    "test": "npm run test:ci",
+    "test:ci": "npm run test:data && npm run test:cli:analyze && npm run test:cli && npm run test:cli:models && npm run test:cli:options && npm run package:cli && node scripts/verify-cli-package.mjs",
     "test:data": "node scripts/verify-data-serialization.mjs",
     "cli": "node scripts/run-cli.mjs",
     "build:pose-helper": "node scripts/build-pose-helper.mjs",
@@ -46,6 +52,7 @@
       "output": "dist",
       "buildResources": "public"
     },
+    "extraResources": [{ "from": "out/native", "to": "native", "filter": ["cvval-cli", "cvval-cli.exe", "libonnxruntime.dylib", "libonnxruntime.so", "*.dll"] }, { "from": "public/external/plugins", "to": "plugins" }],
     "files": [
       "out/main/**",
       "out/preload/**",
@@ -54,8 +61,7 @@
       "out/desktop-cli/node_modules/**"
     ],
     "asarUnpack": [
-      "out/renderer/external/models/v2/engines/**",
-      "out/renderer/external/models/v2/shared-engines.json",
+      "out/renderer/external/models/v3/**",
       "out/desktop-cli/**"
     ],
     "icon": "desktop-ico.png",

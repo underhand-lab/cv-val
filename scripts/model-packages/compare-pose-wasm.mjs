@@ -42,13 +42,13 @@ try {
   const options = { bundle: true, platform: 'node', format: 'esm',
     banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" } };
   await Promise.all([
-    build({ ...options, entryPoints: ['@packages/cv-val/cli/wasm/worker.ts'], outfile: worker }),
+    build({ ...options, entryPoints: ['backend/javascript/packages/cv-val/cli/wasm/worker.ts'], outfile: worker }),
     build({ ...options, stdin: { resolveDir: process.cwd(), contents: `
-      export { readWasmManifest } from './@shared/models/wasm/package';
-      export { loadInstalledWasm } from './@shared/models/wasm/load-installed';
-      export { runWasmModel } from './@shared/models/wasm/runner';
-      export { createNodeWasmWorker } from './@packages/cv-val/cli/wasm/node';
-      export { MEDIAPIPE_LANDMARK_NAMES } from './@shared/models/pose-landmarks';
+      export { readWasmManifest } from './frontend/shared/shared/models/wasm/package';
+      export { loadInstalledWasm } from './frontend/shared/shared/models/wasm/load-installed';
+      export { runWasmModel } from './frontend/shared/shared/models/wasm/runner';
+      export { createNodeWasmWorker } from './backend/javascript/packages/cv-val/cli/wasm/node';
+      export { MEDIAPIPE_LANDMARK_NAMES } from './frontend/shared/shared/models/pose-landmarks';
     ` }, outfile: api }),
   ]);
   const { readWasmManifest, loadInstalledWasm, runWasmModel, createNodeWasmWorker, MEDIAPIPE_LANDMARK_NAMES } =

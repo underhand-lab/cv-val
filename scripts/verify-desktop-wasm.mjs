@@ -7,9 +7,12 @@ import { build } from 'esbuild';
 import electron from 'electron';
 
 const root = process.cwd();
-const [poseZip, poseVideo] = process.argv.slice(2).map(file => path.resolve(file));
-assert(process.argv.length === 2 || (process.argv.length === 4 && poseZip && poseVideo),
-  'Usage: node scripts/verify-desktop-wasm.mjs [<pose-zip> <pose-video>]');
+const pipelineMode = process.argv[2] === '--pipeline';
+const [zip, video] = process.argv.slice(pipelineMode ? 3 : 2).map(file => path.resolve(file));
+const [poseZip, poseVideo] = pipelineMode ? [] : [zip, video];
+const [pipelineZip, pipelineVideo] = pipelineMode ? [zip, video] : [];
+assert(process.argv.length === 2 || (process.argv.length === (pipelineMode ? 5 : 4) && zip && video),
+  'Usage: node scripts/verify-desktop-wasm.mjs [--pipeline] [<model-zip> <video>]');
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'cvval-desktop-wasm-'));
 function command(program, args, cwd = root) {
   const result = spawnSync(program, args, { cwd, encoding: 'utf8' });
@@ -41,6 +44,7 @@ try {
     const run = (input) => ipcRenderer.invoke('analysis:run', input, 'ball', 'red-marker');
     contextBridge.exposeInMainWorld('test', {
       run,
+      pipeline: (sessionId, model) => ipcRenderer.invoke('analysis:run', { sessionId }, 'pipeline', model),
       open: input => ipcRenderer.invoke('video:open', input),
       wait: id => ipcRenderer.invoke('video:wait', id),
       frame: (id, index) => ipcRenderer.invoke('video:frame', id, index),
@@ -61,8 +65,9 @@ try {
       import { join } from 'node:path';
       import { unlink, writeFile } from 'node:fs/promises';
       import { BrowserWindow, app } from 'electron';
-      import { DesktopCli } from './electron/desktop-cli';
-      import { registerAnalysis } from './electron/analysis';
+      import { DesktopCli } from './frontend/desktop/electron/desktop-cli';
+      import { registerAnalysis } from './frontend/desktop/electron/analysis';
+      import { readPipelineResult } from './backend/javascript/models/pipeline/result';
       const { CV_TEST_CONFIG } = process.env;
       const config = JSON.parse(CV_TEST_CONFIG);
       app.setPath('userData', config.profile);
@@ -108,6 +113,25 @@ try {
         const streamed = await window.webContents.executeJavaScript('window.test.analyzeSession(' + JSON.stringify(streaming.id) + ')');
         assert.equal(streamed.results.length, 80);
         await window.webContents.executeJavaScript('window.test.close(' + JSON.stringify(streaming.id) + ')');
+        if (config.pipelineZip) {
+          const installed = await cli.run({ op: 'install', kind: 'zip', source: config.pipelineZip });
+          const invoke = (method, ...args) => window.webContents.executeJavaScript(
+            'window.test.' + method + '(' + args.map(value => JSON.stringify(value)).join(',') + ')');
+          const session = await invoke('open', config.pipelineVideo);
+          const { pipeline } = await invoke('pipeline', session.id, installed.id);
+          assert.deepEqual(pipeline.frames.map(frame => frame.timestampUs), [0, 70_000, 170_000]);
+          const saved = JSON.stringify(pipeline);
+          await invoke('close', session.id);
+          await cli.sequence(async () => {
+            cli.discardAnalysisWorker();
+            await cli.run({ op: 'remove', id: installed.id });
+          });
+          const reopened = await readPipelineResult(saved);
+          assert.deepEqual(reopened, pipeline);
+          assert.ok(reopened.targets.ball);
+          assert.equal(reopened.targets['club.ball'].label, 'Custom ball');
+          assert.ok(reopened.frames.every(frame => frame.targets['club.ball']));
+        }
         if (config.poseZip) {
           const installed = await cli.sequence(async () => {
             cli.discardAnalysisWorker();
@@ -171,7 +195,7 @@ try {
     banner: { js: "import {createRequire} from 'node:module'; const require = createRequire(import.meta.url);" },
   });
 
-  const config = { root, modelZip, replacementZip, input, long, poseZip, poseVideo, preload: path.join(tmp, 'preload.cjs'),
+  const config = { root, modelZip, replacementZip, input, long, poseZip, poseVideo, pipelineZip, pipelineVideo, preload: path.join(tmp, 'preload.cjs'),
     finished: path.join(tmp, 'passed'), store: path.join(tmp, 'store'), profile: path.join(tmp, 'profile'),
     entry: path.join(root, 'out/desktop-cli/desktop-worker.mjs') };
   const env = { ...process.env, CV_TEST_CONFIG: JSON.stringify(config) };
@@ -179,8 +203,11 @@ try {
   const child = spawn(electron, [tmp], { env, stdio: 'inherit' });
   const timer = setTimeout(() => child.kill(), poseZip ? 180_000 : 90_000);
   try {
-    const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('close', resolve); });
-    assert.equal(code, 0, 'Electron IPC verification failed');
+    const { code, signal } = await new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', (code, signal) => resolve({ code, signal }));
+    });
+    assert.equal(code, 0, `Electron IPC verification failed (${signal ?? code})`);
     assert.equal(await readFile(config.finished, 'utf8'), 'passed');
   } finally {
     clearTimeout(timer);

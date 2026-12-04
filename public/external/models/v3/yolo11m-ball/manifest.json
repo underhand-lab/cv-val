@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 3,
+  "id": "yolo11m-ball",
+  "version": "3.1.0",
+  "label": "YOLO11m Ball",
+  "targets": {
+    "ball": {
+      "label": "Ball",
+      "schemaId": "ball.bbox.v2",
+      "schema": "assets/result.json"
+    }
+  },
+  "stages": [
+    {
+      "id": "prepare",
+      "type": "wasm",
+      "inputs": {
+        "frame": {
+          "type": "frame",
+          "from": "$input.frame"
+        }
+      },
+      "outputs": {
+        "tensor": "tensor",
+        "transform": "transform"
+      },
+      "module": "assets/prepare.wasm"
+    },
+    {
+      "id": "detect",
+      "type": "onnx",
+      "model": "assets/model.onnx",
+      "inputs": {
+        "x:0": {
+          "type": "tensor",
+          "from": "$prepare.tensor"
+        }
+      },
+      "outputs": {
+        "Identity:0": "tensor"
+      },
+      "modelParts": [
+        "assets/model-part-00.bin"
+      ]
+    },
+    {
+      "id": "map",
+      "type": "wasm",
+      "module": "assets/map.wasm",
+      "inputs": {
+        "detections": {
+          "type": "tensor",
+          "from": "$detect.Identity:0"
+        },
+        "transform": {
+          "type": "transform",
+          "from": "$prepare.transform"
+        }
+      },
+      "outputs": {
+        "result": "result"
+      }
+    }
+  ],
+  "outputs": {
+    "ball": "$map.result"
+  },
+  "files": [
+    {
+      "path": "assets/model.onnx",
+      "size": 67108864,
+      "sha256": "12d33af803351a8dbadafdb81d3edd3ef06ce0bab1be12b0310a7238f6285326"
+    },
+    {
+      "path": "assets/map.wasm",
+      "size": 1611,
+      "sha256": "b66c90e4a16ba2bec7ca1e6149e305a1149c1124678a3949fdb52324d18815a5"
+    },
+    {
+      "path": "assets/result.json",
+      "size": 294,
+      "sha256": "c5db97e08f7aec0cc65902dee4db7bf627be723a77e95c5cc0fb2b4e1b0405dc"
+    },
+    {
+      "path": "assets/model-part-00.bin",
+      "size": 13610387,
+      "sha256": "71ddbaaed2b48926eddace5de540cd8f703cb5b53bc65c7b5378c25a84448beb"
+    },
+    {
+      "path": "assets/prepare.wasm",
+      "size": 4916658,
+      "sha256": "c315600bc2b261c3f07ee7e406e50cecb8584928ce28fd998dccc267990fa844"
+    }
+  ]
+}

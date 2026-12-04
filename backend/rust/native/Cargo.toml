@@ -1,0 +1,23 @@
+[package]
+name = "cvval-native"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "cvval_native"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+jsonschema = { version = "0.18", default-features = false }
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "load-dynamic", "api-24"] }
+wasmi = "0.31.2"
+getrandom = "0.2"
+anyhow = "1"
+wasmtime = { version = "=25.0.3", default-features = false, features = ["cranelift", "runtime", "std"] }
+wasmparser = "=0.217.1"
+ffmpeg-next = { version = "=9.1.0", default-features = false, features = ["format", "codec", "software-scaling", "build"] }
+zip = { version = "=2.4.2", default-features = false, features = ["deflate"] }
+fs4 = "=1.1.0"

@@ -1,0 +1,25 @@
+# 배포 전 점검 목록
+
+개발 중 발견한 2·3단계 항목을 브랜치 작업 기록과 별도로 모읍니다. 배포 전 확인하고 처리 여부를 갱신합니다.
+
+## 2단계
+
+- [ ] Electron의 모델 설치·영상 열기·분석 취소와 세션 종료 시 남는 임시 파일을 배포 전에 확인한다. 개발 단계에서는 해당 실패 경로를 검증하지 않았다.
+
+- [ ] 범용 Wasm 매퍼가 기존 JS 실행기에서 거부하는 `frame` 입력을 허용할 가능성을 확인한다. 코드 검토에서 발견했으며 아직 재현하지 않았다. 관련 코드: [Rust 단계 실행기](backend/rust/native/src/generic_stage.rs), [JS 단계 실행기](backend/javascript/models/pipeline/runner.ts).
+
+## 3단계
+
+- [ ] Electron 개발 실행 시 `node:sqlite`의 실험 기능 경고를 확인한다. 모델 설치·영상 열기·분석은 정상 실행됐다.
+
+- [ ] macOS Rust 빌드의 QTKit 아키텍처 경고와 `rust-objcopy`의 `libLLVM` 누락 경고를 정리한다. 기존 빌드와 CLI 실행은 성공했다.
+
+## 배포 전 품질·성능 확인
+
+- [ ] Apple A18 Pro WebGPU에서 YOLO11L 및 YOLO11n의 추론 시 저장 버퍼 11개가 장치 제한 10개를 초과하는 문제를 확인한다. ONNX Runtime 초기화는 성공하며 현재 WebGL도 `int64` 미지원으로 CPU WASM에 폴백한다.
+- [ ] 기본 모델 13종과 실제 경기 영상의 정확도를 확인한다. 개발 단계에서 사용한 대표 공·자세 모델의 실행 통과를 전수 정확도 근거로 간주하지 않는다.
+- [ ] 배포 대상 OS·아키텍처의 ONNX Runtime 번들에서 GPU EP 파일 포함과 실제 노드 할당을 확인한다. 현재 macOS arm64 CoreML 대표 추론은 성공했으며, Windows DirectML·Linux x64 CUDA 번들과 GPU 없는 실제 장치의 CPU 폴백은 확인하지 않았다.
+- [ ] macOS 기본 임시 디렉터리에서 CoreML 세션 생성이 실패하는 조건을 재현하고 원인을 확인한다. 임시 경로를 별도 지정하면 CoreML 추론은 성공하며 실패 시 Rust 세션은 CPU로 폴백한다.
+- [ ] 대상 환경에서 GPU 가속과 CPU 폴백을 비교하고 FPS·메모리·디코딩·모델 준비·첫 결과 시간을 측정한다. 개발 단계에서는 GPU/CPU 성능 비교를 수행하지 않았다.
+
+- [ ] Linux x64에서 Vulkan 어댑터가 없는 환경의 기본 CLI ball 분석 및 CPU 재시도를 확인한다. Windows에서 GPU 초기화 비정상 종료의 CPU 재시도도 확인한다. [작업 기록](working/branch-refactor%252Farchitecture/tasks/137-rust-cli-gpu-fallback-plan.md)
