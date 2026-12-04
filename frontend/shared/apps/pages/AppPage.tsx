@@ -287,6 +287,8 @@ const AppPage: React.FC = () => {
 				}}
 				isProcessing={logic.isProcessing}
 				progress={logic.progress}
+				provider={logic.provider}
+				videoBackend={logic.videoBackend}
 				statusKey={`label-${logic.status}`}
 				errorMessage={modelError ?? logic.errorMessage}
 			/>

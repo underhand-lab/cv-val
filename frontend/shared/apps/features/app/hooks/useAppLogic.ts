@@ -31,6 +31,8 @@ export interface AppLogic {
   pluginStatuses: Record<string, string>;
   activeVideoSessionId?: string;
   progress: { current: number; total: number };
+  provider?: string;
+  videoBackend?: string;
   isProcessing: boolean;
   cancelProcessing: () => void;
   ballFrame: ReturnType<typeof useTrackBallFrame>;
@@ -70,7 +72,7 @@ export const useAppLogic = (): AppLogic => {
 
   useEffect(() => core.analysis.onPluginStatus?.(({ id, state }) => setPluginStatuses(current => ({ ...current, [id]: state }))), [core]);
 
-  const { status, progress, isProcessing, errorMessage, loadVideo, runRemoteInference, cancelProcessing } = useProcessor();
+  const { status, progress, provider, videoBackend, isProcessing, errorMessage, loadVideo, runRemoteInference, cancelProcessing } = useProcessor();
   const loadVideoWithSource: typeof loadVideo = useCallback(async (files, data) => {
     const result = await loadVideo(files, data, async () => {
       const file = files[0];
@@ -259,6 +261,8 @@ export const useAppLogic = (): AppLogic => {
     pluginStatuses,
     activeVideoSessionId: videoSession.current?.id,
     progress,
+    provider,
+    videoBackend,
     isProcessing,
     cancelProcessing: () => {
       if (analysisRunning.current) core.analysis.cancel();

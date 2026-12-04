@@ -11,7 +11,7 @@ import { runBrowserAnalysisPlugins } from './analysis-plugins';
 export async function runBrowserPipeline(
     model: string,
     frameAt: (index: number) => Promise<{ bitmap: ImageBitmap; timestampMs: number } | undefined>,
-    report: (current: number) => void,
+    report: (current: number, provider: 'webgpu' | 'webgl' | 'wasm') => void,
     signal: AbortSignal,
 ): Promise<PipelineResult> {
     const providers = ['webgpu', 'webgl', 'wasm'] as const;
@@ -33,7 +33,7 @@ class ProviderRetryError extends Error {}
 async function runPipeline(
     model: string,
     frameAt: (index: number) => Promise<{ bitmap: ImageBitmap; timestampMs: number } | undefined>,
-    report: (current: number) => void,
+    report: (current: number, provider: 'webgpu' | 'webgl' | 'wasm') => void,
     signal: AbortSignal,
     provider: 'webgpu' | 'webgl' | 'wasm',
 ): Promise<PipelineResult> {
@@ -43,7 +43,7 @@ async function runPipeline(
     try {
         const manifest = lease?.model.pipeline;
         if (!lease || !manifest) throw new Error('Model is not an installed pipeline package');
-        report(0);
+        report(0, provider);
         const paths = new Set(Object.values(manifest.targets).map(target => target.schema));
         for (const stage of manifest.stages) {
             if (stage.type === 'onnx') {
@@ -127,7 +127,7 @@ async function runPipeline(
             resultBytes += encoder.encode(JSON.stringify(observation)).byteLength;
             if (resultBytes > PIPELINE_RESULT_LIMIT) throw new Error('Pipeline result exceeds size limit');
             result.frames.push(observation);
-            report(result.frames.length);
+            report(result.frames.length, provider);
         }
         if (!result.frames.length) throw new Error('Video contains no frames');
         validatePipelineResult(result, manifest, new Map(Object.entries(targets)));

@@ -8,6 +8,7 @@ export interface Logger {
 export interface ProgressReporter {
   step(message: string): void;
   done(message: string): void;
+  meter(current: number, total: number | undefined, message: string): void;
 }
 
 export class CliLogger implements Logger {
@@ -31,7 +32,7 @@ export class CliLogger implements Logger {
 }
 
 export class CliProgressReporter implements ProgressReporter {
-  constructor(private logger: Logger) {}
+  constructor(private logger: Logger, private quiet = false) {}
 
   step(message: string): void {
     this.logger.debug(message);
@@ -39,5 +40,16 @@ export class CliProgressReporter implements ProgressReporter {
 
   done(message: string): void {
     this.logger.debug(message);
+  }
+
+  meter(current: number, total: number | undefined, message: string): void {
+    if (this.quiet) return;
+    const width = 24;
+    const ratio = total && total > 0 ? Math.min(current / total, 1) : 0;
+    const filled = total ? Math.round(width * ratio) : current % (width + 1);
+    const shownFilled = total ? filled : current % (width + 1);
+    const shownEmpty = total ? width - filled : width - shownFilled;
+    process.stderr.write(`\r${message} [${'#'.repeat(shownFilled)}${'-'.repeat(shownEmpty)}] ${current}${total ? `/${total}` : ' frames'}`);
+    if (total && current >= total) process.stderr.write('\n');
   }
 }

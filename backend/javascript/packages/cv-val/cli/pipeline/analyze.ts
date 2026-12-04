@@ -34,7 +34,8 @@ function exchange(worker: Worker, request: unknown, signal: AbortSignal, transfe
 
 export async function analyzePipeline(
   input: string, manifest: PipelineManifest, assets: Record<string, string>, entry: URL,
-  limit: number | undefined, signal: AbortSignal, cache?: FrameCache, progress?: (current: number) => void,
+  limit: number | undefined, signal: AbortSignal, cache?: FrameCache,
+  progress?: (current: number, total: number) => void,
 ) {
   const scope = new AbortController();
   const abort = () => scope.abort(signal.reason);
@@ -50,7 +51,8 @@ export async function analyzePipeline(
     const [targets, opened] = await Promise.all([preparing, opening]);
     source = opened;
     const { width, height } = cache?.video ?? opened!;
-    progress?.(0);
+    const total = limit;
+    progress?.(0, total);
     const result: PipelineResult = {
       schemaVersion: 1, packageId: manifest.id, packageVersion: manifest.version,
       targets: targets as PipelineResult['targets'], frames: [],
@@ -70,7 +72,7 @@ export async function analyzePipeline(
       resultBytes += Buffer.byteLength(JSON.stringify(frame));
       if (resultBytes > 128 * 1024 * 1024) throw new Error('Pipeline result exceeds size limit');
       result.frames.push(frame);
-      progress?.(result.frames.length);
+      progress?.(result.frames.length, total);
     }
     if (!result.frames.length) throw new Error('Video contains no frames');
     validatePipelineResult(result, manifest, new Map(Object.entries(result.targets)));

@@ -36,7 +36,7 @@ export interface VideoCore {
     analysis: {
         runSession(id: string, type: string, model: string): Promise<CoreAnalysisResult>;
         cancel(): void;
-        onProgress(listener: (current: number) => void): () => void;
+        onProgress(listener: (current: number, provider?: 'webgpu' | 'webgl' | 'wasm') => void): () => void;
         onPluginStatus?(listener: (status: { id: string; state: string }) => void): () => void;
     };
 }

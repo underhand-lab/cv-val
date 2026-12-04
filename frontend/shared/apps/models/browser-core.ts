@@ -18,7 +18,7 @@ export function createBrowserCore(): VideoCore {
     let job: AbortController | undefined;
     let counter = 0;
     const updates = new Set<(info: VideoSessionInfo) => void>();
-    const progresses = new Set<(current: number) => void>();
+    const progresses = new Set<(current: number, provider?: 'webgpu' | 'webgl' | 'wasm') => void>();
 
     function get(id: string) {
         if (!session || session.info.id !== id) throw new Error('The video session is closed');
@@ -179,7 +179,7 @@ export function createBrowserCore(): VideoCore {
                     const { runBrowserPipeline } = await import('./browser-pipeline');
                     const pipeline = await runBrowserPipeline(model,
                         index => waitForFrame(current, index, controller.signal),
-                        count => progresses.forEach(report => report(count)), controller.signal);
+                        (count, provider) => progresses.forEach(report => report(count, provider)), controller.signal);
                     return { results: pipeline.frames, pipeline };
                 } catch (error) {
                     if (error instanceof Event) throw new Error(errorMessage(error, `Analysis failed for model ${model}`), { cause: error });

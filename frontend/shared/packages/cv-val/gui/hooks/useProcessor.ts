@@ -10,6 +10,8 @@ export function useProcessor() {
     const [status, setStatus] = useState<string>("before-process");
     const [progress, setProgress] = useState({ current: 0, total: 0 });
     const [isProcessing, setIsProcessing] = useState(false);
+    const [provider, setProvider] = useState<string | undefined>();
+    const [videoBackend, setVideoBackend] = useState<string | undefined>();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const processor = useMemo(() => new Processor(), []);
@@ -30,6 +32,8 @@ export function useProcessor() {
     ): Promise<CVValData> => {
         setIsProcessing(true);
         setErrorMessage(null);
+        setProvider(undefined);
+        setVideoBackend(undefined);
         try {
             processor.setting(null as any, {
                 onState: (state) => setStatus(state),
@@ -43,6 +47,8 @@ export function useProcessor() {
             } else {
                 await processor.loadVideo(videoList, cvval);
             }
+            const backend = cvval.getVideoMetadata(0)?.backend;
+            if (typeof backend === 'string') setVideoBackend(backend);
             setStatus("video-loaded");
             // React의 상태 변경 감지를 위해 객체 참조를 새로 생성하여 반환합니다.
             return Object.assign(Object.create(Object.getPrototypeOf(cvval)), cvval);
@@ -67,6 +73,7 @@ export function useProcessor() {
     ): Promise<CVValData> => {
         setIsProcessing(true);
         setErrorMessage(null);
+        setProvider(undefined);
         try {
             processor.setting(detector, {
                 onState: (state) => setStatus(state),
@@ -88,7 +95,7 @@ export function useProcessor() {
     }, [processor]);
 
     const runRemoteInference = useCallback(async (
-        work: (report: (current: number) => void) => Promise<CoreAnalysisResult>,
+        work: (report: (current: number, provider?: string) => void) => Promise<CoreAnalysisResult>,
         type: string,
         cvval: CVValData,
         data: any,
@@ -98,10 +105,15 @@ export function useProcessor() {
         if (!images?.length) throw new Error("Load the source video before running analysis");
         setIsProcessing(true);
         setErrorMessage(null);
+        setProvider(undefined);
+        setVideoBackend(undefined);
         setStatus("video-loading");
         setProgress({ current: 0, total: images.length });
         try {
-            const results = await work(current => {
+            const results = await work((current, activeProvider) => {
+                if (activeProvider) setProvider(activeProvider);
+                const backend = cvval.getVideoMetadata(0)?.backend;
+                if (typeof backend === 'string') setVideoBackend(backend);
                 setStatus(current === 0 ? "model-loading" : "on-process");
                 setProgress({ current, total: Math.max(current, images.length) });
             });
@@ -142,6 +154,7 @@ export function useProcessor() {
         setProgress({ current: 0, total: 0 });
         setIsProcessing(false);
         setErrorMessage(null);
+        setProvider(undefined);
     }, []);
 
     const cancelProcessing = useCallback(() => {
@@ -149,5 +162,5 @@ export function useProcessor() {
         setStatus("cancelled");
     }, [processor]);
 
-    return { status, progress, isProcessing, errorMessage, loadVideo, runInference, runRemoteInference, cancelProcessing, reset };
+    return { status, progress, provider, videoBackend, isProcessing, errorMessage, loadVideo, runInference, runRemoteInference, cancelProcessing, reset };
 }

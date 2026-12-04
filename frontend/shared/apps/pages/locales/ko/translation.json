@@ -100,6 +100,8 @@
     "label-video-ready": "비디오 준비 완료",
     "label-model-loading": "모델 로드 중...",
     "label-on-process": "분석 중...",
+    "modelDevice": "모델 처리 장치: {{device}}",
+    "videoDevice": "영상 처리 경로: {{backend}}",
     "label-after-process": "분석 결과 정리 중...",
     "label-cancelled": "취소됨",
     "label-completed": "분석 완료",

@@ -19,6 +19,8 @@ interface VideoProcessorModalProps {
 	onCancel?: () => void;
 	isProcessing: boolean;
 	progress: { current: number; total: number };
+	provider?: string;
+	videoBackend?: string;
 	statusKey?: string;
 	modelProgress?: ModelProgress | null;
 	cancellingModel?: boolean;
@@ -36,6 +38,8 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 	onCancel,
 	isProcessing,
 	progress,
+	provider,
+	videoBackend,
 	statusKey,
 	modelProgress,
 	cancellingModel = false,
@@ -134,6 +138,9 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 						{!modelProgress && (
 							<p style={{ fontSize: '14px', color: '#666' }}>
 								{statusKey ? t(`status.${statusKey}`, statusKey) : ''}
+								{isProcessing && statusKey?.includes('video-loading') && ` · ${t('status.videoDevice', { backend: videoBackend ?? 'WebCodecs / MediaBunny', defaultValue: `Video decoder: ${videoBackend ?? 'WebCodecs / MediaBunny'}` })}`}
+								{isProcessing && (statusKey?.includes('model-loading') || statusKey?.includes('on-process')) && ` · ${t('status.modelDevice', { device: provider ? provider.toUpperCase() : 'GPU', defaultValue: `Model: ${provider ? provider.toUpperCase() : 'GPU'}` })}`}
+								{isProcessing && (statusKey?.includes('model-loading') || statusKey?.includes('on-process')) && videoBackend && ` · ${t('status.videoDevice', { backend: videoBackend, defaultValue: `Video decoder: ${videoBackend}` })}`}
 								{isProcessing && progress.total > 0 && ` : ${progress.current} / ${progress.total}`}
 							</p>
 						)}

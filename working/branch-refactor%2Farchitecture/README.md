@@ -6,6 +6,9 @@
 
 ## 작업 문서
 
+- [처리 장치 상태 문구 표시](tasks/131-processing-device-status.md) — CLI·GUI 처리 장치 및 실행 경로를 진행 문구에 연결 (완료)
+- [Rust 영상 하드웨어 디코딩 확인 및 계획](tasks/130-rust-video-hardware-decode.md) — OS별 FFmpeg 가속 경로·CPU 폴백 계획 조사 완료; 실제 프레임 검증은 입력 확장자에서 미도달
+- [Rust ONNX GPU 런타임 공급 확인 및 보완](tasks/129-rust-onnx-gpu-runtime.md) — GPU 우선 추론·CPU 폴백 현재 환경 검증 완료, 타 환경 점검은 배포 전 목록으로 이관
 - [Rust 빌드 산출물 ignore](tasks/128-ignore-rust-build-artifacts.md) — Cargo target 변경 노출 방지 (완료)
 - [작업 내용별 커밋 분리](tasks/127-commit-by-work.md) — 미커밋 변경을 기능 단위로 나누어 기록 (완료)
 - [Pose Heavy 배포 산출물 제외](tasks/126-exclude-pose-heavy-from-distribution.md) — 원본을 유지하고 웹·데스크톱·CLI 배포에서 제외 (완료)
