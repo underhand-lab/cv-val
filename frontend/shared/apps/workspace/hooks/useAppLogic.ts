@@ -1,31 +1,24 @@
 import { useState, useRef, useCallback, useEffect, useMemo, ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { collectTimelineMarkers, type TimelineEvent } from '@backend/cv-val/core/data/timeline-event';
-import { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import { AnalysisModule } from '@modules/types/analysis-module';
-import { createDesktopFrameReader, getDesktopVideo } from '@cv-val-ui/gui/browser/desktop-video';
+import { getDesktopVideo } from '@cv-val-ui/gui/browser/desktop-video';
 import { useProcessor } from '@cv-val-ui/gui/hooks/useProcessor';
-import { ANALYSIS_FILE_EXTENSIONS, convertAnalysisFile, restoreAnalysisFile } from '@cv-val-ui/compat/analysis-file-converters';
-import { desktopCompatibility, saveCompatibilityFile, type CompatibilitySession } from '@cv-val-ui/compat/desktop-session';
-import { registerAnalysisTools } from '@cv-val-ui/compat/tools/register';
-import type { VideoSessionInfo } from '@shared/video-core';
+import { useWorkspaceFiles } from './useWorkspaceFiles';
+import { CVValData } from '@backend/cv-val/core/data/cvval-data';
+import type { PipelineResult } from '@backend/pipeline/result';
+import { useWorkspaceVideoSession } from './useWorkspaceVideoSession';
 import { ALL_AVAILABLE_MODULES } from '@modules/ModuleRegistry';
-import { createBrowserCore } from '@apps/models/browser-core';
+import { createBrowserCore } from '@apps/browser-analysis/browser-core';
 import { applyPipelineOverlays } from '@apps/workspace/results/pipeline-overlays';
-import { PIPELINE_RESULT_LIMIT, type PipelineResult } from '@backend/pipeline/result';
-import { encodePrimaryResult, restoreSavedPipeline } from '../results/saved-pipeline';
 import { useTrackBallFrame } from '@modules/video/track-ball/hooks/useTrackBallFrame';
 import { useTrackBatFrame } from '@modules/video/track-bat/hooks/useTrackBatFrame';
 
 import { disabledBundledItems } from './useBundledItems';
 
-function enabledPluginResults(results?: Record<string, Record<string, unknown>>) {
-  if (!results) return undefined;
-  const excluded = new Set(disabledBundledItems('plugins'));
-  return Object.fromEntries(Object.entries(results).filter(([id]) => !excluded.has(id)));
-}
+import { enabledPluginResults, runWorkspaceAnalysis } from './workspace-analysis';
 
-export const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
+export { VIDEO_EXTENSIONS } from './useWorkspaceFiles';
 
 export interface AppLogic {
   processedData: CVValData;
@@ -70,7 +63,6 @@ export const useAppLogic = (): AppLogic => {
   const navigate = useNavigate();
   const state = location.state as { externalFile?: File; filePath?: string };
 
-  const openingFile = useRef<AbortController | undefined>(undefined);
   const [processedData, setProcessedData] = useState<CVValData>(() => new CVValData());
   const [currentIdx, setCurrentIdx] = useState(0);
   const [pipelineResult, setPipelineResult] = useState<PipelineResult | null>(null);
@@ -81,31 +73,6 @@ export const useAppLogic = (): AppLogic => {
     ...(!disabledBundledItems('modules').includes('Video') ? [{ ...ALL_AVAILABLE_MODULES.Video }] : [])
   ]);
   const [confValue, setConfValue] = useState(0.5);
-  const videoSession = useRef<{
-    id: string;
-    diskProtocol: boolean;
-    close(): void;
-    pendingClose?: ReturnType<typeof setTimeout>;
-  } | undefined>(undefined);
-  const compatibilitySession = useRef<CompatibilitySession | undefined>(undefined);
-  const pendingCompatibilityClose = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const closeCompatibility = useCallback(() => {
-    const session = compatibilitySession.current;
-    compatibilitySession.current = undefined;
-    if (session) desktopCompatibility()?.close(session.id);
-  }, []);
-  useEffect(() => {
-    clearTimeout(pendingCompatibilityClose.current);
-    clearTimeout(videoSession.current?.pendingClose);
-    return () => {
-      // A Fast Refresh can reattach this effect while retaining the video and analysis.
-      openingFile.current?.abort();
-      const session = videoSession.current;
-      if (session) session.pendingClose = setTimeout(() => session.close(), 0);
-      pendingCompatibilityClose.current = setTimeout(closeCompatibility, 0);
-    };
-  }, [closeCompatibility]);
-  const videoSource = useRef<Blob | undefined>(undefined);
   const analysisRunning = useRef(false);
   const core = useMemo(() => getDesktopVideo() ?? createBrowserCore(), []);
   const [editingType, setEditingType] = useState<'ball' | 'bat' | null>(null);
@@ -113,144 +80,14 @@ export const useAppLogic = (): AppLogic => {
   useEffect(() => core.analysis.onPluginStatus?.(({ id, state }) => setPluginStatuses(current => ({ ...current, [id]: state }))), [core]);
 
   const { status, progress, provider, videoDetails, isProcessing, errorMessage, loadVideo, runRemoteInference, cancelProcessing } = useProcessor();
-  const loadVideoWithSource = useCallback(async (files: FileList | Blob[], data: CVValData, opened?: VideoSessionInfo) => {
-    const result = await loadVideo(files, data, async () => {
-      const file = files[0];
-      videoSession.current?.close();
-      videoSession.current = undefined;
-      const info = opened ?? await core.video.open(file);
-      const { id, width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput } = info;
-      const metadata = { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput, cacheDisabled: info.cacheDisabled, decoding: !info.complete };
-      const reader = createDesktopFrameReader(core.video, info);
-
-      if (file instanceof File) data.setName(file.name);
-      data.setRawImgList(reader.images, 0);
-      data.setVideoMetadata([metadata]);
-      data.setFrameLeaseReader(reader.read);
-      const frameTime = core.video.frameTime;
-      if (frameTime) data.readFrameTime = index => frameTime(id, index);
-      const update = (latest: Awaited<ReturnType<typeof core.video.info>>) => {
-        if (latest.id !== id || videoSession.current?.id !== id) return;
-        reader.images.length = Math.max(reader.images.length, latest.frameCount);
-        metadata.frameCount = reader.images.length;
-        metadata.duration = latest.duration;
-        metadata.decoding = !latest.complete;
-        setProcessedData(current => current.getRawImgList(0) === reader.images
-          ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : current);
-      };
-      data.waitForVideo = async () => update(await core.video.wait(id));
-      const detach = core.video.onUpdate(update);
-      videoSession.current = { id, diskProtocol: !!info.frameToken, close() { detach(); reader.close(); } };
-      void core.video.info(id).then(update).catch(console.error);
-    });
-    videoSource.current = files[0];
-    return result;
-  }, [core, loadVideo]);
+  const sessions = useWorkspaceVideoSession(core, loadVideo, setProcessedData);
+  const { openingFile, videoSession, closeCompatibility, videoSource, loadVideoWithSource } = sessions;
   const ballFrame = useTrackBallFrame(processedData);
   const batFrame = useTrackBatFrame(processedData);
 
-  const loadData = useCallback(async (file: File, sourcePath?: string) => {
-    if (!file) return;
-    openingFile.current?.abort();
-    const controller = new AbortController();
-    openingFile.current = controller;
-    const { signal } = controller;
-    try {
-      if (file.name.toLowerCase().endsWith('.pipeline.json')) {
-        if (file.size > PIPELINE_RESULT_LIMIT) throw new Error('Pipeline result exceeds size limit');
-        const result = await restoreSavedPipeline(await file.text(), undefined, undefined, signal);
-        signal.throwIfAborted();
-        closeCompatibility();
-        videoSession.current?.close();
-        videoSession.current = undefined;
-        videoSource.current = undefined;
-        const standalone = new CVValData();
-        standalone.setName(file.name);
-        standalone.timelineEvents = result.events ?? [];
-        standalone.hiddenEventFrames = result.hiddenEventFrames ?? [];
-        standalone.setPluginResults(result.analysisTools ?? {});
-        setProcessedData(standalone);
-        setPipelineResult(result);
-        setPluginErrors(result.pluginErrors ?? []);
-        setCurrentIdx(0);
-        return;
-      }
-      if (VIDEO_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext))) {
-        closeCompatibility();
-        const result = await loadVideoWithSource([file], new CVValData());
-        setProcessedData(result);
-        setPipelineResult(null);
-        setCurrentIdx(0);
-        return "openProcessModal";
-      }
-      const previousSource = videoSource.current;
-      videoSource.current = undefined;
-      const api = desktopCompatibility();
-      const isCompatible = ANALYSIS_FILE_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext));
-      let opened: CompatibilitySession | undefined;
-      let converted: CVValData;
-      let savedPipeline: string | undefined;
-      try {
-        if (api && isCompatible) {
-          opened = await api.open(file, sourcePath);
-          const session = opened;
-          savedPipeline = session.header?.pipelineSize ? await api.pipeline(session.id) : undefined;
-          const restored = await restoreAnalysisFile(file.name, session.header, session.entries,
-            async index => new Blob([await api.read(session.id, index)]));
-          if (session.video) {
-            const metadata = restored.getAllVideoMetadata();
-            converted = await loadVideoWithSource([file], restored, session.video);
-            converted.setAllVideoMetadata(metadata);
-          } else converted = restored;
-        } else converted = await convertAnalysisFile(file, loadVideoWithSource, source => { savedPipeline = source; });
-        signal.throwIfAborted();
-      } catch (error) {
-        if (opened) api?.close(opened.id);
-        else videoSource.current = previousSource;
-        throw error;
-      }
-      closeCompatibility();
-      compatibilitySession.current = opened;
-
-      if (!opened?.video && !videoSource.current) {
-        videoSession.current?.close();
-        videoSession.current = undefined;
-      }
-      let restoredPipeline: PipelineResult | null = null;
-      if (savedPipeline) {
-        try {
-          restoredPipeline = await restoreSavedPipeline(savedPipeline, converted.getPluginResults(),
-            converted.getVideoMetadata(0)?.fps, signal);
-          converted.setPluginResults(restoredPipeline.analysisTools ?? {});
-          restoredPipeline = { ...restoredPipeline, events: converted.timelineEvents, hiddenEventFrames: converted.hiddenEventFrames };
-        } catch (error) {
-          signal.throwIfAborted();
-          setPluginErrors([{ id: 'saved-result', error: error instanceof Error ? error.message : String(error) }]);
-        }
-      }
-      signal.throwIfAborted();
-      if (!restoredPipeline) {
-        for (const [type] of converted.getDataStore().getEntries()) registerAnalysisTools(converted, type);
-      }
-      if (restoredPipeline || !savedPipeline) setPluginErrors(restoredPipeline?.pluginErrors ?? []);
-      setProcessedData(converted);
-      setPipelineResult(restoredPipeline);
-      setCurrentIdx(0);
-    } catch (err) {
-      if (signal.aborted) return;
-      console.error(err);
-      alert("데이터 파일을 불러오는 데 실패했습니다.");
-    } finally {
-      if (openingFile.current === controller) openingFile.current = undefined;
-    }
-  }, [closeCompatibility, loadVideoWithSource]);
-
-  const saveCompatibleData = async () => {
-    const session = compatibilitySession.current;
-    if (!session) return false;
-    await saveCompatibilityFile(session, processedData, encodePrimaryResult(pipelineResult));
-    return true;
-  };
+  const { loadData, saveCompatibleData } = useWorkspaceFiles(
+    sessions, processedData, pipelineResult, setProcessedData, setPipelineResult, setPluginErrors, setCurrentIdx,
+  );
 
   useEffect(() => {
     if (state?.externalFile) {
@@ -286,29 +123,13 @@ export const useAppLogic = (): AppLogic => {
       const analysisData = videoSession.current ? processedData : await loadVideoWithSource([source], new CVValData());
       const session = videoSession.current;
       if (!session) throw new Error('Could not open a core video session');
-      const result = await runRemoteInference(async (report, reportSaving) => {
-        const detach = core.analysis.onProgress(report);
-        const detachVideo = core.video.onUpdate(latest => {
-          if (session.diskProtocol && latest.id === session.id && !latest.complete) reportSaving(latest.frameCount);
-        });
-        try {
-          if (session.diskProtocol && analysisData.getVideoMetadata(0)?.decoding) reportSaving(analysisData.getFrameCnt());
-          const result = await core.analysis.runSession(session.id, 'pipeline', modelKey, disabledBundledItems('plugins'));
-          if (result.sessionId !== session.id || videoSession.current?.id !== session.id) {
-            throw new Error('Analysis result belongs to a different video session');
-          }
-          setPluginErrors(result.pluginErrors ?? []);
-          await analysisData.waitForVideo?.();
-          return {
-            ...result,
-            analysisTools: enabledPluginResults(result.analysisTools),
-            pipeline: result.pipeline && { ...result.pipeline, analysisTools: enabledPluginResults(result.pipeline.analysisTools) },
-          };
-        } finally {
-          detach();
-          detachVideo();
-        }
-      }, target, analysisData, undefined, pipeline => {
+      const result = await runRemoteInference((report, reportSaving) =>
+        runWorkspaceAnalysis({
+          core, session, modelKey, data: analysisData,
+          currentSessionId: () => videoSession.current?.id,
+          report, reportSaving, setPluginErrors,
+        }),
+        target, analysisData, undefined, pipeline => {
         const data = applyPipelineOverlays(analysisData, pipeline);
         setPipelineResult({ ...pipeline, events: data.timelineEvents, hiddenEventFrames: data.hiddenEventFrames });
         return data;
