@@ -1,3 +1,4 @@
+import { readHiddenEventFrames, readTimelineEvents, type TimelineEvent } from '../../packages/cv-val/core/data/timeline-event';
 import Ajv, { type ValidateFunction } from 'ajv';
 import { object, validTargetId, validTargetSchemaId, type PipelineManifest } from './manifest';
 
@@ -88,6 +89,8 @@ export interface PipelineResult {
   packageVersion: string;
   targets: Record<string, TargetSchema>;
   frames: (FrameTiming & { targets: Record<string, Observations> })[];
+  events?: readonly TimelineEvent[];
+  hiddenEventFrames?: readonly number[];
   analysisTools?: Record<string, Record<string, unknown>>;
   pluginErrors?: { id: string; error: string }[];
 }
@@ -146,5 +149,7 @@ export async function readPipelineResult(json: string): Promise<PipelineResult> 
   }
   const schemas = await readTargetSchemas({ targets: declarations }, async id => definitions.get(id)!);
   validatePipelineResult(result, { id: result.packageId, version: result.packageVersion }, schemas);
+  if (result.events !== undefined) result.events = readTimelineEvents(result.events);
+  if (result.hiddenEventFrames !== undefined) result.hiddenEventFrames = readHiddenEventFrames(result.hiddenEventFrames);
   return result;
 }

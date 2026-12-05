@@ -210,7 +210,9 @@ const AppPage: React.FC = () => {
 			/>
 			<PoloPlayback data={logic.processedData} index={logic.currentIdx} playing={playback.playing} speed={playback.speed}
 				onPrevious={playback.previous} onTogglePlay={playback.toggle} onNext={playback.next}
-				onSeek={playback.seek}
+				frameCount={playback.frameCount} onSeek={playback.seek}
+				onAddEvent={logic.addTimelineEvent} onSaveMemo={logic.updateTimelineEventMemo}
+				onRemoveEvent={logic.removeTimelineEvent} editingEventsDisabled={logic.isProcessing}
 			/>
 			{logic.pluginErrors.length > 0 && <Div role="alert" style={{ position: 'absolute', top: 12, right: 12, zIndex: 2000, background: 'var(--surface, white)', padding: 12, maxWidth: 420 }}>
 				{logic.pluginErrors.map(item => <div key={item.id}>{item.id}: {item.error}</div>)}

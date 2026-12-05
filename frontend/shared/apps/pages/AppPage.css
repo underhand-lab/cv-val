@@ -31,8 +31,10 @@
 
 .polo-playback-track {
     display: flex;
-    align-items: center;
-    height: 50px;
+    align-items: flex-end;
+    box-sizing: border-box;
+    height: calc(50px + var(--marker-rise));
+    padding-bottom: 4px;
 }
 
 .polo-playback-actions {

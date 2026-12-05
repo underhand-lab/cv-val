@@ -1,3 +1,4 @@
+import { readHiddenEventFrames, readTimelineEvents } from '@backend/cv-val/core/data/timeline-event';
 import { MediabunnyImageListToVideo } from "@shared/service/image-list-to-video/media-bunny";
 import { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import { IAnalysisData } from '@backend/cv-val/core/data/cvval-types';
@@ -54,6 +55,8 @@ export class CVValFileHandler {
             videoMetadata: cvValData.getAllVideoMetadata(),
             videoSize: videoBlob.size,
             analyses: analyses,
+            events: cvValData.timelineEvents,
+            hiddenEventFrames: cvValData.hiddenEventFrames,
             analysisTools: cvValData.getPluginResults(),
         };
 
@@ -83,6 +86,8 @@ export class CVValFileHandler {
         const headerJson = new TextDecoder().decode(buffer.slice(4, 4 + headerSize));
         const header = JSON.parse(headerJson);
         cvValData.setPluginResults(header.analysisTools ?? {});
+        cvValData.timelineEvents = readTimelineEvents(header.events);
+        cvValData.hiddenEventFrames = readHiddenEventFrames(header.hiddenEventFrames);
 
         // 2. 비디오 복원
         const videoStart = 4 + headerSize;

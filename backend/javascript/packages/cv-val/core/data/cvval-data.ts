@@ -3,6 +3,7 @@ import { AnalysisSource, AnalysisType, IAnalysisData, IAnalysisTool } from './cv
 import { CVValImageListManager } from './cvval-image-list-manager';
 import { CVValDataStore } from './cvval-data-store';
 import { CVValAnalysisToolManager } from './cvval-analysis-tool-manager';
+import type { TimelineEvent } from './timeline-event';
 
 export interface VideoFrameLease {
     image: ImageBitmap;
@@ -10,6 +11,8 @@ export interface VideoFrameLease {
 }
 
 export class CVValData {
+    timelineEvents: readonly TimelineEvent[] = [];
+    hiddenEventFrames: readonly number[] = [];
     waitForVideo?: () => Promise<void>;
     readFrameTime?: (index: number) => Promise<number>;
     private frameReader?: (index: number) => Promise<ImageBitmap>;
