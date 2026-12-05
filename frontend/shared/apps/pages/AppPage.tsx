@@ -29,7 +29,7 @@ import type { SearchableSelectHandle } from '@shared/components/SearchableSelect
 import PoloHeader, { type PoloAction } from '@apps/workspace/components/PoloHeader';
 import PoloFavorites, { moduleFavoriteId, usePoloFavorites } from '@apps/workspace/components/PoloFavorites';
 import { poloPanelRegistry, poloPanelTypes, usePoloPanelContent, type PoloPanelType } from '@apps/workspace/components/PoloPanelContent';
-import type { GenericPanelLayoutHandle } from '@packages/panel-layout/components/GenericPanelLayout';
+import type { GenericPanelLayoutHandle } from '@packages/panel-layout';
 import type { AnalysisModule } from '@modules/types/analysis-module';
 
 import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/workspace/hooks/useAppLogic';
