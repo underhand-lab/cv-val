@@ -14,6 +14,7 @@ import {
 import { usePanelTabPointerDrag } from '../hooks/usePanelTabPointerDrag';
 import { ResizeHandle, panelGap } from './ResizeHandle';
 import { GenericPanelRowContent } from './GenericPanelRowContent';
+import type { TabFadeMode } from './PanelTabOverflow';
 export type { 
   GenericPanelLayoutHandle, 
   LayoutItem, 
@@ -31,6 +32,7 @@ export interface GenericPanelLayoutProps<T> {
     id: string, // 내부에서 발급한 ID를 외부로 전달
     handlers: { onDragStart: () => void; onDragEnd: () => void }
   ) => React.ReactNode;
+  scrollableItem?: (item: T) => boolean;
   renderTabLabel?: (item: T, isActive: boolean, id: string) => React.ReactNode;
   onItemInit?: (item: T, id: string) => void;
   onItemCleanup?: (item: T, id: string) => void;
@@ -38,6 +40,8 @@ export interface GenericPanelLayoutProps<T> {
   onRemoveItem?: (item: T, id: string) => void;
   onReorderItems?: (newItems: T[]) => void;
   onAddItem?: () => Promise<T | undefined>;
+  addButtonStyle?: React.CSSProperties;
+  fadeOverflowTabs?: TabFadeMode;
   emptyPlaceholder?: React.ReactNode;
   labels?: {
     toVertical: string;

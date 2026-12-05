@@ -3,6 +3,7 @@ import closeIcon from '../assets/close.svg';
 import addIcon from '../assets/add.svg';
 import '../assets/icon-mask.css';
 import { panelTokens as uiTokens, panelColors as vars } from '../theme';
+import { PanelTabOverflow, type TabFadeMode } from './PanelTabOverflow';
 
 const Div = 'div';
 
@@ -13,8 +14,12 @@ export interface PanelGroupProps<T> {
   group: string[];
   itemsMap: Record<string, T>;
   activeTabId: string;
+  scrollable?: boolean;
   onSelectTab: (id: string) => void;
+  onInteract?: () => void;
   onAddItem?: () => void;
+  addButtonStyle?: React.CSSProperties;
+  fadeOverflowTabs?: TabFadeMode;
   onRemoveItem: (id: string) => void;
   renderItem: (item: T, handlers: any) => React.ReactNode;
   renderTabLabel?: (item: T, isActive: boolean) => React.ReactNode;
@@ -39,8 +44,12 @@ export function PanelGroup<T>({
   group,
   itemsMap,
   activeTabId,
+  scrollable,
   onSelectTab,
+  onInteract,
   onAddItem,
+  addButtonStyle,
+  fadeOverflowTabs,
   onRemoveItem,
   renderItem,
   renderTabLabel,
@@ -62,6 +71,7 @@ export function PanelGroup<T>({
     <Div
       data-panel-column={cIdx}
       data-panel-row={rIdx}
+      onClickCapture={onInteract}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -74,7 +84,7 @@ export function PanelGroup<T>({
         minWidth: 0,
         minHeight: 0,
         boxSizing: "border-box",
-        touchAction: "none", // 모바일 드래그 중 브라우저 기본 스크롤/제스처 차단
+        touchAction: scrollable ? "auto" : "none",
       }}
       onDragEnter={(e) => e.preventDefault()} // 드롭 타겟 활성화를 위해 필요
       onDragOver={(e) => {
@@ -96,7 +106,6 @@ export function PanelGroup<T>({
           backgroundColor: vars.background,
           zIndex: 100,
           minHeight: "32px",
-          paddingTop: uiTokens.space.xs,
           flexDirection: "row",
           WebkitTapHighlightColor: "transparent", // 모바일 터치 하이라이트 제거
           touchAction: "none",
@@ -110,7 +119,9 @@ export function PanelGroup<T>({
         }}
       >
         {/* Scrollable Tab List */}
+        <PanelTabOverflow mode={fadeOverflowTabs}>
         <Div
+          data-panel-tab-list
           style={{
             display: "flex",
             overflowX: "auto",
@@ -133,6 +144,7 @@ export function PanelGroup<T>({
               <Div
                 key={id}
                 data-panel-tab={iIdx}
+                data-panel-tab-active={isActive || undefined}
                 draggable={true}
                 onDragStart={(e) => onTabDragStart(iIdx, e)}
                 onDragEnd={onDragEnd}
@@ -143,7 +155,7 @@ export function PanelGroup<T>({
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  backgroundColor: isActive ? vars.box : vars.surface,
+                  backgroundColor: isActive ? vars.box : "transparent",
                   borderTopLeftRadius: uiTokens.radius.sm,
                   borderTopRightRadius: uiTokens.radius.sm,
                   minWidth: "fit-content",
@@ -161,7 +173,7 @@ export function PanelGroup<T>({
                     style={{
                       fontSize: "12px",
                       color: vars.text,
-                      fontWeight: isActive ? "bold" : "normal",
+                      fontWeight: "bold",
                       pointerEvents: "none", // 글자 선택 방지
                       userSelect: "none",
                       WebkitUserSelect: "none",
@@ -172,7 +184,7 @@ export function PanelGroup<T>({
                     {(item as any).title ?? ((item as any).name || id)}
                   </span>
                 )}
-                <Div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <Div className="panel-layout-tab-action">
                   <button
                     type="button"
                     aria-label={labels.close}
@@ -188,6 +200,7 @@ export function PanelGroup<T>({
             );
           })}
         </Div>
+        </PanelTabOverflow>
 
         {onAddItem && (
           <button
@@ -201,6 +214,7 @@ export function PanelGroup<T>({
               borderRadius: 0,
               display: 'flex',
               alignItems: 'center',
+              ...addButtonStyle,
             }}
           >
             <span aria-hidden="true" className="panel-layout-asset-icon" style={{
