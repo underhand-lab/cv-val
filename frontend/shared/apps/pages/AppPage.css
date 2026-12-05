@@ -8,16 +8,31 @@
     user-select: text;
 }
 
-.polo-app .panel-layout-tab-overflow {
-    --polo-tab-end-gap: 20px;
+.polo-app > .generic-panel-container {
+    margin-block-start: 4px;
 }
 
-.polo-app .panel-layout-tab-overflow > [data-panel-tab-list] {
-    padding-inline-end: var(--polo-tab-end-gap);
+.polo-app [data-panel-tab-list] + .panel-layout-icon-button {
+    position: relative;
+    z-index: 2;
 }
 
-.polo-app .panel-layout-tab-overflow > .panel-layout-tab-fade.is-right {
-    width: var(--polo-tab-end-gap);
+.polo-app [data-panel-tab-list] + .panel-layout-icon-button::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    right: 100%;
+    --tab-radius: var(--panel-corner-radius);
+    --tab-edge-color: var(--panel-background);
+    width: calc(2 * var(--tab-radius));
+    pointer-events: none;
+    background:
+        linear-gradient(var(--tab-edge-color) 0 0)
+            right top / var(--tab-radius) calc(100% - var(--tab-radius)) no-repeat,
+        radial-gradient(circle at bottom left, transparent calc(var(--tab-radius) - .5px), var(--tab-edge-color) var(--tab-radius))
+            left top / var(--tab-radius) var(--tab-radius) no-repeat,
+        radial-gradient(circle at top right, var(--tab-edge-color) calc(var(--tab-radius) - .5px), transparent var(--tab-radius))
+            right bottom / var(--tab-radius) var(--tab-radius) no-repeat;
 }
 
 .playback-controls {

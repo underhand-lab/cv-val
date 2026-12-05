@@ -107,7 +107,7 @@ const PanelModuleContainer: React.FC<Props> = ({
 
   return (
     <GenericPanelLayout
-      fadeOverflowTabs="right"
+      addButtonStyle={{ paddingInlineStart: 0 }}
       resizeLocked={popupOpen}
       controlLabels={{ close: t('common.close', 'Close'), add: t('common.addTool', 'Add Tool') }}
       style={{

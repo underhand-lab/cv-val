@@ -43,3 +43,19 @@
 - [구조 후속 개선 변경의 작업별 커밋](tasks/021-structure-followup-commits.md) · 완료
 
 - [패널 디자인 회귀 복원](tasks/022-panel-design-restore.md) · 완료
+
+- [패널 탭 제목 줄바꿈 조사](tasks/023-panel-tab-wrapping.md) · 완료
+
+- [패널 탭 제목 한 줄 유지](tasks/024-panel-tab-nowrap.md) · 완료
+
+- [검색과 패널 사이 여백 추가](tasks/025-search-panel-spacing.md) · 완료
+
+- [탭 스크롤 끝 둥근 모서리](tasks/026-panel-tab-rounded-edge.md) · 완료
+
+- [탭 목록 우하단 곡선과 추가 버튼 여백](tasks/027-panel-tab-end-and-add-spacing.md) · 완료
+
+- [탭 목록 하단 연결 곡선 방향 수정](tasks/028-tab-bottom-curve-direction.md) · 완료
+
+- [추가 버튼 왼쪽 여백 제거](tasks/029-add-button-padding-side.md) · 완료
+
+- [활성 탭 왼쪽 연결 곡선 복원](tasks/030-panel-tab-left-join.md) · 완료

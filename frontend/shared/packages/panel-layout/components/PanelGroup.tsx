@@ -167,6 +167,7 @@ export function PanelGroup<T>({
                   borderTopLeftRadius: "var(--panel-corner-radius)",
                   borderTopRightRadius: "var(--panel-corner-radius)",
                   minWidth: "fit-content",
+                  whiteSpace: "nowrap",
                   userSelect: "none",
                   transition: "all 0.1s",
                   opacity: isActive ? 1 : 0.6,

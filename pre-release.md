@@ -20,6 +20,12 @@
 
 - [ ] macOS Rust 빌드의 QTKit 아키텍처 경고와 `rust-objcopy`의 `libLLVM` 누락 경고를 정리한다. 기존 빌드와 CLI 실행은 성공했다.
 
+- [ ] 실제 앱에서 패널 분할선을 드래그할 때 긴 탭 제목이 한 줄을 유지하고 탭 목록을 가로로 스크롤할 수 있는지 확인한다. macOS Chrome 재현 HTML에서는 두 동작을 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/024-panel-tab-nowrap.md)
+
+- [ ] 실제 앱에서 탭 목록 우하단이 추가 버튼 앞에서 바깥쪽으로 펼쳐져 패널 본문에 이어지고 버튼 왼쪽 패딩이 제거되고 오른쪽 패딩은 기본값인지 확인한다. Chrome 재현 화면에서 곡선 방향, 스크롤, 버튼 영역을 확인했다. [곡선 작업 기록](working/branch-docs%252Fdependency-docs/tasks/028-tab-bottom-curve-direction.md) · [패딩 작업 기록](working/branch-docs%252Fdependency-docs/tasks/029-add-button-padding-side.md)
+
+- [ ] 실제 앱에서 활성 탭을 왼쪽 스크롤 경계까지 이동해 연결 곡선이 점차 줄어들어 직선이 되는지 확인한다. Chrome 재현에서는 반경 변화와 직선 연결을 확인했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/030-panel-tab-left-join.md)
+
 ## 배포 전 품질·성능 확인
 
 - [ ] Apple A18 Pro WebGPU에서 YOLO11L 및 YOLO11n의 추론 시 저장 버퍼 11개가 장치 제한 10개를 초과하는 문제를 확인한다. ONNX Runtime 초기화는 성공하며 현재 WebGL도 `int64` 미지원으로 CPU WASM에 폴백한다.
