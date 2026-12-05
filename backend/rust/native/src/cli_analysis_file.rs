@@ -64,6 +64,7 @@ pub fn run(
         for item in payload["analyses"].as_array().into_iter().flatten() {
             cursor = cursor.saturating_add(item["size"].as_u64().unwrap_or(0) as usize);
         }
+        cursor = cursor.saturating_add(payload["pipelineSize"].as_u64().unwrap_or(0) as usize);
         if cursor != bytes.len() {
             warning(
                 &mut warnings,

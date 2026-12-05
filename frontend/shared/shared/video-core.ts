@@ -1,15 +1,7 @@
 import type { PipelineResult } from '../../../backend/javascript/models/pipeline/result';
 
-export interface VideoSessionMetadata {
-    width: number;
-    height: number;
-    fps: number;
-    duration: number;
-    frameCount: number;
-    backend?: 'ffmpeg' | 'mediabunny' | 'wasm' | 'webcodecs';
-    decodingDevice?: 'cpu' | 'unknown';
-    decodingOutput?: 'rgb24-cache' | 'image-bitmap';
-}
+import type { VideoSessionMetadata } from '@backend/cv-val/core/video-session';
+export type { VideoSessionMetadata } from '@backend/cv-val/core/video-session';
 
 export interface VideoSessionInfo extends VideoSessionMetadata {
     id: string;

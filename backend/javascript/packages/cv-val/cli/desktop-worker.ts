@@ -6,7 +6,7 @@ import { analyzePipeline } from './pipeline/analyze';
 import { openNativePipeline } from './pipeline/model';
 import { ModelResolver } from './adapters/model-resolver';
 import { cliModelStore, installModelPackage } from './adapters/model-store';
-import { downloadModel, modelCatalog } from '../../../../../frontend/desktop/electron/models/catalog-download';
+import { downloadModel, modelCatalog } from '../../../models/node/catalog-download';
 import type { DesktopRequest, DesktopResponse } from './desktop-contract';
 
 const persistent = process.argv.includes("--persistent");
@@ -19,7 +19,7 @@ function send(message: DesktopResponse) {
 async function execute(request: DesktopRequest, signal: AbortSignal) {
   const store = cliModelStore(process.env.CV_VAL_BUNDLED_MODEL_ROOT);
   const transfer = { signal, onProgress: progress => send({ kind: 'transfer', progress }) } satisfies
-    import('@shared/models/contract').ModelTransfer;
+    import('../../../models/shared/contract').ModelTransfer;
   switch (request.op) {
     case 'save-video': return ensureFrameDirectory(request.input, request.cachePath, signal, {
       maxBytes: request.maxBytes, hash: request.sourceSha256, ready: cache => send({ kind: 'video-ready', cache }),

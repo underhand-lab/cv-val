@@ -1,5 +1,5 @@
 import type { Tensor } from 'onnxruntime-web';
-import { inspectMemory } from '@shared/models/wasm/module';
+import { inspectMemory } from '../shared/wasm/module';
 import type { PipelineFrame } from './runner';
 
 const outputLimit = 64 * 1024 * 1024;

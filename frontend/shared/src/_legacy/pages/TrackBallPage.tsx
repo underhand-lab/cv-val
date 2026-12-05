@@ -12,7 +12,7 @@ import {
 
 // 라이브러리 import
 import { CVValData, IAnalysisTool } from '@/features/cv-val/core/cvval-data';
-import { AnalysisModule } from '@features/cv-val/types/analysis-module';
+import { AnalysisModule } from '@modules/types/analysis-module';
 
 import { useProcessor } from '@features/cv-val/hooks/useProcessor';
 import { useModuleLoader } from '@/features/cv-val/hooks/useModuleLoader';
@@ -21,16 +21,16 @@ import AnalysisGridContainer from '@/features/cv-val/component/analysis-containe
 import VideoProcessorModal from '@/features/cv-val/component/video-processor-modal';
 import TrackingEditorModal from '@/features/cv-val/component/tracking-editor-modal';
 
-import { VideoModuleBuilder } from '@/features/cv-val/modules/VideoModule';
-import TableModule from "@features/cv-val/modules/TableModule"
+import { VideoModuleBuilder } from '@modules/VideoModule';
+import TableModule from "@modules/TableModule"
 
-import { TrackBallData } from "@features/track-ball/core/track-ball-data";
-import * as BallDetector from '@features/track-ball/core/ball-detector/index';
-import { DetectedObject } from '@features/track-ball/types';
-import * as Analysis from "@features/track-ball/tool/analysis";
-import { useTrackBallFrame } from '@features/track-ball/hooks/useTrackBallFrame';
+import { TrackBallData } from "@cv-val-ui/compat/track-ball/data/track-ball-data";
+import * as BallDetector from '@apps/models/legacy/track-ball/detector/index';
+import { DetectedObject } from '@cv-val-ui/compat/track-ball/types';
+import * as Analysis from "@cv-val-ui/compat/tools/track-ball/video-tool/analysis";
+import { useTrackBallFrame } from '@modules/video/track-ball/hooks/useTrackBallFrame';
 
-import { TrackBallVideoPlugin } from '@/features/track-ball/plugin/TrackBallVideoPlugin';
+import { TrackBallVideoPlugin } from '@modules/video/TrackBallVideoPlugin';
 
 
 interface LocationState {

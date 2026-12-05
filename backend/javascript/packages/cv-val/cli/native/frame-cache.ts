@@ -2,8 +2,8 @@ import { open, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openVideoSource } from './video-source';
 
-import type { VideoSessionMetadata } from '@shared/video-core';
-export type { VideoSessionMetadata } from '@shared/video-core';
+import type { VideoSessionMetadata } from '../../core/video-session';
+export type { VideoSessionMetadata } from '../../core/video-session';
 
 export interface FrameCache {
   file: string;

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "WebWorker"],
+    "types": ["node"]
+  },
+  "include": [
+    "backend/javascript/models/node/**/*.ts",
+    "backend/javascript/packages/cv-val/compat/**/*.ts"
+  ]
+}

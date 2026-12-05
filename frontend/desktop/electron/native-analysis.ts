@@ -16,8 +16,14 @@ export class NativeAnalysis {
   close() {
     this.lines?.close();
     this.lines = undefined;
-    this.child?.kill();
+    const child = this.child;
     this.child = undefined;
+    if (child && child.exitCode === null && child.signalCode === null) {
+      const timeout = setTimeout(() => child.kill(), 10_000);
+      timeout.unref();
+      child.once('close', () => clearTimeout(timeout));
+      child.stdin.end();
+    }
   }
 
   run(packagePath: string, cache: FrameCache, signal?: AbortSignal, progress?: (current: number) => void, manifest?: PipelineManifest): Promise<unknown> {
@@ -65,7 +71,8 @@ export class NativeAnalysis {
         this.close();
         reject(signal?.aborted ? new Error('Processing cancelled') : error);
       };
-      const closed = (code: number | null) => failed(new Error(stderr.trim() || `Native analysis service exited (${code})`));
+      const closed = (code: number | null, exitSignal: NodeJS.Signals | null) =>
+        failed(new Error(stderr.trim() || `Native analysis service exited (${exitSignal ?? code})`));
       const log = (chunk: Buffer) => { stderr = (stderr + chunk.toString()).slice(-4096); };
       const receive = (line: string) => {
         let reply: Reply;

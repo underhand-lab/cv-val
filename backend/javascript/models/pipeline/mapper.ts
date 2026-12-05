@@ -1,4 +1,4 @@
-import { inspectMemory } from '@shared/models/wasm/module';
+import { inspectMemory } from '../shared/wasm/module';
 
 const outputLimit = 1024 * 1024;
 export async function openMapper(bytes: Uint8Array<ArrayBuffer>) {

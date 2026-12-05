@@ -1,5 +1,5 @@
-import { workerHandler } from './worker-protocol';
-import type { Request, Response } from './worker-protocol';
+import { workerHandler } from '../../../../../backend/javascript/models/shared/wasm/worker-protocol';
+import type { Request, Response } from '../../../../../backend/javascript/models/shared/wasm/worker-protocol';
 import { webglEngineHost } from './webgl-engine-host';
 
 const scope = globalThis as unknown as {

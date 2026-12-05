@@ -1,6 +1,7 @@
+import { modelChannels } from './channels';
 import type { WebContents } from 'electron';
-import type { ModelTransfer } from '../../../shared/shared/models/contract';
-import { checkTransfer, transferError } from '../../../shared/shared/models/transfer';
+import type { ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
+import { checkTransfer, transferError } from '../../../../backend/javascript/models/shared/transfer';
 
 export class DesktopTransfers {
     private readonly running = new Map<string, AbortController>();
@@ -22,7 +23,7 @@ export class DesktopTransfers {
         const transfer: ModelTransfer = {
             signal: controller.signal,
             onProgress(progress) {
-                if (!owner.isDestroyed()) owner.send('models:progress', requestId, progress);
+                if (!owner.isDestroyed()) owner.send(modelChannels.modelsProgress, requestId, progress);
             },
         };
         this.running.set(key, controller);

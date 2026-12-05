@@ -4,11 +4,17 @@
 
 ## 2단계
 
+- [ ] Desktop 영상 분석 중 모델 목록을 요청했을 때 `Analysis is already running` 오류가 발생한 CI 로그를 확인한다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/032-desktop-smoke-test.md)
+
+- [ ] Electron GUI에서 호환 분석 파일 열기, 포함 영상 재생, 저장 대화상자, 취소 후 세션 정리를 확인한다. 캐시와 파일 왕복은 로컬 자동 검증에서 확인했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/006-feature-plugin-module-plan.md)
+
 - [ ] Electron의 모델 설치·영상 열기·분석 취소와 세션 종료 시 남는 임시 파일을 배포 전에 확인한다. 개발 단계에서는 해당 실패 경로를 검증하지 않았다.
 
 - [ ] 범용 Wasm 매퍼가 기존 JS 실행기에서 거부하는 `frame` 입력을 허용할 가능성을 확인한다. 코드 검토에서 발견했으며 아직 재현하지 않았다. 관련 코드: [Rust 단계 실행기](backend/rust/native/src/generic_stage.rs), [JS 단계 실행기](backend/javascript/models/pipeline/runner.ts).
 
 ## 3단계
+
+- [ ] `verify-wasm-backend.mjs`의 v2 설치용 테스트 데이터를 현행 v3 설치 계약에 맞춘다. CLI와 Chrome의 대표 v3 분석은 통과했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/017-project-structure-plan.md)
 
 - [ ] 웹 분석에서 모델 전송 중 취소가 일반 오류와 함께 표시되는 경로를 확인한다. 분석은 중단되며 다시 시작할 수 있다. [작업 기록](working/branch-feat%252Fpolo-ui-system/tasks/005-polo-glass-controls.md)
 
@@ -16,7 +22,15 @@
 
 - [ ] macOS Rust 빌드의 QTKit 아키텍처 경고와 `rust-objcopy`의 `libLLVM` 누락 경고를 정리한다. 기존 빌드와 CLI 실행은 성공했다.
 
+- [ ] 실제 앱에서 패널 분할선을 드래그할 때 긴 탭 제목이 한 줄을 유지하고 탭 목록을 가로로 스크롤할 수 있는지 확인한다. macOS Chrome 재현 HTML에서는 두 동작을 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/024-panel-tab-nowrap.md)
+
+- [ ] 실제 앱에서 탭 목록 우하단이 추가 버튼 앞에서 바깥쪽으로 펼쳐져 패널 본문에 이어지고 버튼 왼쪽 패딩이 제거되고 오른쪽 패딩은 기본값인지 확인한다. Chrome 재현 화면에서 곡선 방향, 스크롤, 버튼 영역을 확인했다. [곡선 작업 기록](working/branch-docs%252Fdependency-docs/tasks/028-tab-bottom-curve-direction.md) · [패딩 작업 기록](working/branch-docs%252Fdependency-docs/tasks/029-add-button-padding-side.md)
+
+- [ ] 실제 앱에서 활성 탭을 왼쪽 스크롤 경계까지 이동해 연결 곡선이 점차 줄어들어 직선이 되는지 확인한다. Chrome 재현에서는 반경 변화와 직선 연결을 확인했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/030-panel-tab-left-join.md)
+
 ## 배포 전 품질·성능 확인
+
+- [ ] 후속 GitHub Actions 로그에서 Ubuntu 24.04 x64의 CLI 검사를 지나 Electron 검사가 실행된 것을 확인했다. Xvfb에서 Rust service 내부 CPU 재시도와 Desktop smoke test 통과를 확인하고, Ubuntu 26.04에서 첫 ball 분석 워커를 종료시킨 SIGILL의 위치와 원인을 확인한다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/031-verify-pr-smoke-test.md)
 
 - [ ] Apple A18 Pro WebGPU에서 YOLO11L 및 YOLO11n의 추론 시 저장 버퍼 11개가 장치 제한 10개를 초과하는 문제를 확인한다. ONNX Runtime 초기화는 성공하며 현재 WebGL도 `int64` 미지원으로 CPU WASM에 폴백한다.
 - [ ] 기본 모델 13종과 실제 경기 영상의 정확도를 확인한다. 개발 단계에서 사용한 대표 공·자세 모델의 실행 통과를 전수 정확도 근거로 간주하지 않는다.
@@ -33,3 +47,7 @@
 - [ ] 모바일 터치 드래그 및 Windows·Linux 브라우저에서 패널 탭 재정렬을 확인한다. macOS Chrome의 마우스 드래그 검증은 통과했다. [작업 기록](working/branch-feat%252Fpanel-tab-improve/tasks/001-reorder-panel-tabs.md)
 
 - [ ] 실제 영상에서 타임라인 쐐기의 호버 확대, 마우스·키보드 탐색과 겹치는 쐐기 조작을 확인하고, 공 첫 등장·재등장·방향 전환 감지 기준을 조정한다. 개발 단계에서는 묶음 WASM과 합성 프레임, 파일 왕복, 타임라인 렌더링을 검증했다. [작업 기록](working/branch-feat%252Fwedge/tasks/001-event-wedges.md)
+
+- [ ] 구조 개선 이후 Linux PR의 Electron 실행 검사, Mobile 기기에서의 Capacitor 동기화·실행, macOS·Windows 배포 설치 파일과 업로드 경로를 확인한다. 로컬에서는 Web·Mobile 번들, macOS Electron 실행과 앱 디렉터리 패키징을 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/020-project-structure-followup-plan.md)
+
+- [ ] 브라우저, Electron 및 모바일 WebView에서 활성 탭과 패널 본문의 연결 곡선, 레이아웃 버튼 스타일, 추가 버튼 위치를 확인한다. 웹 번들의 패널 소스와 스타일 포함은 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/022-panel-design-restore.md)

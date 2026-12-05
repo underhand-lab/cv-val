@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createPresentationOrder } from '../frontend/shared/apps/models/presentation-order.ts';
+import { createPresentationOrder } from '../frontend/shared/apps/browser-analysis/presentation-order.ts';
 
 const order = createPresentationOrder([0, 90, 30, 60, 90, 150]);
 const push = (timestampUs, label = String(timestampUs)) => order.push({ timestampUs, label });

@@ -14,7 +14,7 @@ try {
   await build({ stdin: { resolveDir: process.cwd(), contents: `
     export * from './frontend/desktop/electron/native-analysis';
     export * from './frontend/desktop/electron/native-model-analysis';
-    export * from './frontend/desktop/electron/models/store';
+    export * from './backend/javascript/models/node/store';
     export * from './backend/javascript/packages/cv-val/cli/adapters/model-resolver';
   ` }, bundle: true, platform: 'node', format: 'esm', outfile: bundle,
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" } });

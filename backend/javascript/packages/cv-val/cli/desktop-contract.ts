@@ -1,5 +1,5 @@
 import type { FrameCache } from './native/frame-cache';
-import type { ModelProgress } from '@shared/models/contract';
+import type { ModelProgress } from '../../../models/shared/contract';
 
 export type DesktopRequest =
   | { op: 'save-video'; input: string; cachePath: string; maxBytes: number; sourceSha256: string }

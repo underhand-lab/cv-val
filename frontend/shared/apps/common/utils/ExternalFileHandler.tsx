@@ -37,6 +37,8 @@ const ElectronFileHandler: React.FC = () => {
       if (content) {
         const blob = new Blob([content]);
         file = new File([blob], fileName);
+      } else if (filePath && /\.(cvp|cvbl|cvbt|cvval)$/i.test(fileName)) {
+        file = new File([], fileName);
       }
 
       // 모든 파일 타입에 대해 동일한 경로(/)로 상태만 전달합니다.

@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import { builtinModules } from 'node:module';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 // @ts-ignore: 플러그인 타입 선언이 없는 경우를 대비
@@ -7,6 +8,10 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import type { Linter } from 'eslint';
+
+const nodeImports = [...builtinModules, 'electron'].map(name => ({
+  name, message: 'Keep Node and Electron modules in their runtime adapters.',
+}));
 
 export default defineConfig([
   globalIgnores([
@@ -53,7 +58,40 @@ export default defineConfig([
     },
   },
   {
-    files: ['frontend/shared/apps/features/track-ball/detector/yolo-live.js'],
+    files: ['backend/javascript/{models,packages/cv-val}/**/*.{ts,js}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          { group: ['@/**', '@apps/**', '@shared/**', '@modules/**', '@cv-val-ui/**', '@packages/**', '**/frontend/**', '**/assets/modules/**'], message: 'Backend code must stay independent of frontend runtimes.' },
+        ],
+      }],
+    },
+  },
+  {
+    files: ['backend/javascript/{models/{pipeline,shared},packages/cv-val/{core,detectors}}/**/*.{ts,js}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: nodeImports,
+        patterns: [
+          { group: ['@/**', '@apps/**', '@shared/**', '@modules/**', '@cv-val-ui/**', '@packages/**', '**/frontend/**', '**/assets/modules/**'], message: 'Backend code must stay independent of frontend runtimes.' },
+          { group: ['node:*', '@backend/cv-val/cli/**', '**/cli/**', '**/models/node/**', '**/node/**'], message: 'Shared analysis must stay independent of Node adapters.' },
+        ],
+      }],
+    },
+  },
+  {
+    files: ['frontend/shared/apps/browser-analysis/**/*.{ts,js}', 'frontend/shared/packages/cv-val-ui/compat/**/*.{ts,js}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: nodeImports,
+        patterns: [
+          { group: ['node:*', '@backend/cv-val/cli/**', '**/cv-val/cli/**', '**/models/node/**', '**/frontend/desktop/**', '**/desktop/electron/**'], message: 'Browser analysis must stay independent of Node and Electron adapters.' },
+        ],
+      }],
+    },
+  },
+  {
+    files: ['frontend/shared/apps/models/legacy/track-ball/detector/yolo-live.js'],
     languageOptions: {
       globals: {
         tf: 'readonly',

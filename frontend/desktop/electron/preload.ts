@@ -1,66 +1,76 @@
+import type { VideoArguments, VideoEvents, VideoReply, VideoRequest } from './video-ipc';
+import { videoIpc } from './video-ipc';
+import { modelChannels } from './models/channels';
+import { compatIpc, type SaveCompatibilityArgs } from './compat-ipc';
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 
-import type { DesktopModels, DesktopPlugins, ModelProgress } from '../../shared/shared/models/contract';
+import type { DesktopModels, DesktopPlugins, ModelProgress } from '../../../backend/javascript/models/shared/contract';
 
 const models: DesktopModels = {
-  list: () => ipcRenderer.invoke('models:list'),
-  importPackage: (kind, requestId) => ipcRenderer.invoke('models:import', kind, requestId),
-  catalog: () => ipcRenderer.invoke('models:catalog'),
-  download: (id, version, requestId) => ipcRenderer.invoke('models:download', id, version, requestId),
-  remove: id => ipcRenderer.invoke('models:remove', id),
-  acquire: id => ipcRenderer.invoke('models:acquire', id),
+  list: () => ipcRenderer.invoke(modelChannels.modelsList),
+  importPackage: (kind, requestId) => ipcRenderer.invoke(modelChannels.modelsImport, kind, requestId),
+  catalog: () => ipcRenderer.invoke(modelChannels.modelsCatalog),
+  download: (id, version, requestId) => ipcRenderer.invoke(modelChannels.modelsDownload, id, version, requestId),
+  remove: id => ipcRenderer.invoke(modelChannels.modelsRemove, id),
+  acquire: id => ipcRenderer.invoke(modelChannels.modelsAcquire, id),
   onProgress(requestId, listener) {
     const receive = (_event: Electron.IpcRendererEvent, id: string, progress: ModelProgress) => {
       if (id === requestId) listener(progress);
     };
-    ipcRenderer.on('models:progress', receive);
-    return () => { ipcRenderer.removeListener('models:progress', receive); };
+    ipcRenderer.on(modelChannels.modelsProgress, receive);
+    return () => { ipcRenderer.removeListener(modelChannels.modelsProgress, receive); };
   },
-  cancelTransfer: requestId => ipcRenderer.send('models:cancel', requestId),
-  release: token => ipcRenderer.invoke('models:release', token),
+  cancelTransfer: requestId => ipcRenderer.send(modelChannels.modelsCancel, requestId),
+  release: token => ipcRenderer.invoke(modelChannels.modelsRelease, token),
 };
 const plugins: DesktopPlugins = {
-  list: () => ipcRenderer.invoke('plugins:list'),
-  importPackage: sessionId => ipcRenderer.invoke('plugins:import', sessionId),
-  remove: (id, sessionId) => ipcRenderer.invoke('plugins:remove', id, sessionId),
+  list: () => ipcRenderer.invoke(modelChannels.pluginsList),
+  runMissing: (result, fps, disabled) => ipcRenderer.invoke(modelChannels.pluginsRunMissing, result, fps, disabled),
+  importPackage: sessionId => ipcRenderer.invoke(modelChannels.pluginsImport, sessionId),
+  remove: (id, sessionId) => ipcRenderer.invoke(modelChannels.pluginsRemove, id, sessionId),
 };
 async function videoSource(file: Blob) {
   return webUtils.getPathForFile(file as File) || new Uint8Array(await file.arrayBuffer());
 }
 
+function invokeVideo<K extends VideoRequest>(channel: K, ...args: VideoArguments<K>): Promise<VideoReply<K>> {
+  return ipcRenderer.invoke(channel, ...args);
+}
+
+function onVideo<K extends keyof VideoEvents>(channel: K, listener: (data: VideoEvents[K]) => void) {
+  const receive = (_event: Electron.IpcRendererEvent, data: VideoEvents[K]) => listener(data);
+  ipcRenderer.on(channel, receive);
+  return () => ipcRenderer.removeListener(channel, receive);
+}
+
 const video = {
-  open: async (file: Blob) => ipcRenderer.invoke('video:open', await videoSource(file)),
-  wait: (id: string) => ipcRenderer.invoke('video:wait', id),
-  info: (id: string) => ipcRenderer.invoke('video:info', id),
-  onUpdate(listener: (info: unknown) => void) {
-    const receive = (_event: Electron.IpcRendererEvent, info: unknown) => listener(info);
-    ipcRenderer.on('video:update', receive);
-    return () => ipcRenderer.removeListener('video:update', receive);
-  },
-  frameTime: (id: string, index: number) => ipcRenderer.invoke('video:frame-time', id, index),
-  close: (id: string) => ipcRenderer.send('video:close', id),
-  cancel: () => ipcRenderer.send('video:cancel'),
+  open: async (file: Blob) => invokeVideo(videoIpc.open, await videoSource(file)),
+  wait: (id: string) => invokeVideo(videoIpc.wait, id),
+  info: (id: string) => invokeVideo(videoIpc.info, id),
+  onUpdate: (listener: (info: VideoEvents[typeof videoIpc.update]) => void) => onVideo(videoIpc.update, listener),
+  frameTime: (id: string, index: number) => invokeVideo(videoIpc.frameTime, id, index),
+  close: (id: string) => ipcRenderer.send(videoIpc.close, id),
+  cancel: () => ipcRenderer.send(videoIpc.cancel),
 };
 const analysis = {
   runSession: (id: string, type: string, model: string, disabledPlugins?: readonly string[]) =>
-    ipcRenderer.invoke('analysis:run', { sessionId: id }, type, model, disabledPlugins),
+    invokeVideo(videoIpc.run, { sessionId: id }, type, model, disabledPlugins),
   async run(file: File | Blob, type: string, model: string) {
-    return ipcRenderer.invoke('analysis:run', await videoSource(file), type, model);
+    return invokeVideo(videoIpc.run, await videoSource(file), type, model);
   },
-  cancel: () => ipcRenderer.send('analysis:cancel'),
-  onProgress(listener: (current: number) => void) {
-    const receive = (_event: Electron.IpcRendererEvent, current: number) => listener(current);
-    ipcRenderer.on('analysis:progress', receive);
-    return () => ipcRenderer.removeListener('analysis:progress', receive);
-  },
-  onPluginStatus(listener: (status: { id: string; state: string }) => void) {
-    const receive = (_event: Electron.IpcRendererEvent, status: { id: string; state: string }) => listener(status);
-    ipcRenderer.on('analysis:plugin-status', receive);
-    return () => ipcRenderer.removeListener('analysis:plugin-status', receive);
-  },
+  cancel: () => ipcRenderer.send(videoIpc.cancelAnalysis),
+  onProgress: (listener: (current: number) => void) => onVideo(videoIpc.progress, listener),
+  onPluginStatus: (listener: (status: VideoEvents[typeof videoIpc.pluginStatus]) => void) => onVideo(videoIpc.pluginStatus, listener),
 };
-const api = { models, plugins, analysis, video };
+const compat = {
+  open: async (file: File, sourcePath?: string) => ipcRenderer.invoke(compatIpc.open, file.name, sourcePath || await videoSource(file)),
+  pipeline: (id: string) => ipcRenderer.invoke(compatIpc.pipeline, id),
+  read: (id: string, index: number) => ipcRenderer.invoke(compatIpc.read, id, index),
+  close: (id: string) => ipcRenderer.send(compatIpc.close, id),
+  save: (...args: SaveCompatibilityArgs): Promise<void> => ipcRenderer.invoke(compatIpc.save, ...args),
+};
+const api = { models, plugins, analysis, video, compat };
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.

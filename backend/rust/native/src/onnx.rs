@@ -17,11 +17,11 @@ impl OnnxSession {
         if let Some(marker) = std::env::var_os("CVVAL_INTERNAL_ORT_STAGE") {
             std::fs::write(marker, "runtime load").map_err(|error| error.to_string())?;
         }
-        let loaded = ort::init_from(library).map_err(|error| error.to_string());
+        let loaded = ort::init_from(library).map(|runtime| runtime.commit());
         if let Some(marker) = std::env::var_os("CVVAL_INTERNAL_ORT_STAGE") {
             std::fs::remove_file(marker).map_err(|error| error.to_string())?;
         }
-        loaded?.commit();
+        loaded.map_err(|error| error.to_string())?;
         Ok(())
     }
 

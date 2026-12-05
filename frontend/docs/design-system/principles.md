@@ -2,7 +2,7 @@
 
 ## 제품 맥락
 
-CV-Val의 핵심 작업은 영상을 프레임 단위로 살펴보면서 분석 결과를 확인하고, 필요하면 설정과 데이터를 조정하는 것입니다. 동영상, 그래프, 표, 편집기를 조합하는 [모듈 구조](../../shared/packages/cv-val/gui/modules)와 [작업 공간](../../shared/packages/panel-layout/components/GenericPanelLayout.tsx)은 이 흐름을 뒷받침합니다. 다음 원칙은 이러한 구현에서 도출한 설계 방향이며, 별도로 선언된 브랜드 전략이나 사용자 조사 결과는 아닙니다.
+CV-Val의 핵심 작업은 영상을 프레임 단위로 살펴보면서 분석 결과를 확인하고, 필요하면 설정과 데이터를 조정하는 것입니다. 동영상, 그래프, 표, 편집기를 조합하는 [모듈 구조](../../../assets/modules)와 [작업 공간](../../shared/packages/panel-layout/components/GenericPanelLayout.tsx)은 이 흐름을 뒷받침합니다. 다음 원칙은 이러한 구현에서 도출한 설계 방향이며, 별도로 선언된 브랜드 전략이나 사용자 조사 결과는 아닙니다.
 
 ## 설계 원칙
 

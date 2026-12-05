@@ -12,13 +12,13 @@ try {
     banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" } };
   await build({ ...options, entryPoints: ['backend/javascript/packages/cv-val/cli/wasm/worker.ts'], outfile: path.join(temp, 'worker.mjs') });
   await build({ ...options, stdin: { resolveDir: process.cwd(), contents: `
-    export { loadInstalledWasm } from './frontend/shared/shared/models/wasm/load-installed';
-    export { ModelStore } from './frontend/desktop/electron/models/store';
-    export { validateEngineLink } from './frontend/shared/shared/models/wasm/module';
-    export { WasmSessionCache } from './frontend/shared/shared/models/wasm/cache';
-    export { workerHandler } from './frontend/shared/shared/models/wasm/worker-protocol';
-    export { readWasmManifest, verifyWasmPackage } from './frontend/shared/shared/models/wasm/package';
-    export { runWasmModel } from './frontend/shared/shared/models/wasm/runner';
+    export { loadInstalledWasm } from './backend/javascript/models/shared/wasm/load-installed';
+    export { ModelStore } from './backend/javascript/models/node/store';
+    export { validateEngineLink } from './backend/javascript/models/shared/wasm/module';
+    export { WasmSessionCache } from './backend/javascript/models/shared/wasm/cache';
+    export { workerHandler } from './backend/javascript/models/shared/wasm/worker-protocol';
+    export { readWasmManifest, verifyWasmPackage } from './backend/javascript/models/shared/wasm/package';
+    export { runWasmModel } from './backend/javascript/models/shared/wasm/runner';
     export { createNodeWasmWorker } from './backend/javascript/packages/cv-val/cli/wasm/node';
     export { verifyWasmZip } from './backend/javascript/packages/cv-val/cli/wasm/package';
   ` }, outfile: path.join(temp, 'api.mjs') });

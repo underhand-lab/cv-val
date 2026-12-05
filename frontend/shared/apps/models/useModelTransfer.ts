@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { ModelProgress, ModelTransfer } from '@shared/models/contract';
+import type { ModelProgress, ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
 
 export function useModelTransfer() {
     const controller = useRef<AbortController | null>(null);

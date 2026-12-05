@@ -1,3 +1,4 @@
+import { sourceAliases } from './scripts/source-aliases';
 import { bundledModelManifests } from './scripts/bundled-model-manifests';
 import { copyV3Public } from './scripts/copy-v3-public';
 import path from "path";
@@ -8,12 +9,7 @@ const publicDir = path.resolve(__dirname, 'public');
 
 export default defineConfig({
   main: {
-    resolve: { alias: {
-      '@backend/pipeline': path.resolve(__dirname, './backend/javascript/models/pipeline'),
-      '@backend/cv-val/core': path.resolve(__dirname, './backend/javascript/packages/cv-val/core'),
-      '@backend/cv-val/cli': path.resolve(__dirname, './backend/javascript/packages/cv-val/cli'),
-      '@shared': path.resolve(__dirname, './frontend/shared/shared'),
-    } },
+    resolve: { alias: sourceAliases(__dirname, 'main') },
     build: {
       rollupOptions: {
         input: {
@@ -44,16 +40,7 @@ export default defineConfig({
       },
     },
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './frontend/shared/src'),
-        '@backend/pipeline': path.resolve(__dirname, './backend/javascript/models/pipeline'),
-        '@backend/cv-val/core': path.resolve(__dirname, './backend/javascript/packages/cv-val/core'),
-        '@backend/cv-val/cli': path.resolve(__dirname, './backend/javascript/packages/cv-val/cli'),
-        '@packages': path.resolve(__dirname, './frontend/shared/packages'),
-        '@cv-val': path.resolve(__dirname, './frontend/shared/packages/cv-val'),
-        '@apps': path.resolve(__dirname, './frontend/shared/apps'),
-        '@shared': path.resolve(__dirname, './frontend/shared/shared'),
-      },
+      alias: sourceAliases(__dirname, 'renderer'),
     },
     plugins: [react(), bundledModelManifests(publicDir, true), copyV3Public(publicDir, 'all', true)],
   },

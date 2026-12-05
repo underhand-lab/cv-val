@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { fork } from 'node:child_process';
+import { access, readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { app } from 'electron';
+
+const root = resolve('.');
+const profile = process.env.CVVAL_DESKTOP_TEST_PROFILE;
+assert.ok(profile, 'Run this check with npm run test:desktop');
+app.setAppPath(root);
+app.setPath('userData', profile);
+process.env.CV_VAL_ORT_LIBRARY = join(root, 'out/native', {
+  darwin: 'libonnxruntime.dylib', linux: 'libonnxruntime.so', win32: 'onnxruntime.dll',
+}[process.platform]);
+delete process.env.CV_VAL_NATIVE_SERVICE;
+
+function workerModels() {
+  return new Promise((resolve, reject) => {
+    const worker = fork(join(root, 'out/desktop-cli/desktop-worker.mjs'), [], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', CV_VAL_MODEL_STORE: join(profile, 'models') },
+      serialization: 'advanced',
+      execArgv: [],
+    });
+    worker.once('error', reject);
+    worker.once('exit', code => reject(new Error(`Desktop worker exited before replying (${code})`)));
+    worker.once('message', message => {
+      if (worker.connected) worker.disconnect();
+      if (message.kind === 'result') resolve(message.value);
+      else reject(new Error(message.message ?? 'Invalid Desktop worker response'));
+    });
+    worker.send({ op: 'list' });
+  });
+}
+
+const windowReady = new Promise((resolve, reject) => {
+  app.once('browser-window-created', (_event, window) => {
+    window.webContents.once('did-fail-load', (_event, code, description) => {
+      reject(new Error(`Renderer load failed (${code}): ${description}`));
+    });
+    window.webContents.once('did-finish-load', () => resolve(window));
+  });
+});
+await import(pathToFileURL(join(root, 'out/main/index.js')).href);
+
+async function verify() {
+  await access(process.env.CV_VAL_ORT_LIBRARY);
+  assert.ok(Array.isArray(await workerModels()), 'Expected a model list from the Desktop worker');
+  const window = await windowReady;
+  const video = await readFile(join(root, 'scripts/fixtures/cli-video.webm'));
+  const result = await window.webContents.executeJavaScript(`(async () => {
+    const bytes = Uint8Array.from(atob(${JSON.stringify(video.toString('base64'))}), c => c.charCodeAt(0));
+    const session = await window.api.video.open(new Blob([bytes], { type: 'video/webm' }));
+    let output;
+    try {
+      const ready = await window.api.video.wait(session.id);
+      const analysis = await window.api.analysis.runSession(session.id, 'pipeline', 'yolo11n-ball');
+      output = {
+        backend: ready.backend, frameCount: ready.frameCount,
+        frames: analysis.pipeline?.frames.length, model: analysis.pipeline?.packageId,
+      };
+    } finally {
+      window.api.video.close(session.id);
+    }
+    const closed = await window.api.video.info(session.id).then(() => false, () => true);
+    return { ...output, closed };
+  })()`);
+  assert.equal(result.backend, 'ffmpeg');
+  assert.equal(result.model, 'yolo11n-ball');
+  assert.ok(result.frameCount > 0);
+  assert.equal(result.frames, result.frameCount);
+  assert.equal(result.closed, true);
+  console.log('Desktop renderer, preload, JS worker and native analysis passed');
+}
+
+void verify().then(() => app.quit(), error => {
+  console.error(error);
+  app.exit(1);
+});

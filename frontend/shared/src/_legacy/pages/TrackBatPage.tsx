@@ -18,16 +18,16 @@ import AnalysisGridContainer from '@/features/cv-val/component/analysis-containe
 import VideoProcessorModal from '@/features/cv-val/component/video-processor-modal';
 import TrackingEditorModal from '@/features/cv-val/component/tracking-editor-modal';
 
-import { VideoModuleBuilder } from '@/features/cv-val/modules/VideoModule';
+import { VideoModuleBuilder } from '@modules/VideoModule';
 
-import { AnalysisModule } from '@/features/cv-val/types/analysis-module';
+import { AnalysisModule } from '@modules/types/analysis-module';
 
 // 라이브러리 import
-import { TrackBatData } from "@features/track-bat/core/track-bat-data";
-import * as BatDetector from '@features/track-bat/core/bat-detector/index';
-import { BatDetectedObject } from '@features/track-bat/types';
-import { useTrackBatFrame } from '@features/track-bat/hooks/useTrackBatFrame';
-import { TrackBatVideoPlugin } from '@/features/track-bat/plugin/TrackBatVideoPlugin';
+import { TrackBatData } from "@cv-val-ui/compat/track-bat/data/track-bat-data";
+import * as BatDetector from '@apps/models/legacy/track-bat/detector/index';
+import { BatDetectedObject } from '@cv-val-ui/compat/track-bat/types';
+import { useTrackBatFrame } from '@modules/video/track-bat/hooks/useTrackBatFrame';
+import { TrackBatVideoPlugin } from '@modules/video/TrackBatVideoPlugin';
 
 interface LocationState {
     externalFile?: File;

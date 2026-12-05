@@ -1,4 +1,4 @@
-import type { InstalledModel, ModelListing } from '@shared/models/contract';
+import type { InstalledModel, ModelListing } from '../../../../backend/javascript/models/shared/contract';
 import { listBundledPipelines } from './bundled-pipelines';
 
 export function mergeModelCatalog(defaults: ModelListing[], remote: ModelListing[]): ModelListing[] {

@@ -38,7 +38,7 @@ backend/
 frontend/
   shared/src/                             # React 시작점과 앱 라우팅
   shared/apps/                            # 기능·화면·모델 UI·공용 브리지
-  shared/packages/cv-val/gui/            # 분석 UI와 브라우저 어댑터
+  shared/packages/cv-val-ui/gui/            # 분석 UI와 브라우저 어댑터
   shared/packages/panel-layout/           # 재사용 패널 레이아웃
   shared/shared/                          # 공용 UI·서비스·유틸리티
   desktop/electron/                       # Electron main/preload·IPC
@@ -226,7 +226,7 @@ CLI JSON schema, command 이름, exit code, 기본 출력 확장자, config 우�
 
 ## 데이터와 모델
 
-기본 분석 기능은 `frontend/shared/apps/FeatureRegistry.ts`의 detector와 analysis tool 구성을 사용합니다. v3 패키지의 사용자 정의 대상은 자체 스키마와 매퍼를 사용합니다. 모델 파일은 저장소의 `public/external/models`에 포함되어 있으며, 빌드 결과에서 상대 경로 `./external/models/...`로 로드됩니다.
+기본 분석 대상의 v3 결과 변환은 `frontend/shared/apps/workspace/results`에서 관리합니다. 저장된 v3 관측을 열면 호환되는 분석 플러그인 중 결과가 없는 항목을 계산합니다. v3 패키지의 사용자 정의 대상은 자체 스키마와 매퍼를 사용합니다. 모델 파일은 저장소의 `public/external/models`에 포함되어 있으며, 빌드 결과에서 상대 경로 `./external/models/...`로 로드됩니다.
 
 현재 등록된 기능:
 
@@ -242,7 +242,9 @@ CLI JSON schema, command 이름, exit code, 기본 출력 확장자, config 우�
 
 ## 개발 참고
 
-* 새 분석 도메인은 `frontend/shared/apps/features/<domain>`에 기능별 데이터, detector, plugin, tool을 추가한 뒤 `frontend/shared/apps/FeatureRegistry.ts`에 등록합니다.
+* [프론트엔드와 백엔드 의존성 그래프](docs/dependency-graphs.md)에서 내부 모듈, 주요 패키지, 플랫폼별 실행 경계를 확인할 수 있습니다.
+* 기존 분석 파일의 브라우저 호환 코드는 `frontend/shared/packages/cv-val-ui/compat`에, Desktop의 파일 캐시와 재조립은 `backend/javascript/packages/cv-val/compat`에 둡니다. 공용 검출기는 `backend/javascript/packages/cv-val/detectors`에 둡니다.
+* 내장 영상 오버레이와 편집 확장은 `assets/modules`에서 해당 패널과 함께 관리하고 `ModuleRegistry.ts`에 등록합니다.
 * 분석 계약과 실행용 JS 패키지는 `backend/javascript/packages`, 분석 UI와 패널 모듈은 `frontend/shared/packages`에 둡니다.
 * 플랫폼 차이는 `frontend/shared/apps/common/bridges`와 `frontend/shared/shared/bridges`를 통해 처리합니다.
 * `frontend/shared/src/_legacy`는 참고용 영역으로 보고, 명시적인 마이그레이션 작업이 없으면 신규 기능의 기준으로 삼지 않습니다.

@@ -47,7 +47,7 @@ try {
       async release() {},
     } };
     try {
-      const { runBrowserPipeline } = await import('/cv-val/frontend/shared/apps/models/browser-pipeline.ts');
+      const { runBrowserPipeline } = await import('/cv-val/frontend/shared/apps/browser-analysis/browser-pipeline.ts');
       const canvas = new OffscreenCanvas(64, 64), ctx = canvas.getContext('2d');
       ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 64, 64);
       const bitmap = canvas.transferToImageBitmap();
@@ -97,7 +97,7 @@ try {
       } catch { cancelled = controller.signal.aborted; }
       window.Worker = NativeWorker;
       if (!cancelled) throw Error('Cancellation was not propagated');
-      const { verifyAssetHash } = await import('/cv-val/frontend/shared/shared/models/wasm/compile-package.ts');
+      const { verifyAssetHash } = await import('/cv-val/backend/javascript/models/shared/wasm/compile-package.ts');
       const asset = ${JSON.stringify(schemaFile)};
       const remote = ${JSON.stringify(remoteUrl)};
       await verifyAssetHash(asset, new Uint8Array(await (await fetch(remote + '/ok')).arrayBuffer()));

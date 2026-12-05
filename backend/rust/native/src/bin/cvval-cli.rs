@@ -17,6 +17,8 @@ mod gpu_fallback;
 mod plugins;
 #[path = "cvval_cli/service.rs"]
 mod service;
+#[path = "cvval_cli/service_worker.rs"]
+mod service_worker;
 
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 #[cfg(unix)]
@@ -503,7 +505,14 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
 
 fn main() {
     if env::args().nth(1).as_deref() == Some("service") {
-        if let Err(error) = service::run() {
+        let result = if env::var_os("CVVAL_INTERNAL_ORT_WORKER").is_some()
+            || env::var_os("CVVAL_INTERNAL_ORT_CPU").is_some()
+        {
+            service::run()
+        } else {
+            service_worker::run().map_err(Into::into)
+        };
+        if let Err(error) = result {
             eprintln!("Error: {error:?}");
             std::process::exit(1);
         }

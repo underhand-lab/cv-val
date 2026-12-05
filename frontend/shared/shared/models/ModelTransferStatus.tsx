@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { ModelProgress } from './contract';
+import type { ModelProgress } from '../../../../backend/javascript/models/shared/contract';
 
 export function modelSize(bytes: number): string {
     return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;

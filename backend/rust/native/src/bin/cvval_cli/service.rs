@@ -36,6 +36,7 @@ struct Request {
     disabled_plugins: Option<Vec<String>>,
     plugin_root: Option<PathBuf>,
     session_id: Option<String>,
+    fps: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -67,7 +68,7 @@ fn send(output: &Mutex<io::Stdout>, message: Value) {
     }
 }
 
-fn read_request(reader: &mut impl BufRead) -> io::Result<Option<Result<Vec<u8>, ()>>> {
+pub(super) fn read_request(reader: &mut impl BufRead) -> io::Result<Option<Result<Vec<u8>, ()>>> {
     const LIMIT: usize = 1024 * 1024;
     let mut line = Vec::new();
     let mut oversized = false;
@@ -308,6 +309,14 @@ fn execute(
             .map_err(|e| e.to_string())?;
             Ok(Value::Null)
         }
+        "run-missing-plugins" => super::plugins::run_missing(
+            request.store_root.as_deref().ok_or("Missing model store")?,
+            request.source.as_deref().ok_or("Missing saved pipeline result")?,
+            request.disabled_plugins.as_deref().unwrap_or_default(),
+            request.fps,
+            cancelled,
+            |id, state| send(output, json!({"kind":"plugin-status","id":id,"state":state})),
+        ),
         "list-plugins" => Ok(json!(cvval_native::plugin_store::list(
             request.store_root.as_deref().ok_or("Missing model store")?
         )
@@ -473,6 +482,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             | "list-models"
             | "install-model"
             | "remove-model"
+            | "run-missing-plugins"
             | "list-plugins"
             | "sync-default-plugins"
             | "install-plugin"
@@ -492,6 +502,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             | "list-models"
             | "install-model"
             | "remove-model"
+            | "run-missing-plugins"
             | "list-plugins"
             | "sync-default-plugins"
             | "install-plugin"

@@ -1,9 +1,9 @@
-import type { WasmSessionCache } from '@shared/models/wasm/cache';
+import type { WasmSessionCache } from '../../../../models/shared/wasm/cache';
 import type { FrameCache } from '../native/frame-cache';
 import { readFile } from 'node:fs/promises';
-import { loadInstalledWasm } from '@shared/models/wasm/load-installed';
-import type { WasmManifest } from '@shared/models/wasm/package';
-import { runWasmModel } from '@shared/models/wasm/runner';
+import { loadInstalledWasm } from '../../../../models/shared/wasm/load-installed';
+import type { WasmManifest } from '../../../../models/shared/wasm/package';
+import { runWasmModel } from '../../../../models/shared/wasm/runner';
 import { createNodeWasmWorker } from './node';
 import { analyzeFrames } from '../native/analyze-frames';
 

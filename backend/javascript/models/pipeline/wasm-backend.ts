@@ -1,7 +1,7 @@
-import { MANIFEST_LIMIT } from '../../../../frontend/shared/shared/models/validation';
-import { createInstance, type GpuHostFactory } from '../../../../frontend/shared/shared/models/wasm/instance';
-import { loadInstalledWasm } from '../../../../frontend/shared/shared/models/wasm/load-installed';
-import { readWasmManifest } from '../../../../frontend/shared/shared/models/wasm/package';
+import { MANIFEST_LIMIT } from '../shared/validation';
+import { createInstance, type GpuHostFactory } from '../shared/wasm/instance';
+import { loadInstalledWasm } from '../shared/wasm/load-installed';
+import { readWasmManifest } from '../shared/wasm/package';
 import type { PipelineManifest } from './manifest';
 import type { PipelineFrame } from './runner';
 

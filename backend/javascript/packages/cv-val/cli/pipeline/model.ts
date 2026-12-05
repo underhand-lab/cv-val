@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { ModelStore } from '../../../../../../frontend/desktop/electron/models/store';
+import type { ModelStore } from '../../../../models/node/store';
 import type { ModelResolver } from '../adapters/model-resolver';
 import { CliException } from '../schema/errors';
 

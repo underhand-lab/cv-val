@@ -1,4 +1,4 @@
-import type { PackageManifest } from '@shared/models/contract';
+import type { PackageManifest } from '../../../../../backend/javascript/models/shared/contract';
 import { databaseRequest, listStoredModels } from './database';
 import { assetStorage } from './assets';
 import { holdGeneration, ifGenerationUnused } from './lease-lock';

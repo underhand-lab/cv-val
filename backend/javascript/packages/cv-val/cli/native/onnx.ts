@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import * as ort from 'onnxruntime-web';
 import { tensor, type Tensor4D } from '@tensorflow/tfjs';
-import type { BallGraph } from '@apps/features/track-ball/detector/yolo';
+import type { BallGraph } from '../../detectors/yolo-ball';
 
 export async function openOnnxSession(bytes: Uint8Array) {
   ort.env.wasm.numThreads = 1;

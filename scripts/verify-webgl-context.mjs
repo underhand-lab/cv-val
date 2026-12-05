@@ -18,7 +18,7 @@ try {
         } else if (req.url?.endsWith('/context-worker.js')) {
           res.setHeader('Content-Type', 'text/javascript');
           res.end(`import * as ort from '/cv-val/node_modules/onnxruntime-web/dist/ort.webgl.min.mjs';
-import { observeWebGLContexts } from '/cv-val/frontend/shared/apps/models/webgl-context.ts';
+import { observeWebGLContexts } from '/cv-val/frontend/shared/apps/browser-analysis/webgl-context.ts';
 const contextLost=observeWebGLContexts();
 const original=OffscreenCanvas.prototype.getContext;let context;
 OffscreenCanvas.prototype.getContext=function(type,...rest){const gl=original.call(this,type,...rest);if(gl&&(type==='webgl'||type==='webgl2'))context=gl;return gl};

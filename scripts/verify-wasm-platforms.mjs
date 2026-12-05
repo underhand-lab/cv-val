@@ -93,7 +93,7 @@ try {
       '@shared': path.join(root, 'frontend/shared/shared'),
       '@apps': path.join(root, 'frontend/shared/apps'),
       '@packages': path.join(root, 'frontend/shared/packages'),
-      '@cv-val': path.join(root, 'frontend/shared/packages/cv-val'),
+      '@cv-val-ui': path.join(root, 'frontend/shared/packages/cv-val-ui'),
     } },
     plugins: [{ name: 'wasm-platform-fixture', configureServer({ middlewares }) {
       middlewares.use(async (request, response, next) => {
