@@ -234,6 +234,12 @@
       "path": "assets/result.json",
       "size": 1198,
       "sha256": "6cdbeaff31e31ff72478887025cf3515ed62b93c7e65c4c07aeda3d7e6540024"
+    },
+    {
+      "path": "assets/icon.svg",
+      "size": 237,
+      "sha256": "64475b81bc49557a63150b488fb3ded2fee3aaf4bc3d0d8fa0ebed8f8dee6c9e"
     }
-  ]
+  ],
+  "icon": "assets/icon.svg"
 }

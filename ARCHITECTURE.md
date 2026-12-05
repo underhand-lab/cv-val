@@ -177,4 +177,4 @@ See [analysis flow and frame memory](docs/analysis/frame-processing.md) for the 
 
 `frontend/shared/shared/components/ui-brick` owns reusable React UI primitives and theme variables. The application installs global layout, focus, and control rules from `variables.ts`. The same module owns theme colors, typography, spacing, radii, and control shadows. Components consume those tokens in their style props. The general, navigation, and icon buttons share one implementation.
 
-See the [design system documentation](docs/design-system/README.md) for token values, usage, and control states.
+See the [design system documentation](frontend/docs/design-system/README.md) for token values, usage, and control states.

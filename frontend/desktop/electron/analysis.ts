@@ -12,8 +12,12 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
   const getVideo = registerVideoSessions(cli, native?.legacy ? undefined : native?.createDecoder);
   const jobs = new Map<number, AbortController>();
   ipcMain.on('analysis:cancel', event => jobs.get(event.sender.id)?.abort());
-  ipcMain.handle('analysis:run', async (event, input: string | Uint8Array | { sessionId: string }, type: 'pipeline', model: string) => {
+  ipcMain.handle('analysis:run', async (event, input: string | Uint8Array | { sessionId: string }, type: 'pipeline', model: string, disabledPlugins: unknown = []) => {
     if (type !== 'pipeline' || typeof model !== 'string') throw new Error('Invalid analysis request');
+    if (!Array.isArray(disabledPlugins) || disabledPlugins.length > 50 ||
+      disabledPlugins.some(id => typeof id !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(id))) {
+      throw new Error('Invalid disabled plugin IDs');
+    }
     const session = input && typeof input === 'object' && 'sessionId' in input
       ? getVideo(event.sender.id, input.sessionId) : undefined;
     if (!session && typeof input !== 'string' && !(input instanceof Uint8Array)) throw new Error('Invalid video input');
@@ -70,7 +74,7 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
           if (marker) await publishCacheEnd(source.file);
           try {
             return await native.client.request({ op: 'analyze-cache', model, modelRoot: native.modelRoot,
-              storeRoot: native.storeRoot, cache: source, sessionId: session?.id }, controller.signal, progress, undefined,
+              storeRoot: native.storeRoot, disabledPlugins, cache: source, sessionId: session?.id }, controller.signal, progress, undefined,
               (id, state) => { if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state }); });
           } finally {
             if (marker) await rm(marker, { force: true });

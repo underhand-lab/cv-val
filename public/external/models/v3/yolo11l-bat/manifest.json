@@ -91,6 +91,12 @@
       "path": "assets/prepare.wasm",
       "size": 4916700,
       "sha256": "d0ae96a34683153ccb4c8d585651dd6c4d85899783883caafd57a81688448250"
+    },
+    {
+      "path": "assets/icon.svg",
+      "size": 214,
+      "sha256": "48732be4cf1416a069d30aaf1843fdf25daeb154da255e47a369f4c592cc5c65"
     }
-  ]
+  ],
+  "icon": "assets/icon.svg"
 }

@@ -40,7 +40,6 @@ export const moduleItemStyles: { [key: string]: React.CSSProperties } = {
     padding: '20px',
     zIndex: 20,
     overflowY: 'auto',
-    borderLeft: '1px solid rgba(255,255,255,0.3)',
     color: 'var(--cv-text)',
   }
 };

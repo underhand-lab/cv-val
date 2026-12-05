@@ -33,6 +33,7 @@ struct Request {
     expected_id: Option<String>,
     expected_version: Option<String>,
     plugins: Option<Vec<String>>,
+    disabled_plugins: Option<Vec<String>>,
     plugin_root: Option<PathBuf>,
     session_id: Option<String>,
 }
@@ -146,12 +147,24 @@ fn analyze(
         .map(|(id, target)| (id.clone(), target.schema_id.clone()))
         .collect();
     let selected = match request.store_root.as_deref() {
-        Some(root) => super::plugins::select(
-            root,
-            &target_schemas,
-            request.plugins.as_deref().unwrap_or(&[]),
-            &[],
-        )?,
+        Some(root) => {
+            let disabled = match request.disabled_plugins.as_deref() {
+                Some(ids) if !ids.is_empty() => {
+                    let installed = cvval_native::plugin_store::list(root)
+                        .map_err(|error| error.to_string())?;
+                    ids.iter()
+                        .filter(|id| installed.iter().any(|entry| entry["id"].as_str() == Some(id.as_str())))
+                        .cloned()
+                        .collect::<std::collections::BTreeSet<_>>()
+                        .into_iter()
+                        .collect::<Vec<_>>()
+                }
+                _ => Vec::new(),
+            };
+            super::plugins::select(
+                root, &target_schemas, request.plugins.as_deref().unwrap_or(&[]), &disabled,
+            )?
+        },
         None if request.plugins.as_ref().is_none_or(Vec::is_empty) => Vec::new(),
         None => return Err("Missing model store".into()),
     };

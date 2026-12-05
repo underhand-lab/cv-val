@@ -39,8 +39,13 @@ def package(source, output):
         "type": "object", "required": ["joints"], "additionalProperties": False,
         "properties": {"joints": {"type": "object", "minProperties": 1, "additionalProperties": point}},
     })
+    icon = "assets/icon.svg"
+    svg = (Path(__file__).parent / "icons" / "pose.svg").read_bytes()
+    (destination / icon).write_bytes(svg)
+    files.append({"path": icon, "size": len(svg), "sha256": hashlib.sha256(svg).hexdigest()})
     manifest = {
         "schemaVersion": 3, "id": nested["id"], "version": "3.1.0", "label": nested["label"],
+        "icon": icon,
         "targets": {"pose": {"label": "Pose", "schemaId": "pose.joints.v2", "schema": "assets/result.json"}},
         "stages": [{"id": "pose", "type": "wasm-backend", "package": root + "manifest.json",
                     "inputs": {"frame": {"from": "$input.frame", "type": "frame"}},

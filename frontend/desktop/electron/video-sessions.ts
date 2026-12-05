@@ -174,5 +174,22 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
     return info(session);
   });
   ipcMain.handle('video:info', ({ sender }, id: string) => info(get(sender.id, id)));
+  ipcMain.handle('video:frame-time', async ({ sender }, id: string, index: number) => {
+    const session = get(sender.id, id);
+    if (!Number.isSafeInteger(index) || index < 0 || index >= session.cache.video.frameCount) throw new Error('Invalid frame index');
+    if (index === 0) return 0;
+    const cacheFile = session.cache.file;
+    await using file = await open(cacheFile + '.pts', 'r').catch(async error => {
+      if (error.code !== 'ENOENT' || (cacheFile === session.cache.file && session.complete)) throw error;
+      await session.completion;
+      if (session.error) throw new Error(session.error);
+      return open(session.cache.file + '.pts', 'r');
+    });
+    const first = Buffer.alloc(8);
+    const current = Buffer.alloc(8);
+    await Promise.all([readCachedFrame(file, first, 0), readCachedFrame(file, current, index)]);
+    session.controller.signal.throwIfAborted();
+    return (current.readDoubleLE() - first.readDoubleLE()) / 1000;
+  });
   return get;
 }

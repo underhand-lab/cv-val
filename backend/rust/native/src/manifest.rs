@@ -58,6 +58,14 @@ pub fn validate_manifest(manifest: &PipelineManifest) -> Result<(), String> {
     {
         return Err("Invalid pipeline manifest".into());
     }
+    if manifest.icon.as_ref().is_some_and(|icon| {
+        !icon.ends_with(".svg")
+            || !manifest.files.iter().any(|file| {
+                file.path == *icon && (1..=65_536).contains(&file.size)
+            })
+    }) {
+        return Err("Missing or invalid pipeline icon".into());
+    }
     validate_stages(manifest)?;
     let files: HashSet<_> = manifest
         .files

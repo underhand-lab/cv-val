@@ -1,0 +1,58 @@
+# Polo UI 작업 문서
+
+- [Polo UI 구현 계획](tasks/001-polo-ui-plan.md) — 구현 및 로컬 검증 완료
+- [Polo UI 디자인 시스템 문서](tasks/002-polo-design-doc.md) — 완료
+- [디자인 시스템 문서 이동](tasks/003-move-design-system.md) — 완료
+- [Polo 하단 작업 버튼](tasks/004-polo-bottom-actions.md) — 완료
+- [Polo 글래스 컨트롤 배치](tasks/005-polo-glass-controls.md) — 완료
+- [Polo 원형 조작 버튼](tasks/006-polo-round-controls.md) — 완료
+- [Polo 설정 통합과 아이콘 버튼](tasks/007-polo-settings-icons.md) — 완료
+- [Polo 모듈 검색과 즐겨찾기](tasks/008-polo-module-search-favorites.md) — 완료
+- [Polo 플러그인 및 설치 섹션](tasks/009-polo-plugin-import-actions.md) — 완료
+- [Polo 모듈 즐겨찾기](tasks/010-polo-module-favorites.md) — 완료
+- [Polo 상단 즐겨찾기와 재생 영역 재배치](tasks/011-polo-header-and-playback-placement.md) — 완료
+- [Polo 버튼 글래스 스타일 통합](tasks/012-polo-glass-button-system.md) — 완료
+- [Polo 글래스 가독성과 재생 조작 정렬](tasks/013-polo-glass-legibility.md) — 완료
+- [panel-layout 스타일 독립성](tasks/014-panel-layout-style-isolation.md) — 완료
+- [Polo 상단 즐겨찾기 표시 분리](tasks/015-polo-persistent-header.md) — 완료
+- [Polo 프레임·시간 정보 여백](tasks/016-polo-playback-info-spacing.md) — 완료
+- [Polo 설정의 모듈 추가](tasks/017-polo-module-settings.md) — 완료
+- [Polo 상단 검색 닫기 초기화](tasks/018-polo-search-dismiss-reset.md) — 완료
+- [Polo 즐겨찾기 탭과 스크롤](tasks/019-polo-favorite-tabs.md) — 완료
+- [Polo 설치된 모듈 관리](tasks/020-polo-installed-modules.md) — 완료
+- [Polo v3 패키지 아이콘](tasks/021-polo-v3-package-icons.md) — 완료
+- [Polo 설치 목록과 기본 번들 관리](tasks/022-polo-installed-lists.md) — 완료
+- [Polo 데스크톱 상단 높이와 즐겨찾기 스크롤 표시](tasks/023-polo-compact-desktop-header.md) — 완료
+- [Polo 동영상 설정 토글](tasks/024-polo-video-settings-toggle.md) — 완료
+- [Polo 패널 탭과 모듈 추가 위치](tasks/025-polo-panel-add-target.md) — 완료
+- [Polo 하단 재생 영역과 배속](tasks/026-polo-docked-playback.md) — 완료
+- [Polo 패널 탭 아이콘 표시](tasks/027-polo-panel-tab-actions.md) — 완료
+- [Polo 작업 공간 통합 검색](tasks/028-polo-workspace-search.md) — 완료
+- [Polo 탐색 바와 배속 버튼 너비](tasks/029-polo-playback-control-order.md) — 완료
+- [Polo 즐겨찾기 여백과 관리 목록](tasks/030-polo-management-list-layout.md) — 완료
+- [Polo 탭 너비와 재생 조작 여백](tasks/031-polo-stable-tab-width.md) — 완료
+- [Polo 관리 제목 행의 등록 버튼](tasks/032-polo-management-header-actions.md) — 완료
+- [Polo 재생 조작 하단 패딩](tasks/033-polo-playback-bottom-padding.md) — 완료
+- [Polo 즐겨찾기 등록 행과 공용 목록 항목](tasks/034-polo-settings-list-row.md) — 완료
+- [Polo 검색 바깥 클릭 초기화](tasks/035-polo-search-dismiss-state.md) — 완료
+- [Polo 리사이즈 교차점 표시](tasks/036-polo-resize-intersection.md) — 완료
+- [Polo 탭 넘침 흐림과 추가 버튼 스타일](tasks/037-polo-overflow-tab-fade.md) — 완료
+- [Polo 즐겨찾기 내용 기반 높이와 탭 스타일](tasks/038-polo-intrinsic-favorite-list-height.md) — 완료
+- [Polo 리사이즈 교차점 깜빡임](tasks/039-polo-resize-drag-flicker.md) — 완료
+- [Polo 검색 결과 잔상](tasks/040-polo-search-popup-paint.md) — 완료
+- [Polo 탭 가장자리 기본 흐림](tasks/041-polo-persistent-tab-fade.md) — 완료
+- [Polo 검색 팝업 최상위 레이어와 오른쪽 탭 흐림](tasks/042-polo-search-top-layer.md) — 완료
+- [Polo 검색 팝업 제거와 탭 끝 여백](tasks/043-polo-search-dismiss-unmount.md) — 완료
+- [Polo 검색 결과 행과 탭 끝 흐림](tasks/044-polo-inline-search-and-tab-gap.md) — 완료
+- [Polo 언어·글꼴 검색 목록 닫기](tasks/045-polo-settings-search-dismiss.md) — 완료
+- [Polo 공용 검색 선택기 통합](tasks/046-polo-shared-searchable-select.md) — 완료
+- [Polo 검색 표시값과 기본 드래그](tasks/047-polo-search-value-and-native-drag.md) — 완료
+- [Polo 표 모듈 드래그 예외](tasks/048-polo-table-content-drag.md) — 완료
+- [Polo 플러그인·모듈 목록 아이콘](tasks/049-polo-plugin-module-list-icons.md) — 완료
+- [Polo 설정 아이콘 순서와 목록 여백 조사](tasks/050-polo-settings-order-spacing-audit.md) — 완료
+- [Polo 모듈 관리 아이콘 교체](tasks/051-polo-module-management-icon.md) — 완료
+- [Polo 모듈 탭 설정 아이콘](tasks/052-polo-module-tab-settings-icon.md) — 완료
+- [Polo 번들 문구와 모듈 설정 패널](tasks/053-polo-list-labels-and-module-glass.md) — 완료
+- [Polo 설정 목록 규격 통일](tasks/054-polo-settings-list-unification.md) — 완료
+- [Polo 글꼴과 즐겨찾기 사이 여백](tasks/055-polo-favorites-section-spacing.md) — 완료
+- [Polo 작업별 커밋](tasks/056-polo-commit-groups.md) — 완료

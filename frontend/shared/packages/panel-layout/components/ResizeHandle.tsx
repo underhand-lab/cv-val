@@ -30,7 +30,7 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({ direction }) => {
         zIndex: 1000, // 탭 바(100)보다 확실히 높게 설정하여 터치/클릭 차단 방지
         outline: 'none',
         touchAction: 'none', // 리사이즈 중 브라우저 스크롤 방지
-        pointerEvents: 'auto' // 이벤트를 확실히 수신
+        pointerEvents: isHorizontal ? 'auto' : 'none', // 열 구분선 뒤의 행 핸들도 문서 단위 히트 테스트에 포함한다.
       }}
     >
       <Div className="panel-resize-handle-line" style={{

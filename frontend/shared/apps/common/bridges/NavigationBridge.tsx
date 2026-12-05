@@ -6,20 +6,22 @@ import MobileNavigation from '../../../../mobile/navigation/MobileNavigation';
 interface NavigationProps {
   fileButtons?: any[];
   toolButtons?: any[];
+  hideFileButtons?: boolean;
+  headerControl?: React.ReactNode;
 }
 
-const Navigation: React.FC<NavigationProps> = ({ fileButtons = [], toolButtons = [] }) => {
+const Navigation: React.FC<NavigationProps> = ({ fileButtons = [], toolButtons = [], hideFileButtons = false, headerControl }) => {
     
   const isDesktop = (import.meta as any).env?.VITE_DIST === 'desktop';
   const isMobile = (import.meta as any).env?.VITE_DIST === 'mobile';
 
   if (isDesktop) {
-    return <ElectronNavigation fileButtons={fileButtons} toolButtons={toolButtons} />;
+    return <ElectronNavigation fileButtons={fileButtons} toolButtons={toolButtons} headerControl={headerControl} hideFileButtons={hideFileButtons} />;
   }
   if (isMobile) {
-    return <MobileNavigation fileButtons={fileButtons} toolButtons={toolButtons} />;
+    return <MobileNavigation fileButtons={hideFileButtons ? [] : fileButtons} toolButtons={toolButtons} headerControl={headerControl} />;
   }
-  return <WebNavigation fileButtons={fileButtons} toolButtons={toolButtons} />;
+  return <WebNavigation fileButtons={hideFileButtons ? [] : fileButtons} toolButtons={toolButtons} headerControl={headerControl} />;
 };
 
 export default Navigation;

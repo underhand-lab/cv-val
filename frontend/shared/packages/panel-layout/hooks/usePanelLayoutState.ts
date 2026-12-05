@@ -18,14 +18,12 @@ export function usePanelLayoutState<T extends { id: string }>(
     setActiveTabMap,
     handleDropLogic,
     setGroups,
-    pendingInsertTargetRef
   } = usePanelGroups(items, onReorderItems, layout);
 
   const draggedPosRef = useRef<{ cIdx: number; rIdx: number; iIdx: number } | null>(null);
   const [dragOverPos, setDragOverPos] = useState<{ cIdx: number; rIdx: number } | null>(null);
   const [dropZone, setDropZone] = useState<PanelDropZone | null>(null);
 
-  const pendingAddTargetRef = useRef<string | null>(null);
   const lastInteractedItemId = useRef<string | null>(null);
   const prevItemsLengthRef = useRef(items.length);
   const prevGroupsRef = useRef<PanelRow[][]>(groups);
@@ -43,39 +41,17 @@ export function usePanelLayoutState<T extends { id: string }>(
         const newItem = newItems[0];
         lastInteractedItemId.current = newItem.id;
 
-        if (pendingAddTargetRef.current && onReorderItems) {
-          const targetId = pendingAddTargetRef.current;
-          pendingAddTargetRef.current = null;
-
-          const nextItems = [...items];
-          const itemIdx = nextItems.findIndex(i => i.id === newItem.id);
-          if (itemIdx !== -1) {
-            const [removed] = nextItems.splice(itemIdx, 1);
-            const newItemsOrder: T[] = [];
-            let inserted = false;
-            for (const existingItem of items) {
-              if (existingItem.id === newItem.id) continue;
-              newItemsOrder.push(existingItem);
-              if (existingItem.id === targetId && !inserted) {
-                newItemsOrder.push(removed);
-                inserted = true;
-              }
-            }
-            if (!inserted) newItemsOrder.push(removed);
-            onReorderItems(newItemsOrder);
-            return;
+        groups.forEach(col => col.forEach(row => {
+          if (row.tabs.includes(newItem.id)) {
+            mapUpdates[row.id] = newItem.id;
+            isMapChangedByInteractions = true;
           }
-        } else {
-          groups.forEach(col => col.forEach(row => {
-            if (row.tabs.includes(newItem.id)) {
-              mapUpdates[row.id] = newItem.id;
-              isMapChangedByInteractions = true;
-            }
-          }));
-        }
+        }));
       }
     }
 
+    const interactedId = lastInteractedItemId.current;
+    const previousGroups = prevGroupsRef.current;
     setActiveTabMap(prevMap => {
       const nextActiveTabMap = { ...prevMap, ...mapUpdates };
       let isMapChanged = isMapChangedByInteractions;
@@ -84,10 +60,7 @@ export function usePanelLayoutState<T extends { id: string }>(
         column.forEach((row) => {
           const key = row.id;
           const currentActiveId = nextActiveTabMap[key];
-          const hasInteracted = lastInteractedItemId.current && row.tabs.includes(lastInteractedItemId.current);
-
-          if (hasInteracted) {
-            const interactedId = lastInteractedItemId.current!;
+          if (interactedId && row.tabs.includes(interactedId)) {
             if (currentActiveId !== interactedId) {
               nextActiveTabMap[key] = interactedId;
               isMapChanged = true;
@@ -96,7 +69,7 @@ export function usePanelLayoutState<T extends { id: string }>(
             if (row.tabs.length > 0) {
               let nextId = row.tabs[0];
               if (currentActiveId) {
-                const prevRow = prevGroupsRef.current.flatMap(c => c).find(r => r.id === row.id);
+                const prevRow = previousGroups.flat().find(r => r.id === row.id);
                 if (prevRow) {
                   const prevIndex = prevRow.tabs.indexOf(currentActiveId);
                   const targetIndex = Math.min(prevIndex, row.tabs.length - 1);
@@ -183,8 +156,6 @@ export function usePanelLayoutState<T extends { id: string }>(
     getPanelDropZone,
     dragOverPos,
     dropZone,
-    pendingAddTargetRef,
-    pendingInsertTargetRef,
     lastInteractedItemId,
     previewPanelDrop,
     onPanelDragOver: (cIdx: number, rIdx: number, event: DragEvent, zone?: 'center') =>

@@ -16,11 +16,14 @@ export interface PipelineManifest {
   id: string;
   version: string;
   label: string;
+  icon?: string;
   targets: Record<string, { label: string; schemaId: string; schema: string }>;
   stages: Stage[];
   outputs: Record<string, string>;
   files: { path: string; size: number; sha256: string }[];
 }
+
+export const PIPELINE_ICON_LIMIT = 64 * 1024;
 
 export const builtInTargets = new Set(['pose', 'ball', 'bat']);
 const slug = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -134,6 +137,11 @@ export function readPipelineManifest(json: string): PipelineManifest {
       !text(value.version, 40) || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value.version) ||
       !text(value.label) || !object(value.targets) || !object(value.outputs)) throw new Error('Invalid pipeline manifest');
   const files = readFiles(value.files);
+  if (value.icon !== undefined) {
+    requireFile(value.icon, '.svg', files);
+    const icon = (value.files as PipelineManifest['files']).find(file => file.path === value.icon);
+    if (!icon || icon.size > PIPELINE_ICON_LIMIT) throw new Error('Invalid pipeline icon size');
+  }
   const ports = validateStages(value.stages, files);
   const targets = Object.entries(value.targets);
   if (!targets.length || targets.length !== Object.keys(value.outputs).length) throw new Error('Target outputs do not match');

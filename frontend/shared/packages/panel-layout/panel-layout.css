@@ -17,3 +17,44 @@
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
+
+.panel-layout-tab-overflow {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.panel-layout-tab-fade {
+  position: absolute;
+  inset-block: 0;
+  width: min(28px, 25%);
+  pointer-events: none;
+  background: color-mix(in srgb, var(--panel-background, white) 65%, transparent);
+  backdrop-filter: blur(5px);
+  mask-image: linear-gradient(var(--fade-direction), transparent, black);
+}
+
+.panel-layout-tab-fade.is-left {
+  left: 0;
+  --fade-direction: to left;
+}
+
+.panel-layout-tab-fade.is-right {
+  right: 0;
+  --fade-direction: to right;
+}
+
+.panel-layout-tab-action {
+  display: flex;
+  visibility: hidden;
+}
+
+[data-panel-tab]:is([data-panel-tab-active], :focus-within) .panel-layout-tab-action {
+  visibility: visible;
+}
+
+@media (any-hover: hover) {
+  [data-panel-tab]:hover .panel-layout-tab-action {
+    visibility: visible;
+  }
+}

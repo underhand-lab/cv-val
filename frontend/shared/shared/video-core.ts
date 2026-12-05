@@ -34,11 +34,12 @@ export interface VideoCore {
         info(id: string): Promise<VideoSessionInfo>;
         onUpdate(listener: (info: VideoSessionInfo) => void): () => void;
         frame?(id: string, index: number): Promise<Uint8Array | ImageBitmap>;
+        frameTime?(id: string, index: number): Promise<number>;
         close(id: string): void;
         cancel(): void;
     };
     analysis: {
-        runSession(id: string, type: string, model: string): Promise<CoreAnalysisResult>;
+        runSession(id: string, type: string, model: string, disabledPlugins?: readonly string[]): Promise<CoreAnalysisResult>;
         cancel(): void;
         onProgress(listener: (current: number, provider?: 'webgpu' | 'webgl' | 'wasm') => void): () => void;
         onPluginStatus?(listener: (status: { id: string; state: string }) => void): () => void;

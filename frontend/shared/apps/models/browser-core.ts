@@ -219,6 +219,13 @@ export function createBrowserCore(): VideoCore {
                 if (!frame) throw new Error('Video frame is unavailable');
                 return 'rgb' in frame ? frame.rgb : createImageBitmap(frame.bitmap);
             },
+            async frameTime(id, index) {
+                const current = get(id);
+                const frame = current.frames[index] ?? await waitForFrame(current, index);
+                const first = current.frames[0] ?? await waitForFrame(current, 0);
+                if (!frame || !first) throw new Error('Video frame is unavailable');
+                return (frame.timestampMs - first.timestampMs) / 1000;
+            },
             async info(id) { return { ...get(id).info }; },
             async wait(id) {
                 const current = get(id);

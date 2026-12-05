@@ -3,11 +3,12 @@ import React from 'react';
 import type { NavButton } from '@apps/common/navigation-types';
 
 interface MobileNavigationProps {
+    headerControl?: React.ReactNode;
     fileButtons?: NavButton[];
     toolButtons?: NavButton[];
 }
 
-const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], toolButtons = [] }) => {
+const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], toolButtons = [], headerControl }) => {
 
     const navStyle: React.CSSProperties & { WebkitAppRegion?: string } = {
         position: 'sticky',
@@ -15,8 +16,8 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
         width: '100%',
         maxWidth: '100vw',
         boxSizing: 'border-box',
-        backgroundColor: vars.secondary,
-        color: vars.navText,
+        backgroundColor: headerControl ? vars.background : vars.secondary,
+        color: headerControl ? vars.text : vars.navText,
         fontSize: uiTokens.fontSize.mobile,
         margin: 0,
         zIndex: 2000,
@@ -25,7 +26,7 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
         padding: '24px 4px 0',
         WebkitAppRegion: 'none',
         overflow: 'visible', // 버튼 터치 영역 확보를 위해 hidden 해제
-        borderBottom: `1px solid ${vars.surface}`
+        borderBottom: headerControl ? undefined : `1px solid ${vars.surface}`
     } as const;
 
     return (
@@ -41,13 +42,13 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
                 gap: '10px',
                 pointerEvents: 'auto'
             }}>
-                <ul style={{ display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0 }}>
-                    <li style={{ margin: 0, fontWeight: 'bold', color: vars.navText }}>
+                {!headerControl && <ul style={{ display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0 }}>
+                    <li style={{ margin: 0, fontWeight: 'bold' }}>
                         CV-Val
                     </li>
-                </ul>
+                </ul>}
 
-                <Div
+                {headerControl ?? (<Div
                     className="hide-scrollbar"
                     style={{
                         flex: 1,
@@ -74,7 +75,7 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
                             </li>
                         ))}
                     </ul>
-                </Div>
+                </Div>)}
             </div>
         </nav>
     );

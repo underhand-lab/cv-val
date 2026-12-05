@@ -16,7 +16,6 @@ export function usePanelGroups<T extends { id: string }>(
   const [activeTabMap, setActiveTabMap] = useState<Record<string, string>>(layout?.activeTabMap || {}); // key: row.id
   const prevIdsRef = useRef<Set<string>>(new Set());
   const prevGroupsRef = useRef<PanelRow[][]>([]);
-  const pendingInsertTargetRef = useRef<{ targetRowId?: string; targetTabId?: string } | null>(null);
 
   // 외부에서 layout 주입 시 상태 동기화
   useEffect(() => {
@@ -50,40 +49,8 @@ export function usePanelGroups<T extends { id: string }>(
 
       const existingIds = new Set(nextGroups.flatMap(col => col.flatMap(row => row.tabs)));
 
-      items.forEach(m => {
-        if (!existingIds.has(m.id)) {
-          if (nextGroups[0][0].tabs.length === 0) {
-            nextGroups[0][0].tabs.push(m.id);
-          } else {
-            let inserted = false;
-            if (pendingInsertTargetRef.current) {
-              const { targetRowId, targetTabId } = pendingInsertTargetRef.current;
-              // Clear after use so we don't accidentally reuse it
-              pendingInsertTargetRef.current = null;
-
-              for (const col of nextGroups) {
-                for (const row of col) {
-                  if (row.id === targetRowId) {
-                    const idx = targetTabId ? row.tabs.indexOf(targetTabId) : -1;
-                    if (idx !== -1) {
-                      row.tabs.splice(idx + 1, 0, m.id);
-                    } else {
-                      row.tabs.push(m.id);
-                    }
-                    inserted = true;
-                    break;
-                  }
-                }
-                if (inserted) break;
-              }
-            }
-
-            if (!inserted) {
-              // 항상 첫 번째 컬럼의 첫 번째 로우에 탭으로 추가 (이후 드래그로 이동 가능)
-              nextGroups[0][0].tabs.push(m.id);
-            }
-          }
-        }
+      items.forEach(item => {
+        if (!existingIds.has(item.id)) nextGroups[0][0].tabs.push(item.id);
       });
       return nextGroups;
     });
@@ -91,12 +58,12 @@ export function usePanelGroups<T extends { id: string }>(
 
   // 활성 탭 유효성 검사
   useEffect(() => {
+    const currentIds = groups.flatMap(col => col.flatMap(row => row.tabs));
+    const newIds = currentIds.filter(id => !prevIdsRef.current.has(id));
+    const addedId = newIds.length === 1 ? newIds[0] : undefined;
+    const previousGroups = prevGroupsRef.current;
     setActiveTabMap(prev => {
       const nextMap = { ...prev };
-      const currentIds = groups.flatMap(col => col.flatMap(row => row.tabs));
-      
-      const newIds = currentIds.filter(id => !prevIdsRef.current.has(id));
-      const addedId = newIds.length === 1 ? newIds[0] : undefined;
 
       groups.forEach((col: PanelRow[]) => { // Explicitly type col
         col.forEach((row) => {
@@ -108,7 +75,7 @@ export function usePanelGroups<T extends { id: string }>(
             let nextId = row.tabs[0];
             
             if (prevActiveId) {
-              const prevRow = prevGroupsRef.current.flatMap(c => c).find(r => r.id === row.id);
+              const prevRow = previousGroups.flat().find(r => r.id === row.id);
               if (prevRow) {
                 const prevIdx = prevRow.tabs.indexOf(prevActiveId);
                 if (prevIdx !== -1) {
@@ -124,7 +91,7 @@ export function usePanelGroups<T extends { id: string }>(
       });
       return nextMap;
     });
-    prevIdsRef.current = new Set(groups.flatMap(col => col.flatMap(row => row.tabs)));
+    prevIdsRef.current = new Set(currentIds);
     prevGroupsRef.current = groups;
   }, [groups]);
 
@@ -159,7 +126,6 @@ export function usePanelGroups<T extends { id: string }>(
     activeTabMap,
     setActiveTabMap,
     handleDropLogic,
-    setGroups, // Export setGroups so GenericPanelLayout can directly manipulate groups
-    pendingInsertTargetRef
+    setGroups,
   };
 }

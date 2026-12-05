@@ -38,11 +38,13 @@ const video = {
     ipcRenderer.on('video:update', receive);
     return () => ipcRenderer.removeListener('video:update', receive);
   },
+  frameTime: (id: string, index: number) => ipcRenderer.invoke('video:frame-time', id, index),
   close: (id: string) => ipcRenderer.send('video:close', id),
   cancel: () => ipcRenderer.send('video:cancel'),
 };
 const analysis = {
-  runSession: (id: string, type: string, model: string) => ipcRenderer.invoke('analysis:run', { sessionId: id }, type, model),
+  runSession: (id: string, type: string, model: string, disabledPlugins?: readonly string[]) =>
+    ipcRenderer.invoke('analysis:run', { sessionId: id }, type, model, disabledPlugins),
   async run(file: File | Blob, type: string, model: string) {
     return ipcRenderer.invoke('analysis:run', await videoSource(file), type, model);
   },

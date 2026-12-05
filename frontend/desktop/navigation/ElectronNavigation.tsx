@@ -5,11 +5,13 @@ import { Button, vars, uiTokens } from '@shared/bridges/UIBridge';
 
 
 interface ElectronNavigationProps {
+    headerControl?: React.ReactNode;
     fileButtons?: NavButton[];
     toolButtons?: NavButton[];
+    hideFileButtons?: boolean;
 }
 
-const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [], toolButtons = [] }) => {
+const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [], toolButtons = [], headerControl, hideFileButtons = false }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isFullScreen, setIsFullScreen] = useState(false); // 전체 화면 상태를 관리하는 새로운 state
@@ -116,15 +118,15 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
         width: '100%',
         maxWidth: '100vw',
         boxSizing: 'border-box',
-        backgroundColor: vars.secondary,
-        color: vars.navText,
+        backgroundColor: headerControl ? vars.background : vars.secondary,
+        color: headerControl ? vars.text : vars.navText,
         fontSize: uiTokens.fontSize.body,
         margin: 0,
         zIndex: 2000,
         transition: 'transform 0.5s ease',
-        padding: '5px 0 2px',
-        WebkitAppRegion: 'drag',
-        overflow: 'hidden',
+        padding: headerControl ? 0 : '5px 0 2px',
+        WebkitAppRegion: headerControl ? undefined : 'drag',
+        overflow: headerControl ? 'visible' : 'hidden',
     };
     navStyle.cursor = 'default'; // 드래그 가능한 영역은 기본 커서 유지
 
@@ -148,9 +150,10 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
     }, [isFullScreen]); // isFullScreen 상태가 변경될 때마다 다시 계산
 
     return (
-        <nav style={navStyle}>
+        <nav className={headerControl ? "polo-desktop-titlebar" : undefined} style={navStyle}>
             <div style={{
                 ...platformPadding,
+                height: headerControl ? '100%' : undefined,
                 paddingTop: 0,
                 paddingBottom: 0,
                 width: '100%',
@@ -159,16 +162,16 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'nowrap',
-                gap: '50px'
+                gap: headerControl ? '12px' : '50px'
             }}>
 
                 {/* 왼쪽 로고 영역: 클릭 가능하도록 no-drag 적용 */}
-                <ul style={{ ...interactiveStyle, display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0, WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none', userSelect: 'none' }}>
+                {!headerControl && <ul style={{ ...interactiveStyle, display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0, WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none', userSelect: 'none' }}>
                     <li style={{ margin: 0 }}>CV-Val</li>
-                </ul>
+                </ul>}
 
                 {/* 중앙 여백 영역: 아무런 스타일이 없으므로 부모의 'drag' 속성을 유지하여 창 핸들 역할을 합니다. */}
-                <div style={{ flex: 1, minHeight: '30px' }} />
+                {headerControl ?? <div style={{ flex: 1, minHeight: '30px' }} />}
 
                 {/* 업데이트 버튼: 업데이트가 가능할 때만 표시 */}
                 {updateAvailable && (
@@ -178,10 +181,6 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
                         onClick={handleUpdateClick}
                         style={{
                             ...interactiveStyle,
-                            backgroundColor: uiTokens.update.background,
-                            color: uiTokens.update.text,
-                            boxShadow: 'none',
-                            borderRadius: uiTokens.radius.sm,
                             padding: `${uiTokens.space.xs}px ${uiTokens.space.lg}px`,
                             fontSize: uiTokens.fontSize.compact,
                             fontWeight: 'bold'
@@ -191,7 +190,7 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
                     </Button>
                 )}
 
-                <div 
+                {!hideFileButtons && <div
                     className="hide-scrollbar"
                     ref={scrollRef}
                     onMouseDown={handleMouseDown}
@@ -246,7 +245,7 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
                             </li>
                         ))}
                     </ul>
-                </div>
+                </div>}
             </div>
         </nav>
     );

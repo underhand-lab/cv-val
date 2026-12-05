@@ -161,7 +161,7 @@ export function createVideoModule(
         };
 
         return (
-            <Div className="flex-view" style={{ flexDirection: 'column', gap: '10px' }}>
+            <Div className="flex-view video-module-settings" style={{ flexDirection: 'column', gap: '10px' }}>
                 <Button
                     onClick={handleExportVideo}
                     disabled={isExporting || !data}

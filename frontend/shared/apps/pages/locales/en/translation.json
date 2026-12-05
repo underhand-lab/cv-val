@@ -1,4 +1,20 @@
 {
+  "playback": {
+    "controls": "Playback controls",
+    "slower": "Decrease playback speed",
+    "faster": "Increase playback speed",
+    "resetSpeed": "Reset to 1× speed",
+    "speedValue": "Current speed {{rate}}×. Reset to 1× speed",
+    "previous": "Previous frame",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next frame",
+    "timeInfo": "Elapsed time",
+    "frameInfo": "Frame number",
+    "showTime": "Show time",
+    "showFrame": "Show frame number",
+    "seek": "Seek frame"
+  },
   "pipeline": {
     "timeline": "Analysis timeline",
     "frame": "Frame",
@@ -10,6 +26,7 @@
     }
   },
   "models": {
+    "packageManagement": "Package management",
       "pipelineExecutionAvailable": "Ready to analyze",
     "noPipelineModels": "No v3 analysis models installed. Import a v3 ZIP from Model management.",
     "title": "Model management",
@@ -36,13 +53,29 @@
     }
   },
   "plugins": {
-    "title": "Wasm plugins",
-    "desktopOnly": "Built-in Wasm plugins run in the browser. Installing or removing custom plugins requires the desktop native service.",
-    "install": "Install ZIP",
+    "management": "Plugin management",
+    "title": "Plugins",
+    "desktopOnly": "Installing or removing ZIP plugins requires the desktop app.",
+    "installed": "Installed plugins",
+    "empty": "No installed plugins",
+    "register": "Register plugin",
     "remove": "Remove",
     "close": "Close"
   },
   "settings": {
+    "moduleManagement": "Module management",
+    "installedModules": "Installed modules",
+    "registerModule": "Register module (.js)",
+    "noInstalledModules": "No installed modules",
+    "removeModule": "Unregister",
+    "favoritesAdded": "Added favorites",
+    "favoritesAvailable": "Available to add",
+    "favoritesEmpty": "No items",
+    "addFavorite": "Add",
+    "removeFavorite": "Remove",
+    "reloadModule": "Re-import the module to use it",
+    "favorites": "Favorites",
+    "sections": "Settings sections",
     "title": "Settings",
     "themeMode": "Theme Mode",
     "darkMode": "Dark Mode",
@@ -83,6 +116,11 @@
     "loading": "Loading..."
   },
   "navigation": {
+    "scrollFavoritesLeft": "Scroll favorites left",
+    "scrollFavoritesRight": "Scroll favorites right",
+    "searchWorkspace": "Search modules, settings, and actions",
+    "searchModule": "Search modules",
+    "workspaceActions": "Workspace actions",
     "newAnalysis": "New Analysis",
     "edit": "Edit",
     "load": "Load",

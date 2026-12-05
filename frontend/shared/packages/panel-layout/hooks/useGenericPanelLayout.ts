@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { usePanelLayoutState, type PanelDropPoint } from './usePanelLayoutState';
 import { usePanelRegistry } from './usePanelRegistry';
+import { useAddedPanelPlacement } from './useAddedPanelPlacement';
 import { usePanelSizeManager } from './usePanelSizeManager';
 
 /** 레이아웃 시스템 내부에서 아이템 관리를 위해 사용하는 래퍼 타입 */
@@ -12,6 +13,8 @@ export interface LayoutItem<T> {
 /** 외부에서 레이아웃 내부의 상태를 조회하기 위한 핸들 */
 export interface GenericPanelLayoutHandle<T> {
   getInternalId: (item: T) => string | undefined;
+  activateItem?: (id: string) => void;
+  placeItemInLastPanel?: (item: T) => void;
 }
 
 /** 저장소에 기록되는 직렬화된 레이아웃 행 정보 */
@@ -72,11 +75,6 @@ export function useGenericPanelLayout<T>(
     handleRemoveItem: registryRemoveItem
   } = usePanelRegistry(items, onRemoveItem, onReorderItems);
 
-  // 외부에서 객체 참조를 통해 내부 ID를 조회할 수 있도록 허용
-  useImperativeHandle(ref, () => ({
-    getInternalId: (item: T) => idRegistry.current.get(item)
-  }));
-
   const handleReorder = useCallback((newWrappedItems: LayoutItem<T>[]) => {
     onReorderItems?.(newWrappedItems.map(w => w.data));
   }, [onReorderItems]);
@@ -86,6 +84,24 @@ export function useGenericPanelLayout<T>(
     groups, itemsMap, activeTabMap, setActiveTabMap, 
     lastInteractedItemId, onPanelDrop: originalOnPanelDrop, getPanelDropZone
   } = state;
+
+  const placeAddedItem = useAddedPanelPlacement(wrappedItems, groups, state.setGroups, setActiveTabMap, handleReorder);
+  const lastPanelId = useRef<string | null>(null);
+  const rememberPanel = (rowId: string) => { lastPanelId.current = rowId; };
+  const findRow = (id: string) => groups.flat().find(row => row.tabs.includes(id));
+  useImperativeHandle(ref, () => ({
+    getInternalId: (item: T) => idRegistry.current.get(item),
+    placeItemInLastPanel(item) {
+      const rowId = lastPanelId.current;
+      if (rowId && groups.some(column => column.some(row => row.id === rowId))) {
+        placeAddedItem(item, rowId, activeTabMap[rowId]);
+      }
+    },
+    activateItem(id) {
+      const row = findRow(id);
+      if (row) setActiveTabMap(prev => prev[row.id] === id ? prev : { ...prev, [row.id]: id });
+    },
+  }));
 
   const {
     colSizes, setColSizes,
@@ -174,6 +190,8 @@ export function useGenericPanelLayout<T>(
 
   return {
     ...state,
+    rememberPanel,
+    placeAddedItem,
     commitPanelDrop,
     onPanelDrop: (cIdx: number, rIdx: number, event: React.DragEvent, zone?: 'center') =>
       commitPanelDrop(cIdx, rIdx, { element: event.currentTarget, clientX: event.clientX, clientY: event.clientY }, zone),
