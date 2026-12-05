@@ -1,0 +1,35 @@
+# 작업 문서 색인
+
+- [타임라인 이벤트 쐐기](tasks/001-event-wedges.md) — 구현 완료
+- [계획만 요청한 경우의 작업 기록](tasks/002-plan-only-documentation.md) — 완료
+- [동영상 표시 복구](tasks/003-video-display.md) — 완료
+- [슬라이더에서 수동 쐐기 추가 및 취소](tasks/004-marker-lane.md) — 완료
+- [쐐기 메모 편집 및 삭제](tasks/005-marker-memo.md) — 완료
+- [현재 프레임에만 수동 쐐기 추가](tasks/006-current-frame-marker.md) — 완료
+- [쐐기와 추가 버튼 높이 정렬](tasks/007-marker-height.md) — 완료
+- [자동·수동 쐐기 동작 통일](tasks/008-unified-markers.md) — 완료
+- [쐐기 메모 미리보기와 편집 화면 통일](tasks/009-minimal-marker-memo.md) — 완료
+- [쐐기 메모 배치 고정](tasks/010-marker-memo-layout.md) — 완료
+- [쐐기 메모 버튼 통합](tasks/011-marker-memo-action.md) — 완료
+- [쐐기 메모 표시 순서와 버튼 배치](tasks/012-marker-hover-order.md) — 완료
+- [쐐기 메모 상자 스타일 정리](tasks/013-marker-memo-style.md) — 완료
+- [쐐기와 메모 연결 및 호버 우선 표시](tasks/014-marker-memo-connection.md) — 완료
+- [프레임 단위 쐐기 호버 영역](tasks/015-marker-frame-hit-area.md) — 완료
+- [쐐기 이음새와 상단 호버 안정화](tasks/016-marker-seam-and-hover.md) — 완료
+- [활성 상태에서 쐐기 메모 편집 전환](tasks/017-marker-editor-switch.md) — 완료
+- [쐐기 메모 호버·활성 전환 안정화](tasks/018-marker-memo-mode-transition.md) — 완료
+- [타임라인 쐐기 디자인 정리](tasks/019-marker-shape.md) — 완료
+- [활성 쐐기 표식과 위쪽 여백 정리](tasks/020-marker-spacing.md) — 완료
+- [활성 쐐기 아래 강조선 제거](tasks/021-marker-underline.md) — 완료
+- [쐐기 추가 버튼 호버 표시](tasks/022-marker-add-hover.md) — 완료
+- [쐐기 브랜치 작업별 커밋](tasks/023-split-wedge-commits.md) — 완료
+- [창 핸들 더블클릭 복구](tasks/024-titlebar-double-click.md) — 완료
+- [패널 탭과 본문 모서리 반경 통일](tasks/025-panel-tab-radius.md) — 완료
+- [활성 탭과 패널 연결 곡선](tasks/026-panel-tab-connection.md) — 완료
+- [탭 연결 곡선 반경과 간격 조정](tasks/027-panel-tab-radius-join.md) — 완료
+- [표시 중인 탭에 따른 패널 왼쪽 모서리](tasks/028-panel-visible-left-corner.md) — 완료
+- [표시 중인 탭에 따른 연결 곡선](tasks/029-panel-visible-left-tab-join.md) — 완료
+- [스크롤 경계의 탭 연결 곡선 보정](tasks/030-panel-edge-curve-transition.md) — 완료
+- [제목 표시줄에서 열린 명령 검색 취소](tasks/031-titlebar-command-dismiss.md) — 완료
+- [패널 탭 변경 작업별 커밋](tasks/032-commit-panel-tab-changes.md) — 완료
+- [PR CLI 분석 검증 실패 수정](tasks/033-pr-cli-analysis.md) — 완료

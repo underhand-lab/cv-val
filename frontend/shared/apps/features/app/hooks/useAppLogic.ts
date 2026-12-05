@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect, useMemo, ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { collectTimelineMarkers, type TimelineEvent } from '@backend/cv-val/core/data/timeline-event';
 import { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
 import { createDesktopFrameReader, getDesktopVideo } from '@cv-val/gui/browser/desktop-video';
@@ -26,6 +27,9 @@ export interface AppLogic {
   processedData: CVValData;
   currentIdx: number;
   pipelineResult: PipelineResult | null;
+  addTimelineEvent: (frameIndex: number, name: string) => void;
+  updateTimelineEventMemo: (frameIndex: number, memo: string) => void;
+  removeTimelineEvent: (frameIndex: number) => void;
   setCurrentIdx: Dispatch<SetStateAction<number>>;
   activeModules: AnalysisModule<any>[];
   setActiveModules: Dispatch<SetStateAction<AnalysisModule<any>[]>>;
@@ -71,8 +75,20 @@ export const useAppLogic = (): AppLogic => {
     ...(!disabledBundledItems('modules').includes('Video') ? [{ ...ALL_AVAILABLE_MODULES.Video }] : [])
   ]);
   const [confValue, setConfValue] = useState(0.5);
-  const videoSession = useRef<{ id: string; diskProtocol: boolean; close(): void } | undefined>(undefined);
-  useEffect(() => () => videoSession.current?.close(), []);
+  const videoSession = useRef<{
+    id: string;
+    diskProtocol: boolean;
+    close(): void;
+    pendingClose?: ReturnType<typeof setTimeout>;
+  } | undefined>(undefined);
+  useEffect(() => {
+    clearTimeout(videoSession.current?.pendingClose);
+    return () => {
+      // A Fast Refresh can reattach this effect while retaining the video and analysis.
+      const session = videoSession.current;
+      if (session) session.pendingClose = setTimeout(() => session.close(), 0);
+    };
+  }, []);
   const videoSource = useRef<Blob | undefined>(undefined);
   const analysisRunning = useRef(false);
   const core = useMemo(() => getDesktopVideo() ?? createBrowserCore(), []);
@@ -128,6 +144,8 @@ export const useAppLogic = (): AppLogic => {
         videoSource.current = undefined;
         const standalone = new CVValData();
         standalone.setName(file.name);
+        standalone.timelineEvents = result.events ?? [];
+        standalone.hiddenEventFrames = result.hiddenEventFrames ?? [];
         standalone.setPluginResults(result.analysisTools ?? {});
         setProcessedData(standalone);
         setPipelineResult(result);
@@ -212,7 +230,7 @@ export const useAppLogic = (): AppLogic => {
         }
       }, target, analysisData, undefined, pipeline => {
         const data = applyPipelineOverlays(analysisData, pipeline);
-        setPipelineResult(pipeline);
+        setPipelineResult({ ...pipeline, events: data.timelineEvents, hiddenEventFrames: data.hiddenEventFrames });
         return data;
       });
       setProcessedData(result);
@@ -256,16 +274,55 @@ export const useAppLogic = (): AppLogic => {
   // 객체 참조를 비교하여 삭제 수행
   const removeModule = (item: AnalysisModule<any>) => setActiveModules(prev => prev.filter(m => m !== item));
   const applyPluginResults = useCallback((results: Record<string, Record<string, unknown>>) => {
-    processedData.setPluginResults(enabledPluginResults(results) ?? {});
+    const analysisTools = enabledPluginResults(results) ?? {};
+    processedData.setPluginResults(analysisTools);
+    setPipelineResult(current => current && { ...current, analysisTools });
     setProcessedData(current => Object.assign(Object.create(Object.getPrototypeOf(current)), current));
   }, [processedData]);
   const removePluginResult = useCallback((id: string) => {
     processedData.removePluginResult(id);
+    setPipelineResult(current => current && { ...current, analysisTools: processedData.getPluginResults() });
     setProcessedData(current => Object.assign(Object.create(Object.getPrototypeOf(current)), current));
   }, [processedData]);
 
+  const updateTimelineEvents = (events: readonly TimelineEvent[], hiddenEventFrames = processedData.hiddenEventFrames) => {
+    processedData.timelineEvents = events;
+    processedData.hiddenEventFrames = hiddenEventFrames;
+    setProcessedData(Object.assign(Object.create(Object.getPrototypeOf(processedData)), processedData));
+    setPipelineResult(current => current && { ...current, events, hiddenEventFrames });
+  };
+
+  const visibleMarkers = () => collectTimelineMarkers(
+    processedData.getPluginResults(), processedData.timelineEvents, processedData.hiddenEventFrames,
+  );
+
+  const addTimelineEvent = (frameIndex: number, name: string) => {
+    const frameCount = pipelineResult?.frames.length ?? processedData.getFrameCnt();
+    if (isProcessing || frameIndex !== currentIdx || !Number.isSafeInteger(frameIndex) || frameIndex < 0 || frameIndex >= frameCount ||
+        visibleMarkers().has(frameIndex)) return;
+    updateTimelineEvents([...processedData.timelineEvents, { frameIndex, kind: 'manual', name }]);
+  };
+
+  const changeTimelineEvent = (frameIndex: number, name?: string) => {
+    const current = visibleMarkers().get(frameIndex);
+    if (isProcessing || current === undefined || current === name) return;
+    const events = processedData.timelineEvents.filter(event => event.frameIndex !== frameIndex);
+    if (name !== undefined) events.push({ frameIndex, kind: 'manual', name });
+    const hidden = new Set(processedData.hiddenEventFrames);
+    hidden.add(frameIndex);
+    updateTimelineEvents(events, [...hidden]);
+  };
+
+  const updateTimelineEventMemo = (frameIndex: number, memo: string) => {
+    const name = memo.trim();
+    if (name) changeTimelineEvent(frameIndex, name);
+  };
+
   return {
     processedData,
+    addTimelineEvent,
+    updateTimelineEventMemo,
+    removeTimelineEvent: frameIndex => changeTimelineEvent(frameIndex),
     pipelineResult,
     currentIdx,
     setCurrentIdx,

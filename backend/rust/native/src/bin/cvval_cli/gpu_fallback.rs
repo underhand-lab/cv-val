@@ -21,21 +21,31 @@ fn run_worker(executable: &Path, args: &[String]) -> io::Result<i32> {
     let status = worker.status()?;
     if crashed(status) && !CANCELLED.load(Ordering::Acquire) {
         if let Ok(stage) = fs::read_to_string(&marker) {
-            eprintln!("ONNX Runtime stopped during {stage}; retrying analysis on CPU");
-            return worker
+            eprintln!("ONNX Runtime stopped during {stage} ({status}); retrying analysis on CPU");
+            let status = worker
                 .env_remove("CVVAL_INTERNAL_ORT_STAGE")
                 .env("CVVAL_INTERNAL_ORT_CPU", "1")
-                .status()
-                .map(|status| status.code().unwrap_or(1));
+                .status()?;
+            return Ok(worker_exit_code(status));
         }
     }
-    Ok(status.code().unwrap_or(1))
+    Ok(worker_exit_code(status))
+}
+
+fn worker_exit_code(status: std::process::ExitStatus) -> i32 {
+    status.code().unwrap_or_else(|| {
+        eprintln!("Analysis worker terminated ({status})");
+        1
+    })
 }
 
 #[cfg(unix)]
 fn crashed(status: std::process::ExitStatus) -> bool {
     use std::os::unix::process::ExitStatusExt;
-    matches!(status.signal(), Some(6))
+    const SIGILL: i32 = 4;
+    const SIGABRT: i32 = 6;
+    const SIGSEGV: i32 = 11;
+    matches!(status.signal(), Some(SIGILL | SIGABRT | SIGSEGV))
 }
 
 #[cfg(windows)]

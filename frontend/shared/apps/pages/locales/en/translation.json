@@ -1,5 +1,12 @@
 {
   "playback": {
+    "addEvent": "Add marker at current frame",
+    "memo": "Memo",
+    "saveMemo": "Save",
+    "deleteMarker": "Delete",
+    "manualEvent": "Frame {{frame}} marker",
+    "eventAtFrame": "{{name}} · Go to frame {{frame}}",
+
     "controls": "Playback controls",
     "slower": "Decrease playback speed",
     "faster": "Increase playback speed",

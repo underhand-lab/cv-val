@@ -4,7 +4,7 @@ import type { AppLogic } from './useAppLogic';
 const playbackRates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const normalRateIndex = playbackRates.indexOf(1);
 
-export function usePoloPlayback({ processedData, currentIdx, setCurrentIdx }: AppLogic) {
+export function usePoloPlayback({ processedData, pipelineResult, currentIdx, setCurrentIdx }: AppLogic) {
     const [playing, setPlaying] = useState(false);
     const [rateIndex, setRateIndex] = useState(normalRateIndex);
     const rate = playbackRates[rateIndex];
@@ -13,7 +13,7 @@ export function usePoloPlayback({ processedData, currentIdx, setCurrentIdx }: Ap
 
     const frames = processedData.getRawImgList(0);
     const metadata = processedData.getVideoMetadata(0);
-    const frameCount = processedData.getFrameCnt();
+    const frameCount = pipelineResult?.frames.length ?? processedData.getFrameCnt();
     useEffect(() => {
         if (!playing || !frames?.length) return;
         const interval = setInterval(() => {
@@ -34,6 +34,7 @@ export function usePoloPlayback({ processedData, currentIdx, setCurrentIdx }: Ap
     };
 
     return {
+        frameCount,
         playing,
         speed: {
             rate,
@@ -45,7 +46,7 @@ export function usePoloPlayback({ processedData, currentIdx, setCurrentIdx }: Ap
         },
         seek,
         toggle() {
-            if (!frameCount) return;
+            if (!frames?.length) return;
             if (!playing && currentIdx >= frameCount - 1 && !metadata?.decoding) setCurrentIdx(0);
             setPlaying(!playing);
         },

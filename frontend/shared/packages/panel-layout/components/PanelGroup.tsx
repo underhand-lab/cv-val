@@ -2,6 +2,7 @@ import React from 'react';
 import closeIcon from '../assets/close.svg';
 import addIcon from '../assets/add.svg';
 import '../assets/icon-mask.css';
+import { usePanelTabLeftOffset } from '../hooks/usePanelTabLeftOffset';
 import { panelTokens as uiTokens, panelColors as vars } from '../theme';
 import { PanelTabOverflow, type TabFadeMode } from './PanelTabOverflow';
 
@@ -63,6 +64,7 @@ export function PanelGroup<T>({
   onTabDragStart,
   onDragEnd,
 }: PanelGroupProps<T>) {
+  const { panelRef, tabListRef } = usePanelTabLeftOffset();
   const handleDrop = (event: React.DragEvent, zone?: "center") => {
     event.preventDefault();
     event.stopPropagation();
@@ -71,6 +73,7 @@ export function PanelGroup<T>({
 
   return (
     <Div
+      ref={panelRef}
       data-panel-column={cIdx}
       data-panel-row={rIdx}
       onClickCapture={onInteract}
@@ -80,14 +83,15 @@ export function PanelGroup<T>({
         width: "100%",
         height: "100%",
         backgroundColor: vars.background,
-        borderRadius: uiTokens.radius.md,
+        '--panel-corner-radius': `${uiTokens.radius.md}px`,
+        borderRadius: "var(--panel-corner-radius)",
         overflow: "hidden",
         position: "relative",
         minWidth: 0,
         minHeight: 0,
         boxSizing: "border-box",
         touchAction: scrollable ? "auto" : "none",
-      }}
+      } as React.CSSProperties}
       onDragEnter={(e) => e.preventDefault()} // 드롭 타겟 활성화를 위해 필요
       onDragOver={(e) => {
         e.preventDefault(); // 드롭 대상임을 브라우저 및 폴리필에 명시적으로 알림
@@ -123,11 +127,11 @@ export function PanelGroup<T>({
         {/* Scrollable Tab List */}
         <PanelTabOverflow mode={fadeOverflowTabs}>
         <Div
+          ref={tabListRef}
           data-panel-tab-list
           style={{
             display: "flex",
             overflowX: "auto",
-            gap: uiTokens.space.xs,
             minWidth: 0,
             scrollbarWidth: "none",
             flexDirection: "row",
@@ -160,8 +164,8 @@ export function PanelGroup<T>({
                   alignItems: "center",
                   gap: "8px",
                   backgroundColor: isActive ? vars.box : "transparent",
-                  borderTopLeftRadius: uiTokens.radius.sm,
-                  borderTopRightRadius: uiTokens.radius.sm,
+                  borderTopLeftRadius: "var(--panel-corner-radius)",
+                  borderTopRightRadius: "var(--panel-corner-radius)",
                   minWidth: "fit-content",
                   userSelect: "none",
                   transition: "all 0.1s",
@@ -234,7 +238,8 @@ export function PanelGroup<T>({
         position: "relative",
         overflow: "hidden",
         backgroundColor: vars.box,
-        borderTopRightRadius: uiTokens.radius.md,
+        borderTopLeftRadius: "var(--panel-left-join-radius)",
+        borderTopRightRadius: "var(--panel-corner-radius)",
       }}>
         {group.map((id) => {
           const item = itemsMap[id];

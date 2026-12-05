@@ -13,7 +13,10 @@ const input = path.join(root, 'scripts/fixtures/cli-video.webm');
 
 function run(args, success = true) {
   const result = spawnSync(executable, [...args, '--json'], { cwd: temp, env, encoding: 'utf8' });
-  if ((result.status === 0) !== success) throw new Error([result.stdout, result.stderr].filter(Boolean).join('\n'));
+  if (result.error) throw result.error;
+  assert.equal(result.signal, null, `CLI ${args[0]} terminated by ${result.signal}\n${result.stderr}`);
+  assert.equal(result.status === 0, success,
+    `CLI ${args[0]} exited with status ${result.status}\n${result.stdout}${result.stderr}`);
   return JSON.parse(result.stdout);
 }
 

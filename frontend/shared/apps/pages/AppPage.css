@@ -31,8 +31,10 @@
 
 .polo-playback-track {
     display: flex;
-    align-items: center;
-    height: 50px;
+    align-items: flex-end;
+    box-sizing: border-box;
+    height: calc(50px + var(--marker-rise));
+    padding-bottom: 4px;
 }
 
 .polo-playback-actions {
@@ -120,7 +122,9 @@
     -webkit-app-region: drag;
 }
 
-.polo-desktop-titlebar .polo-header {
+/* Let the command search receive its outside click before restoring native hit testing. */
+.polo-desktop-titlebar:has(.polo-module-search input[aria-expanded="true"]),
+.polo-desktop-titlebar .polo-module-search {
     -webkit-app-region: no-drag;
 }
 

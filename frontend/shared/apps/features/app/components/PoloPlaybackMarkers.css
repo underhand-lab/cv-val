@@ -1,0 +1,178 @@
+.polo-playback-track {
+    --marker-rise: 4px;
+    position: relative;
+}
+
+.polo-playback-position {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.polo-playback-position .polo-playback-icon {
+    flex: none;
+}
+
+.polo-playback-markers {
+    --marker-row-height: 20px;
+    position: absolute;
+    inset: var(--marker-rise) 8px auto;
+    height: var(--marker-row-height);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.polo-playback-track .polo-marker-add-current {
+    position: absolute;
+    top: 1px;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--cv-primary) 14%, transparent);
+    color: var(--cv-text);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+@media (hover: hover) {
+    .polo-playback-track .polo-marker-add-current:not(:hover, :focus-visible) {
+        opacity: 0;
+    }
+}
+
+.polo-playback-track .polo-marker-add-current:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--cv-primary) 28%, transparent);
+}
+
+.polo-playback-track .polo-playback-marker {
+    position: absolute;
+    z-index: 1;
+    top: calc(-1 * var(--marker-rise));
+    height: calc(var(--marker-row-height) + var(--marker-rise));
+    border-radius: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--cv-primary) 70%, var(--cv-text));
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.polo-playback-marker::before {
+    position: absolute;
+    bottom: 5px;
+    left: var(--marker-offset, 50%);
+    width: 10px;
+    height: var(--marker-shape-height, 8px);
+    transform: translateX(-50%);
+    clip-path: var(--marker-shape, path("M 2 1 H 8 Q 10 1 9 2.7 L 6.1 7 Q 5 8.5 3.9 7 L 1 2.7 Q 0 1 2 1 Z"));
+    background: currentColor;
+    content: "";
+    pointer-events: none;
+}
+
+.polo-playback-marker[data-note-visible] {
+    --marker-shape-height: calc(var(--marker-row-height) + var(--marker-rise) - 5px);
+    --marker-shape: path("M 4 0 H 6 V 9 Q 6 12 8 12 Q 10 12 9 13.7 L 6.1 18 Q 5 19.5 3.9 18 L 1 13.7 Q 0 12 2 12 Q 4 12 4 9 Z");
+    color: var(--cv-primary);
+}
+
+.polo-playback-track .polo-playback-marker[aria-expanded="true"] {
+    box-shadow: none;
+}
+
+.polo-marker-note {
+    --note-width: 18rem;
+    --note-action-height: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(4.5rem, 40%);
+    grid-auto-rows: minmax(var(--note-action-height), auto);
+    align-items: center;
+    column-gap: 6px;
+    position: absolute;
+    bottom: calc(100% + var(--marker-rise));
+    left: clamp(0px, calc(var(--marker-position) - var(--note-width) / 2), max(0px, calc(100% - var(--note-width))));
+    z-index: 2;
+    width: min(var(--note-width), 100%);
+    box-sizing: border-box;
+    max-height: min(20rem, 50vh);
+    overflow: auto;
+    padding: 10px;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+    background: var(--polo-thumb-border);
+    color: var(--cv-text);
+    pointer-events: auto;
+    overflow-wrap: anywhere;
+}
+
+.polo-marker-preview {
+    z-index: 4;
+    pointer-events: none;
+}
+
+.polo-marker-memo {
+    z-index: 3;
+    outline: none;
+}
+
+.polo-marker-note[hidden] {
+    display: none;
+}
+
+.polo-marker-note-text {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 1.4em;
+    max-height: 8.4em;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    line-height: 1.4;
+    text-align: left;
+    color: inherit;
+    white-space: pre-wrap;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    field-sizing: content;
+    resize: none;
+    background: transparent;
+}
+
+.polo-marker-memo .polo-marker-memo-action {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--note-action-height);
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+}
+
+.polo-marker-memo .polo-marker-memo-action:enabled:hover {
+    background: color-mix(in srgb, var(--cv-primary) 12%, transparent);
+}
+
+.polo-marker-memo .polo-marker-memo-action:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.polo-marker-memo :is(.polo-marker-note-text, .polo-marker-memo-action):focus-visible {
+    outline: 2px solid var(--cv-primary);
+    outline-offset: 2px;
+}

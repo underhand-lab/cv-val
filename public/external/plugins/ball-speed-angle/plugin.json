@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ball-speed-angle",
   "name": "ball-speed-angle",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "label": "Ball Analysis",
   "abiVersion": 1,
   "module": "plugin.wasm",
@@ -27,8 +27,8 @@
   "files": [
     {
       "path": "plugin.wasm",
-      "size": 225406,
-      "sha256": "859ee91e386200479ea62026a23c3ca94c1b53a437b98187061ac77a058dcad9"
+      "size": 249871,
+      "sha256": "20f3fc8233e1d3cb4659eb1d72adf146d035798919779ded00327ae4ee7e1072"
     }
   ]
 }

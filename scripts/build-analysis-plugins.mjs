@@ -14,7 +14,7 @@ const definitions = [
   ['pose-joint-velocity', 'Velocity Analysis', { pose: ['pose.joints.v2'] }],
   ['pose-joint-height', 'Height Analysis', { pose: ['pose.joints.v2'] }],
   ['pose-grf', 'Ground Reaction Force (GRF)', { pose: ['pose.joints.v2'] }],
-  ['ball-speed-angle', 'Ball Analysis', { ball: ['ball.bbox.v2'] }],
+  ['ball-speed-angle', 'Ball Analysis', { ball: ['ball.bbox.v2'] }, '1.1.0'],
   ['bat-bbox-series', 'Bat Bounding Box', { bat: ['bat.bbox.v1'] }],
 ];
 
@@ -26,12 +26,12 @@ execFileSync('cargo', ['build', '--manifest-path', path.join(crate, 'Cargo.toml'
 });
 const module = await readFile(wasm);
 const sha256 = createHash('sha256').update(module).digest('hex');
-for (const [id, label, targets] of definitions) {
+for (const [id, label, targets, version = '1.0.0'] of definitions) {
   const directory = path.join(output, id);
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, 'plugin.wasm'), module);
   const manifest = {
-    schemaVersion: 1, id, name: id, version: '1.0.0', label, abiVersion: 1,
+    schemaVersion: 1, id, name: id, version, label, abiVersion: 1,
     module: 'plugin.wasm', requiresLabels: Object.keys(targets),
     input: { schema: 'cvval.primary-result.v1', targets },
     output: { schema: 'cvval.analysis-series.v1' },

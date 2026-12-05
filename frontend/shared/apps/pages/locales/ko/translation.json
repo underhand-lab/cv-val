@@ -1,5 +1,12 @@
 {
   "playback": {
+    "addEvent": "현재 프레임에 쐐기 추가",
+    "memo": "메모",
+    "saveMemo": "저장",
+    "deleteMarker": "삭제",
+    "manualEvent": "프레임 {{frame}} 메모",
+    "eventAtFrame": "{{name}} · {{frame}}번 프레임으로 이동",
+
     "controls": "재생 조작",
     "slower": "재생 속도 낮추기",
     "faster": "재생 속도 높이기",
