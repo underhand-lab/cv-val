@@ -4,6 +4,8 @@
 
 ## 2단계
 
+- [ ] Desktop 영상 분석 중 모델 목록을 요청했을 때 `Analysis is already running` 오류가 발생한 CI 로그를 확인한다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/032-desktop-smoke-test.md)
+
 - [ ] Electron GUI에서 호환 분석 파일 열기, 포함 영상 재생, 저장 대화상자, 취소 후 세션 정리를 확인한다. 캐시와 파일 왕복은 로컬 자동 검증에서 확인했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/006-feature-plugin-module-plan.md)
 
 - [ ] Electron의 모델 설치·영상 열기·분석 취소와 세션 종료 시 남는 임시 파일을 배포 전에 확인한다. 개발 단계에서는 해당 실패 경로를 검증하지 않았다.
@@ -28,7 +30,7 @@
 
 ## 배포 전 품질·성능 확인
 
-- [ ] GitHub Actions Ubuntu 24.04 x64에서 verify-pr smoke-tests 통과를 확인하고, Ubuntu 26.04에서 첫 ball 분석 워커를 종료시킨 SIGILL의 위치와 원인을 확인한다. 로컬 macOS에서는 GitHub 러너 결과를 확인할 수 없다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/031-verify-pr-smoke-test.md)
+- [ ] 후속 GitHub Actions 로그에서 Ubuntu 24.04 x64의 CLI 검사를 지나 Electron 검사가 실행된 것을 확인했다. Xvfb에서 Desktop 분석의 CPU 재시도와 smoke-tests 통과를 확인하고, Ubuntu 26.04에서 첫 ball 분석 워커를 종료시킨 SIGILL의 위치와 원인을 확인한다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/031-verify-pr-smoke-test.md)
 
 - [ ] Apple A18 Pro WebGPU에서 YOLO11L 및 YOLO11n의 추론 시 저장 버퍼 11개가 장치 제한 10개를 초과하는 문제를 확인한다. ONNX Runtime 초기화는 성공하며 현재 WebGL도 `int64` 미지원으로 CPU WASM에 폴백한다.
 - [ ] 기본 모델 13종과 실제 경기 영상의 정확도를 확인한다. 개발 단계에서 사용한 대표 공·자세 모델의 실행 통과를 전수 정확도 근거로 간주하지 않는다.
