@@ -38,6 +38,7 @@ const video = {
     ipcRenderer.on('video:update', receive);
     return () => ipcRenderer.removeListener('video:update', receive);
   },
+  frameTime: (id: string, index: number) => ipcRenderer.invoke('video:frame-time', id, index),
   close: (id: string) => ipcRenderer.send('video:close', id),
   cancel: () => ipcRenderer.send('video:cancel'),
 };

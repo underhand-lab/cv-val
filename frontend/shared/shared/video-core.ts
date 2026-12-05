@@ -34,6 +34,7 @@ export interface VideoCore {
         info(id: string): Promise<VideoSessionInfo>;
         onUpdate(listener: (info: VideoSessionInfo) => void): () => void;
         frame?(id: string, index: number): Promise<Uint8Array | ImageBitmap>;
+        frameTime?(id: string, index: number): Promise<number>;
         close(id: string): void;
         cancel(): void;
     };

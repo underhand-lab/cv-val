@@ -87,6 +87,8 @@ export const useAppLogic = (): AppLogic => {
       data.setRawImgList(reader.images, 0);
       data.setVideoMetadata([metadata]);
       data.setFrameLeaseReader(reader.read);
+      const frameTime = core.video.frameTime;
+      if (frameTime) data.readFrameTime = index => frameTime(id, index);
       const update = (latest: Awaited<ReturnType<typeof core.video.info>>) => {
         if (latest.id !== id || videoSession.current?.id !== id) return;
         reader.images.length = Math.max(reader.images.length, latest.frameCount);

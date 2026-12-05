@@ -11,6 +11,7 @@ export interface VideoFrameLease {
 
 export class CVValData {
     waitForVideo?: () => Promise<void>;
+    readFrameTime?: (index: number) => Promise<number>;
     private frameReader?: (index: number) => Promise<ImageBitmap>;
     private leaseReader?: (index: number) => Promise<VideoFrameLease>;
 
