@@ -1,4 +1,5 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { desktopWorkspaceFiles } from '@shared/workspace-files';
+import { useCallback, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { useWorkspaceVideoSession } from './useWorkspaceVideoSession';
 import { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import { ANALYSIS_FILE_EXTENSIONS, convertAnalysisFile, restoreAnalysisFile } from '@cv-val-ui/compat/analysis-file-converters';
@@ -19,12 +20,15 @@ export function useWorkspaceFiles(
   setPluginErrors: Dispatch<SetStateAction<{ id: string; error: string }[]>>,
   setCurrentIdx: Dispatch<SetStateAction<number>>,
 ) {
-  const loadData = useCallback(async (file: File, sourcePath?: string) => {
+  const source = useRef<string | undefined>(undefined);
+  const loadData = useCallback(async (file: File, sourcePath?: string, reportError = false) => {
     if (!file) return;
     openingFile.current?.abort();
     const controller = new AbortController();
     openingFile.current = controller;
     const { signal } = controller;
+    const desktop = desktopWorkspaceFiles();
+    const path = sourcePath || desktop?.pathForFile(file) || undefined;
     try {
       if (file.name.toLowerCase().endsWith('.pipeline.json')) {
         if (file.size > PIPELINE_RESULT_LIMIT) throw new Error('Pipeline result exceeds size limit');
@@ -43,14 +47,18 @@ export function useWorkspaceFiles(
         setPipelineResult(result);
         setPluginErrors(result.pluginErrors ?? []);
         setCurrentIdx(0);
+        source.current = path;
         return;
       }
       if (VIDEO_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext))) {
         closeCompatibility();
-        const result = await loadVideoWithSource([file], new CVValData());
+        const result = await loadVideoWithSource([file], new CVValData(),
+          desktop && sourcePath ? () => desktop.openVideo(sourcePath) : undefined);
+        signal.throwIfAborted();
         setProcessedData(result);
         setPipelineResult(null);
         setCurrentIdx(0);
+        source.current = path;
         return "openProcessModal";
       }
       const previousSource = videoSource.current;
@@ -106,8 +114,10 @@ export function useWorkspaceFiles(
       setProcessedData(converted);
       setPipelineResult(restoredPipeline);
       setCurrentIdx(0);
+      source.current = path;
     } catch (err) {
-      if (signal.aborted) return;
+      if (signal.aborted) return 'cancelled';
+      if (reportError) throw err;
       console.error(err);
       alert("데이터 파일을 불러오는 데 실패했습니다.");
     } finally {
@@ -122,5 +132,5 @@ export function useWorkspaceFiles(
     return true;
   };
 
-  return { loadData, saveCompatibleData };
+  return { loadData, saveCompatibleData, source };
 }

@@ -1,3 +1,4 @@
+import { workspaceFileChannel, type DesktopWorkspaceFiles } from '../../shared/shared/workspace-files';
 import type { VideoArguments, VideoEvents, VideoReply, VideoRequest } from './video-ipc';
 import { videoIpc } from './video-ipc';
 import { modelChannels } from './models/channels';
@@ -70,7 +71,12 @@ const compat = {
   close: (id: string) => ipcRenderer.send(compatIpc.close, id),
   save: (...args: SaveCompatibilityArgs): Promise<void> => ipcRenderer.invoke(compatIpc.save, ...args),
 };
-const api = { models, plugins, analysis, video, compat };
+const workspaceFiles: DesktopWorkspaceFiles = {
+  pathForFile: file => webUtils.getPathForFile(file),
+  resolveFile: (path, relativeTo) => ipcRenderer.invoke(workspaceFileChannel, path, relativeTo),
+  openVideo: path => invokeVideo(videoIpc.open, path),
+};
+const api = { models, plugins, analysis, video, compat, workspaceFiles };
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.

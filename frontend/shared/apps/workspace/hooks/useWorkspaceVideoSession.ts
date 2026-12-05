@@ -36,12 +36,12 @@ export function useWorkspaceVideoSession(
     };
   }, [closeCompatibility]);
   const videoSource = useRef<Blob | undefined>(undefined);
-  const loadVideoWithSource = useCallback(async (files: FileList | Blob[], data: CVValData, opened?: VideoSessionInfo) => {
+  const loadVideoWithSource = useCallback(async (files: FileList | Blob[], data: CVValData, opened?: VideoSessionInfo | (() => Promise<VideoSessionInfo>)) => {
     const result = await loadVideo(files, data, async () => {
       const file = files[0];
       videoSession.current?.close();
       videoSession.current = undefined;
-      const info = opened ?? await core.video.open(file);
+      const info = typeof opened === 'function' ? await opened() : opened ?? await core.video.open(file);
       const { id, width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput } = info;
       const metadata = { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput, cacheDisabled: info.cacheDisabled, decoding: !info.complete };
       const reader = createDesktopFrameReader(core.video, info);
