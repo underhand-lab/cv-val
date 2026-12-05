@@ -1,12 +1,11 @@
 import path from 'node:path';
+import { legacyTypes } from '../../compat/format';
 import { NodeCliInputAdapter } from './input';
 import { CliException } from '../schema/errors';
 import { CliWarning, ParsedAnalysis } from '../schema/types';
 
 const EXTENSION_TYPES: Record<string, ParsedAnalysis['type']> = {
-  '.cvp': 'pose',
-  '.cvbl': 'ball',
-  '.cvbt': 'bat',
+  ...legacyTypes,
   '.cvval': 'unified',
 };
 
@@ -83,6 +82,7 @@ function parseUnified(buffer: Buffer): ParsedAnalysis {
     const size = Number((item as { size?: unknown }).size ?? 0);
     cursor += size;
   }
+  cursor += Number(header.pipelineSize ?? 0);
   if (cursor !== buffer.byteLength) {
     warnings.push({ code: 'SIZE_MISMATCH', message: 'Unified analysis sizes do not match file length.' });
   }
