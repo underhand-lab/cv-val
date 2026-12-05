@@ -9,3 +9,5 @@
 - [디자인 시스템 문서와 브랜치별 작업 기록 · 2026-11-29](tasks/004-2026-11-29.md)
 - [3순위 TODO · 2026-11-29](tasks/005-3-todo-2026-11-29.md)
 - [UI 이름 추천](tasks/006-ui-naming.md) · 완료
+- [PR 검증 시간 개선 검토](tasks/006-pr-verification-cache.md) · 완료
+- [PR 검증 캐시 적용](tasks/007-implement-pr-verification-cache.md) · 완료
