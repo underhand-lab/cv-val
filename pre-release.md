@@ -39,3 +39,5 @@
 - [ ] 실제 영상에서 타임라인 쐐기의 호버 확대, 마우스·키보드 탐색과 겹치는 쐐기 조작을 확인하고, 공 첫 등장·재등장·방향 전환 감지 기준을 조정한다. 개발 단계에서는 묶음 WASM과 합성 프레임, 파일 왕복, 타임라인 렌더링을 검증했다. [작업 기록](working/branch-feat%252Fwedge/tasks/001-event-wedges.md)
 
 - [ ] 구조 개선 이후 Linux PR의 Electron 실행 검사, Mobile 기기에서의 Capacitor 동기화·실행, macOS·Windows 배포 설치 파일과 업로드 경로를 확인한다. 로컬에서는 Web·Mobile 번들, macOS Electron 실행과 앱 디렉터리 패키징을 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/020-project-structure-followup-plan.md)
+
+- [ ] 브라우저, Electron 및 모바일 WebView에서 활성 탭과 패널 본문의 연결 곡선, 레이아웃 버튼 스타일, 추가 버튼 위치를 확인한다. 웹 번들의 패널 소스와 스타일 포함은 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/022-panel-design-restore.md)

@@ -19,6 +19,7 @@ flowchart TD
     Modules --> Plugins["영상 및 편집 확장 · assets/modules"]
     Modules --> GUI
     App --> GUI["분석 UI와 패널 레이아웃 · shared/packages"]
+    GUI --> PanelLayout["패널 레이아웃 소스 · panel-layout/index.ts"]
     App --> Common["공유 UI와 계약 · shared/shared"]
     App --> Nav["플랫폼별 내비게이션 · web / desktop / mobile"]
     App --> Core["JS 분석 데이터와 계약 · cv-val/core"]
@@ -41,6 +42,8 @@ flowchart TD
 ```
 
 공유 React 진입점은 [main.tsx](../frontend/shared/src/main.tsx)입니다. Web과 Mobile의 [Vite 설정](../vite.config.ts)과 Desktop의 [Electron 빌드 설정](../electron.vite.config.ts)이 같은 렌더러를 구성합니다. 플랫폼별 비디오 실행 경로는 [useAppLogic](../frontend/shared/apps/workspace/hooks/useAppLogic.ts)에서 선택합니다.
+
+공유 렌더러는 `@packages/panel-layout/index`로 [패널 레이아웃 소스](../frontend/shared/packages/panel-layout/index.ts)와 그 스타일을 번들링합니다. 패널 레이아웃을 독립 패키지로 설치한 앱은 [패키지 배포 진입점](../frontend/shared/packages/panel-layout/package.json)의 `dist` 산출물을 사용합니다.
 
 ## 백엔드
 

@@ -41,3 +41,5 @@
 - [프로젝트 구조 후속 개선 실행 계획](tasks/020-project-structure-followup-plan.md) · 완료
 
 - [구조 후속 개선 변경의 작업별 커밋](tasks/021-structure-followup-commits.md) · 완료
+
+- [패널 디자인 회귀 복원](tasks/022-panel-design-restore.md) · 완료
