@@ -12,6 +12,14 @@ import { PIPELINE_RESULT_LIMIT, readPipelineResult, type PipelineResult } from '
 import { useTrackBallFrame } from '@apps/features/track-ball/hooks/useTrackBallFrame';
 import { useTrackBatFrame } from '@apps/features/track-bat/hooks/useTrackBatFrame';
 
+import { disabledBundledItems } from './useBundledItems';
+
+function enabledPluginResults(results?: Record<string, Record<string, unknown>>) {
+  if (!results) return undefined;
+  const excluded = new Set(disabledBundledItems('plugins'));
+  return Object.fromEntries(Object.entries(results).filter(([id]) => !excluded.has(id)));
+}
+
 export const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
 
 export interface AppLogic {
@@ -60,7 +68,7 @@ export const useAppLogic = (): AppLogic => {
   const [pluginStatuses, setPluginStatuses] = useState<Record<string, string>>({});
   const [activeModules, setActiveModules] = useState<AnalysisModule<any>[]>([
     // 초기 모듈에도 ID를 부여하지 않습니다. (레이아웃 시스템이 부여)
-    { ...ALL_AVAILABLE_MODULES["Video"] }
+    ...(!disabledBundledItems('modules').includes('Video') ? [{ ...ALL_AVAILABLE_MODULES.Video }] : [])
   ]);
   const [confValue, setConfValue] = useState(0.5);
   const videoSession = useRef<{ id: string; diskProtocol: boolean; close(): void } | undefined>(undefined);
@@ -187,13 +195,17 @@ export const useAppLogic = (): AppLogic => {
         });
         try {
           if (session.diskProtocol && analysisData.getVideoMetadata(0)?.decoding) reportSaving(analysisData.getFrameCnt());
-          const result = await core.analysis.runSession(session.id, 'pipeline', modelKey);
+          const result = await core.analysis.runSession(session.id, 'pipeline', modelKey, disabledBundledItems('plugins'));
           if (result.sessionId !== session.id || videoSession.current?.id !== session.id) {
             throw new Error('Analysis result belongs to a different video session');
           }
           setPluginErrors(result.pluginErrors ?? []);
           await analysisData.waitForVideo?.();
-          return result;
+          return {
+            ...result,
+            analysisTools: enabledPluginResults(result.analysisTools),
+            pipeline: result.pipeline && { ...result.pipeline, analysisTools: enabledPluginResults(result.pipeline.analysisTools) },
+          };
         } finally {
           detach();
           detachVideo();
@@ -244,7 +256,7 @@ export const useAppLogic = (): AppLogic => {
   // 객체 참조를 비교하여 삭제 수행
   const removeModule = (item: AnalysisModule<any>) => setActiveModules(prev => prev.filter(m => m !== item));
   const applyPluginResults = useCallback((results: Record<string, Record<string, unknown>>) => {
-    processedData.setPluginResults(results);
+    processedData.setPluginResults(enabledPluginResults(results) ?? {});
     setProcessedData(current => Object.assign(Object.create(Object.getPrototypeOf(current)), current));
   }, [processedData]);
   const removePluginResult = useCallback((id: string) => {

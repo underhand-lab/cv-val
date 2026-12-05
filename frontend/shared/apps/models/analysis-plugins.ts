@@ -1,5 +1,8 @@
 import type { PipelineResult } from '@backend/pipeline/result';
 
+import { bundledPluginIds, bundledPluginRoot } from './bundled-plugins';
+import { disabledBundledItems } from '@apps/features/app/hooks/useBundledItems';
+
 export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: number, signal: AbortSignal) {
     signal.throwIfAborted();
     const worker = new Worker(new URL('./analysis-plugin-worker.ts', import.meta.url), { type: 'module' });
@@ -20,8 +23,9 @@ export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: num
                 cleanup();
                 resolve(data.analysisTools);
             };
-            const pluginRoot = new URL(`${import.meta.env.BASE_URL}external/plugins/`, document.baseURI).href;
-            worker.postMessage({ result, fps, pluginRoot });
+            const pluginRoot = bundledPluginRoot().href;
+            const disabled = disabledBundledItems('plugins');
+            worker.postMessage({ result, fps, pluginRoot, ids: bundledPluginIds.filter(id => !disabled.includes(id)) });
         });
     } finally {
         worker.terminate();

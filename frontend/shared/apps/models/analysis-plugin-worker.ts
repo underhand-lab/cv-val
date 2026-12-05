@@ -1,6 +1,5 @@
-type PluginRequest = { result: unknown; fps: number; pluginRoot: string };
+type PluginRequest = { result: unknown; fps: number; pluginRoot: string; ids: string[] };
 
-const ids = ['pose-angle', 'pose-angle-velocity', 'pose-joint-velocity', 'pose-joint-height', 'pose-grf', 'ball-speed-angle', 'bat-bbox-series'];
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -55,7 +54,7 @@ self.onmessage = async ({ data }: MessageEvent<PluginRequest>) => {
     try {
         const result = data.result as Record<string, unknown>;
         const analysisTools: Record<string, Record<string, unknown>> = {};
-        for (const id of ids) {
+        for (const id of data.ids) {
             const output = await runPlugin(id, result, data.fps, data.pluginRoot);
             if (output) analysisTools[id] = output;
         }

@@ -11,9 +11,9 @@ export interface AnalysisModelOption {
     resultLabels: string[];
 }
 
-export function listAnalysisModels(installed: readonly InstalledModel[] = []): Record<string, Record<string, AnalysisModelOption>> {
+export function listAnalysisModels(installed: readonly InstalledModel[] = [], disabled: readonly string[] = []): Record<string, Record<string, AnalysisModelOption>> {
     const targets: Record<string, Record<string, AnalysisModelOption>> = {};
-    for (const model of listBundledPipelines().filter(model => model.bundled && model.available)) {
+    for (const model of listBundledPipelines().filter(model => model.bundled && model.available && !disabled.includes(model.id))) {
         const resultLabels = model.resultLabels ?? [];
         for (const target of resultLabels) {
             (targets[target] ??= {})[model.id] = { label: model.label, resultLabels };
