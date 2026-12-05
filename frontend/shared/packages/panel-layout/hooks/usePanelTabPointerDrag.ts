@@ -24,7 +24,8 @@ export function usePanelTabPointerDrag(options: TabPointerDragOptions) {
     const panel = hit?.closest<HTMLElement>(panelSelector);
     if (!panel || !hit || panel.closest('.generic-panel-container') !== currentTarget) return null;
 
-    const point: PanelDropPoint = { element: panel, clientX, clientY, tabBar: !!hit.closest('[data-panel-tab-bar]') };
+    const tabBar = hit.closest('[data-panel-tab-bar]') ?? undefined;
+    const point: PanelDropPoint = { element: panel, clientX, clientY, tabBar };
     const zone = point.tabBar && hit.closest(`${tabSelector}, ${controlSelector}`) ? 'center' : undefined;
     return { cIdx: Number(panel.dataset.panelColumn), rIdx: Number(panel.dataset.panelRow), point, zone } as const;
   };

@@ -24,6 +24,7 @@ export interface PanelGroupProps<T> {
   renderItem: (item: T, handlers: any) => React.ReactNode;
   renderTabLabel?: (item: T, isActive: boolean) => React.ReactNode;
   dragOverPos: { cIdx: number; rIdx: number } | null;
+  insertionSlot?: number;
   dropZone: string | null; // This is still needed for overlay logic
   onPanelDragOver: (
     cIdx: number,
@@ -55,6 +56,7 @@ export function PanelGroup<T>({
   renderTabLabel,
   dragOverPos,
   dropZone,
+  insertionSlot,
   onPanelDragOver,
   onPanelDrop,
   onPanelDragLeave,
@@ -144,6 +146,8 @@ export function PanelGroup<T>({
               <Div
                 key={id}
                 data-panel-tab={iIdx}
+                data-tab-insertion={insertionSlot === iIdx ? 'before' :
+                  insertionSlot === group.length && iIdx === group.length - 1 ? 'after' : undefined}
                 data-panel-tab-active={isActive || undefined}
                 draggable={true}
                 onDragStart={(e) => onTabDragStart(iIdx, e)}

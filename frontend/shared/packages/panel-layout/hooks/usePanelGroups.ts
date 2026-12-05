@@ -99,6 +99,7 @@ export function usePanelGroups<T extends { id: string }>(
     draggedPos: { cIdx: number; rIdx: number; iIdx: number },
     target: { cIdx: number; rIdx: number },
     dropZone: 'top' | 'bottom' | 'left' | 'right' | 'center',
+    insertionIndex?: number,
   ) => {
     const next = groups.map(col => col.map(row => ({ ...row, tabs: [...row.tabs] })));
     const movedId = next[draggedPos.cIdx][draggedPos.rIdx].tabs[draggedPos.iIdx];
@@ -106,7 +107,8 @@ export function usePanelGroups<T extends { id: string }>(
     next[draggedPos.cIdx][draggedPos.rIdx].tabs.splice(draggedPos.iIdx, 1);
 
     if (dropZone === 'center') {
-      next[target.cIdx][target.rIdx].tabs.push(movedId);
+      const targetTabs = next[target.cIdx][target.rIdx].tabs;
+      targetTabs.splice(insertionIndex ?? targetTabs.length, 0, movedId);
     } else if (dropZone === 'left' || dropZone === 'right') {
       const ins = dropZone === 'right' ? target.cIdx + 1 : target.cIdx;
       next.splice(ins, 0, [{ id: generateId(), tabs: [movedId] }]);

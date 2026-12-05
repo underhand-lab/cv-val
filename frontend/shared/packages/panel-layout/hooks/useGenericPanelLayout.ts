@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
-import { usePanelLayoutState, type PanelDropPoint } from './usePanelLayoutState';
+import { usePanelLayoutState, nativePanelDropPoint, type PanelDropPoint } from './usePanelLayoutState';
 import { usePanelRegistry } from './usePanelRegistry';
 import { useAddedPanelPlacement } from './useAddedPanelPlacement';
 import { usePanelSizeManager } from './usePanelSizeManager';
@@ -111,6 +111,7 @@ export function useGenericPanelLayout<T>(
   } = usePanelSizeManager(layout, groups, originalOnPanelDrop);
 
   const commitPanelDrop = (cIdx: number, rIdx: number, point: PanelDropPoint, zone?: 'center') => {
+    if (state.commitTabReorder(cIdx, rIdx, point)) return;
     const targetZone = getPanelDropZone(cIdx, rIdx, point, zone);
     if (targetZone) applyPanelDrop(cIdx, rIdx, targetZone);
     else state.handleDragEnd();
@@ -194,7 +195,7 @@ export function useGenericPanelLayout<T>(
     placeAddedItem,
     commitPanelDrop,
     onPanelDrop: (cIdx: number, rIdx: number, event: React.DragEvent, zone?: 'center') =>
-      commitPanelDrop(cIdx, rIdx, { element: event.currentTarget, clientX: event.clientX, clientY: event.clientY }, zone),
+      commitPanelDrop(cIdx, rIdx, nativePanelDropPoint(event, zone), zone),
     colSizes,
     setColSizes,
     rowSizesMap,
