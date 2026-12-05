@@ -58,3 +58,24 @@
     visibility: visible;
   }
 }
+
+[data-tab-insertion] {
+  position: relative;
+}
+
+[data-tab-insertion]::after {
+  content: "";
+  position: absolute;
+  inset-block: 3px;
+  width: 2px;
+  background: var(--panel-primary, #6799fa);
+  pointer-events: none;
+}
+
+[data-tab-insertion="before"]::after {
+  left: 0;
+}
+
+[data-tab-insertion="after"]::after {
+  right: 0;
+}

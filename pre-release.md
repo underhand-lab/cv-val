@@ -29,3 +29,5 @@
 - [ ] Windows와 Linux에서 프레임 디렉터리 게시·잠금 회수·프로세스 취소 시 정리와 Electron 재시작 후 캐시 재사용을 확인한다. Safari와 모바일 WebView의 OPFS 지원 및 메모리 경로 전환도 확인한다. macOS와 Chrome 로컬 결과는 [구현 작업 기록](working/branch-feat%252Fdecoding-improve/tasks/007-cli-frame-directory-implementation.md)에 있다.
 
 - [ ] Windows·Linux Electron에서 Polo의 가변 프레임률 영상 탐색과 시간 표시를 확인한다. macOS Electron의 가변 프레임 타임스탬프 조회는 통과했다. [작업 기록](working/branch-feat%252Fpolo-ui-system/tasks/001-polo-ui-plan.md)
+
+- [ ] 모바일 터치 드래그 및 Windows·Linux 브라우저에서 패널 탭 재정렬을 확인한다. macOS Chrome의 마우스 드래그 검증은 통과했다. [작업 기록](working/branch-feat%252Fpanel-tab-improve/tasks/001-reorder-panel-tabs.md)

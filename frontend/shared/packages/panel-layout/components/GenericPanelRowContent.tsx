@@ -25,7 +25,7 @@ export function GenericPanelRowContent<T>({
 }: GenericPanelRowContentProps<T>) {
   const { 
     itemsMap, activeTabMap, setActiveTabMap, handleRemoveItem, 
-    placeAddedItem, rememberPanel, dragOverPos, dropZone,
+    placeAddedItem, rememberPanel, dragOverPos, dropZone, tabInsertion,
     onPanelDragOver, onPanelDrop, onPanelDragLeave, setDraggedPos, handleDragEnd 
   } = layout;
 
@@ -71,6 +71,7 @@ export function GenericPanelRowContent<T>({
       )}
       dragOverPos={dragOverPos}
       dropZone={dropZone}
+      insertionSlot={tabInsertion?.cIdx === cIdx && tabInsertion.rIdx === rIdx ? tabInsertion.slot : undefined}
       onPanelDragOver={onPanelDragOver}
       onPanelDrop={onPanelDrop}
       onPanelDragLeave={onPanelDragLeave}
