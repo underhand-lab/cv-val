@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   smoke-tests:
-    runs-on: ubuntu-latest
+    # The native CLI analysis worker terminated with SIGILL on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v5

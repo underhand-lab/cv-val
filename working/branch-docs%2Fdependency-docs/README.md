@@ -59,3 +59,5 @@
 - [추가 버튼 왼쪽 여백 제거](tasks/029-add-button-padding-side.md) · 완료
 
 - [활성 탭 왼쪽 연결 곡선 복원](tasks/030-panel-tab-left-join.md) · 완료
+
+- [verify-pr smoke-test 실패 수정](tasks/031-verify-pr-smoke-test.md) · 완료
