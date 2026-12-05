@@ -71,8 +71,20 @@ export const useAppLogic = (): AppLogic => {
     ...(!disabledBundledItems('modules').includes('Video') ? [{ ...ALL_AVAILABLE_MODULES.Video }] : [])
   ]);
   const [confValue, setConfValue] = useState(0.5);
-  const videoSession = useRef<{ id: string; diskProtocol: boolean; close(): void } | undefined>(undefined);
-  useEffect(() => () => videoSession.current?.close(), []);
+  const videoSession = useRef<{
+    id: string;
+    diskProtocol: boolean;
+    close(): void;
+    pendingClose?: ReturnType<typeof setTimeout>;
+  } | undefined>(undefined);
+  useEffect(() => {
+    clearTimeout(videoSession.current?.pendingClose);
+    return () => {
+      // A Fast Refresh can reattach this effect while retaining the video and analysis.
+      const session = videoSession.current;
+      if (session) session.pendingClose = setTimeout(() => session.close(), 0);
+    };
+  }, []);
   const videoSource = useRef<Blob | undefined>(undefined);
   const analysisRunning = useRef(false);
   const core = useMemo(() => getDesktopVideo() ?? createBrowserCore(), []);
