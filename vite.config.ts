@@ -1,3 +1,4 @@
+import { sourceAliases } from './scripts/source-aliases';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -33,19 +34,7 @@ export default defineConfig(({ command, mode }) => {
       outDir: 'dist', // capacitor.config.ts의 webDir과 일치해야 합니다.
     },
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './frontend/shared/src'),
-        '@backend/pipeline': path.resolve(__dirname, './backend/javascript/models/pipeline'),
-        '@backend/cv-val/core': path.resolve(__dirname, './backend/javascript/packages/cv-val/core'),
-        '@backend/cv-val/detectors': path.resolve(__dirname, './backend/javascript/packages/cv-val/detectors'),
-        '@backend/cv-val/cli': path.resolve(__dirname, './backend/javascript/packages/cv-val/cli'),
-        '@cv-val-ui': path.resolve(__dirname, './frontend/shared/packages/cv-val-ui'),
-        '@packages': path.resolve(__dirname, './frontend/shared/packages'),
-        '@apps': path.resolve(__dirname, './frontend/shared/apps'),
-        '@modules': path.resolve(__dirname, './assets/modules'),
-        '@shared': path.resolve(__dirname, './frontend/shared/shared'),
-        'react-native': 'react-native-web',
-      },
+      alias: { ...sourceAliases(__dirname, 'renderer'), 'react-native': 'react-native-web' },
       // 리액트 인스턴스를 하나로 강제 고정하여 버전 충돌 방지
       dedupe: ['react', 'react-dom'],
     },

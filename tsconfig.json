@@ -25,8 +25,8 @@
       "@backend/cv-val/detectors/*": ["./backend/javascript/packages/cv-val/detectors/*"],
       "@backend/cv-val/cli/*": ["./backend/javascript/packages/cv-val/cli/*"],
       "@packages/*": ["./frontend/shared/packages/*"],
-      "@cv-val-ui/compat/*": ["./frontend/shared/packages/cv-val-ui/compat/*"],
-      "@cv-val-ui/gui/*": ["./frontend/shared/packages/cv-val-ui/gui/*"],
+      "@cv-val-ui/*": ["./frontend/shared/packages/cv-val-ui/*"],
+      "@/*": ["./frontend/shared/src/*"],
       "@modules/*": ["./assets/modules/*"],
       "@apps/*": ["./frontend/shared/apps/*"],
       "@shared/*": ["./frontend/shared/shared/*"]
@@ -38,5 +38,9 @@
     "backend/javascript/**/*",
     "frontend/shared/**/*",
     "frontend/desktop/electron/**/*"
+  ],
+  "exclude": [
+    "frontend/shared/src/_legacy/**/*",
+    "frontend/shared/apps/models/legacy/**/*"
   ]
 }

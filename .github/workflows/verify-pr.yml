@@ -26,3 +26,21 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - name: Test
         run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint:boundaries
+      - run: npm run build:web
+        env:
+          VITE_WEB_MODEL_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/public/external/models
+      - run: npm run build:electron:bundle

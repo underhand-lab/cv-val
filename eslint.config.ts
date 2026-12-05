@@ -53,6 +53,17 @@ export default defineConfig([
     },
   },
   {
+    files: ['backend/javascript/models/**/*.{ts,js}', 'backend/javascript/packages/cv-val/{core,detectors}/**/*.{ts,js}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          { group: ['@apps/**', '@shared/**', '@modules/**', '@cv-val-ui/**', '@packages/**', '**/frontend/**'], message: 'Keep shared analysis independent of frontend runtimes.' },
+          { group: ['@backend/cv-val/cli/**', '**/cv-val/cli/**'], message: 'Analysis must not import CLI adapters.' },
+        ],
+      }],
+    },
+  },
+  {
     files: ['frontend/shared/apps/models/legacy/track-ball/detector/yolo-live.js'],
     languageOptions: {
       globals: {
