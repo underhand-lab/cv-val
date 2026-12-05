@@ -25,3 +25,4 @@
 - [쐐기 브랜치 작업별 커밋](tasks/023-split-wedge-commits.md) — 완료
 - [창 핸들 더블클릭 복구](tasks/024-titlebar-double-click.md) — 완료
 - [패널 탭과 본문 모서리 반경 통일](tasks/025-panel-tab-radius.md) — 완료
+- [제목 표시줄에서 열린 명령 검색 취소](tasks/031-titlebar-command-dismiss.md) — 완료

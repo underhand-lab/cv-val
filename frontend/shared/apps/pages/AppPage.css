@@ -122,6 +122,8 @@
     -webkit-app-region: drag;
 }
 
+/* Let the command search receive its outside click before restoring native hit testing. */
+.polo-desktop-titlebar:has(.polo-module-search input[aria-expanded="true"]),
 .polo-desktop-titlebar .polo-module-search {
     -webkit-app-region: no-drag;
 }
