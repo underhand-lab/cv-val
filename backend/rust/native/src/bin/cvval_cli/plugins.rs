@@ -132,6 +132,45 @@ pub fn run(
     run_with_status(selected, result, cancelled, |_, _| {})
 }
 
+pub fn run_missing(
+    store: &Path,
+    source: &Path,
+    disabled: &[String],
+    fps: Option<f64>,
+    cancelled: &AtomicBool,
+    status: impl FnMut(&str, &str),
+) -> Result<Value, String> {
+    const RESULT_LIMIT: u64 = 128 * 1024 * 1024;
+    use std::io::Read;
+    let file = std::fs::File::open(source).map_err(|error| error.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(RESULT_LIMIT + 1).read_to_end(&mut bytes).map_err(|error| error.to_string())?;
+    if bytes.len() as u64 > RESULT_LIMIT {
+        return Err("Pipeline result exceeds size limit".into());
+    }
+    let mut input: Value = serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+    let stored = input.as_object_mut()
+        .and_then(|value| value.remove("analysisTools"))
+        .and_then(|value| value.as_object().cloned())
+        .unwrap_or_default();
+    let result: PipelineResult = serde_json::from_value(input).map_err(|error| error.to_string())?;
+    if result.schema_version != 1 || result.targets.is_empty() {
+        return Err("Invalid saved pipeline result".into());
+    }
+    let targets = result.targets.iter().map(|(id, schema)| (id.clone(), schema.id.clone())).collect();
+    let installed = cvval_native::plugin_store::list(store).map_err(|error| error.to_string())?;
+    let excluded = installed.iter().filter_map(|entry| entry["id"].as_str())
+        .filter(|id| stored.contains_key(*id) || disabled.iter().any(|item| item == id))
+        .map(str::to_owned).collect::<Vec<_>>();
+    let selected = select(store, &targets, &[], &excluded)?;
+    let options = json!({
+        "fps": fps.filter(|rate| rate.is_finite() && *rate > 0.0).unwrap_or(30.0),
+        "userWeightKg": 70.0,
+    });
+    let (results, errors) = run_with_status_and_options(&selected, &result, &options, cancelled, status);
+    Ok(json!({"analysisTools": results, "pluginErrors": errors}))
+}
+
 pub fn run_with_status(
     selected: &[SelectedPlugin],
     result: &PipelineResult,

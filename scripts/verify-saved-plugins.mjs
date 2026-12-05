@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createInterface } from 'node:readline';
+import path from 'node:path';
+import os from 'node:os';
+
+const executable = process.argv[2] ?? 'out/native/cvval-cli';
+const directory = await mkdtemp(path.join(os.tmpdir(), 'cvval-saved-plugin-test-'));
+const service = spawn(executable, ['service'], { stdio: ['pipe', 'pipe', 'inherit'] });
+const replies = createInterface({ input: service.stdout })[Symbol.asyncIterator]();
+
+async function request(message) {
+    service.stdin.write(JSON.stringify(message) + '\n');
+    for (;;) {
+        const { done, value } = await replies.next();
+        assert.ok(!done, 'Native service closed before replying');
+        const reply = JSON.parse(value);
+        if (reply.kind === 'error') throw new Error(reply.message);
+        if (reply.kind === 'result') return reply.value;
+    }
+}
+
+try {
+    const storeRoot = path.join(directory, 'store');
+    await request({ op: 'sync-default-plugins', storeRoot, pluginRoot: path.resolve('public/external/plugins') });
+    const schema = JSON.parse(await readFile('public/external/models/v3/yolo11n-ball/assets/result.json', 'utf8'));
+    const pipeline = {
+        schemaVersion: 1, packageId: 'yolo11n-ball', packageVersion: '3.1.0',
+        targets: { ball: { id: 'ball.bbox.v2', sha256: '', definition: schema } },
+        frames: [0, 1].map(frameIndex => ({
+            frameIndex, timestampUs: frameIndex * 33333,
+            targets: { ball: { status: 'detected', items: [{ x: frameIndex, y: 2, width: 3, height: 4 }] } },
+        })),
+    };
+    const source = path.join(directory, 'pipeline.json');
+    const fill = { op: 'run-missing-plugins', storeRoot, source, fps: 30 };
+    await writeFile(source, JSON.stringify(pipeline));
+    const calculated = await request(fill);
+    assert.deepEqual(calculated.pluginErrors, []);
+    assert.deepEqual(Object.keys(calculated.analysisTools), ['ball-speed-angle']);
+    await writeFile(source, JSON.stringify({ ...pipeline, analysisTools: calculated.analysisTools }));
+    assert.deepEqual((await request(fill)).analysisTools, {});
+    await writeFile(source, JSON.stringify(pipeline));
+    assert.deepEqual((await request({ ...fill, disabledPlugins: ['ball-speed-angle'] })).analysisTools, {});
+    console.log('Native saved-result plugin backfill verified');
+} finally {
+    service.stdin.end();
+    if (service.exitCode === null) await new Promise(resolve => service.once('close', resolve));
+    await rm(directory, { recursive: true, force: true });
+}
