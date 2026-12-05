@@ -22,6 +22,7 @@ const models: DesktopModels = {
 };
 const plugins: DesktopPlugins = {
   list: () => ipcRenderer.invoke('plugins:list'),
+  runMissing: (result, fps, disabled) => ipcRenderer.invoke('plugins:run-missing', result, fps, disabled),
   importPackage: sessionId => ipcRenderer.invoke('plugins:import', sessionId),
   remove: (id, sessionId) => ipcRenderer.invoke('plugins:remove', id, sessionId),
 };
@@ -60,7 +61,14 @@ const analysis = {
     return () => ipcRenderer.removeListener('analysis:plugin-status', receive);
   },
 };
-const api = { models, plugins, analysis, video };
+const compat = {
+  open: async (file: File, sourcePath?: string) => ipcRenderer.invoke('compat:open', file.name, sourcePath || await videoSource(file)),
+  pipeline: (id: string) => ipcRenderer.invoke('compat:pipeline', id),
+  read: (id: string, index: number) => ipcRenderer.invoke('compat:read', id, index),
+  close: (id: string) => ipcRenderer.send('compat:close', id),
+  save: (id: string, ...args: unknown[]) => ipcRenderer.invoke('compat:save', id, ...args),
+};
+const api = { models, plugins, analysis, video, compat };
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.

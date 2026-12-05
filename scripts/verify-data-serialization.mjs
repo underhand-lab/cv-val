@@ -10,9 +10,9 @@ const modulePath = (relativePath) => JSON.stringify(path.resolve(relativePath));
 
 const entry = `
 import { strict as assert } from 'node:assert';
-import { PoseData } from ${modulePath('frontend/shared/apps/features/pose/core/pose-data.ts')};
-import { TrackBallData } from ${modulePath('frontend/shared/apps/features/track-ball/data/track-ball-data.ts')};
-import { TrackBatData } from ${modulePath('frontend/shared/apps/features/track-bat/data/track-bat-data.ts')};
+import { PoseData } from ${modulePath('frontend/shared/packages/cv-val-ui/compat/pose/core/pose-data.ts')};
+import { TrackBallData } from ${modulePath('frontend/shared/packages/cv-val-ui/compat/track-ball/data/track-ball-data.ts')};
+import { TrackBatData } from ${modulePath('frontend/shared/packages/cv-val-ui/compat/track-bat/data/track-bat-data.ts')};
 import { CVValData } from ${modulePath('backend/javascript/packages/cv-val/core/data/cvval-data.ts')};
 
 const metadata = [{ fps: 30, width: 640, height: 480, duration: 1 }];
@@ -83,7 +83,7 @@ await esbuild.build({
     '@backend/cv-val/core': path.resolve('backend/javascript/packages/cv-val/core'),
     '@backend/pipeline': path.resolve('backend/javascript/models/pipeline'),
     '@packages': path.resolve('frontend/shared/packages'),
-    '@cv-val': path.resolve('frontend/shared/packages/cv-val'),
+    '@cv-val-ui': path.resolve('frontend/shared/packages/cv-val-ui'),
     '@apps': path.resolve('frontend/shared/apps'),
     '@shared': path.resolve('frontend/shared/shared'),
     '@': path.resolve('frontend/shared/src'),

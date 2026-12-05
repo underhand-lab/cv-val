@@ -1,7 +1,7 @@
 import type { PipelineResult } from '@backend/pipeline/result';
 
 import { bundledPluginIds, bundledPluginRoot } from './bundled-plugins';
-import { disabledBundledItems } from '@apps/features/app/hooks/useBundledItems';
+import { disabledBundledItems } from '@apps/workspace/hooks/useBundledItems';
 
 export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: number, signal: AbortSignal) {
     signal.throwIfAborted();
@@ -25,9 +25,22 @@ export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: num
             };
             const pluginRoot = bundledPluginRoot().href;
             const disabled = disabledBundledItems('plugins');
-            worker.postMessage({ result, fps, pluginRoot, ids: bundledPluginIds.filter(id => !disabled.includes(id)) });
+            worker.postMessage({ result, fps, pluginRoot, ids: bundledPluginIds.filter(id => !disabled.includes(id) && !Object.hasOwn(result.analysisTools ?? {}, id)) });
         });
     } finally {
         worker.terminate();
     }
+}
+
+export async function completeSavedAnalysis(result: PipelineResult, fps: number, signal: AbortSignal) {
+    const api = (window as Window & { api?: { plugins?: import('@shared/models/contract').DesktopPlugins } }).api?.plugins;
+    const missing = api?.runMissing
+        ? await api.runMissing(JSON.stringify(result), fps, disabledBundledItems('plugins'))
+        : { analysisTools: await runBrowserAnalysisPlugins(result, fps, signal), pluginErrors: undefined };
+    signal.throwIfAborted();
+    const analysisTools = { ...missing.analysisTools, ...result.analysisTools };
+    const errors = new Map([...(result.pluginErrors ?? []), ...(missing.pluginErrors ?? [])]
+        .map(error => [error.id, error]));
+    const pluginErrors = [...errors.values()].filter(error => !Object.hasOwn(analysisTools, error.id));
+    return { ...result, analysisTools, pluginErrors };
 }

@@ -49,7 +49,7 @@ function sendFileToRenderer(win: BrowserWindow, filePath: string) {
 	if (!win || win.isDestroyed() || !filePath) return;
 	try {
 		const fileName = path.basename(filePath);
-		const content = fs.readFileSync(filePath);
+		const content = /\.(cvp|cvbl|cvbt|cvval)$/i.test(fileName) ? undefined : fs.readFileSync(filePath);
 		win.webContents.send("open-external-file", {
 			name: fileName,
 			path: filePath,

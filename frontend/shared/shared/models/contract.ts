@@ -105,6 +105,7 @@ export interface PluginResultsUpdate {
 }
 
 export interface DesktopPlugins {
+    runMissing?(result: string, fps: number, disabled: string[]): Promise<PluginResultsUpdate>;
     list(): Promise<InstalledPlugin[]>;
     importPackage(sessionId?: string): Promise<{ plugin: InstalledPlugin } & PluginResultsUpdate | null>;
     remove(id: string, sessionId?: string): Promise<PluginResultsUpdate>;

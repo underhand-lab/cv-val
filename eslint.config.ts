@@ -53,7 +53,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['frontend/shared/apps/features/track-ball/detector/yolo-live.js'],
+    files: ['frontend/shared/apps/models/legacy/track-ball/detector/yolo-live.js'],
     languageOptions: {
       globals: {
         tf: 'readonly',

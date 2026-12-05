@@ -8,7 +8,7 @@ import { Div, InputFile, InputSlider, FixedFooter, Box, Button, Wrapper }
 import { saveBlobWithPicker } from "@/common/utils/save-blob";
 
 import { CVValData, IAnalysisTool } from '@features/cv-val/core/cvval-data';
-import { AnalysisModule } from '@features/cv-val/types/analysis-module';
+import { AnalysisModule } from '@modules/types/analysis-module';
 
 import { useProcessor } from '@features/cv-val/hooks/useProcessor';
 import { useModuleLoader } from '@/features/cv-val/hooks/useModuleLoader';
@@ -16,16 +16,16 @@ import { useModuleLoader } from '@/features/cv-val/hooks/useModuleLoader';
 import AnalysisGridContainer from '@/features/cv-val/component/analysis-container/analysis-grid-container';
 import VideoProcessorModal from '@/features/cv-val/component/video-processor-modal';
 
-import { VideoModuleBuilder } from '@features/cv-val/modules/VideoModule';
-import GraphModule from '@features/cv-val/modules/GraphModule';
-import TableModule from '@features/cv-val/modules/TableModule';
+import { VideoModuleBuilder } from '@modules/VideoModule';
+import GraphModule from '@modules/GraphModule';
+import TableModule from '@modules/TableModule';
 
-import { PoseData } from '@features/pose/core/pose-data';
-import * as PoseDetector from '@features/pose/core/pose-detector';
-import * as PoseAnalysisTool from "@features/pose/tool";
+import { PoseData } from '@cv-val-ui/compat/pose/core/pose-data';
+import * as PoseDetector from '@apps/models/legacy/pose/core/pose-detector/index';
+import * as PoseAnalysisTool from "@cv-val-ui/compat/tools/pose/tool/index";
 
-import { PoseVideoPlugin } from '@/features/pose/plugin/PoseVideoPlugin';
-import Pose3DVideoModule from '@features/pose/modules/Pose3DVideoModule';
+import { PoseVideoPlugin } from '@modules/video/PoseVideoPlugin';
+import Pose3DVideoModule from '@modules/Pose3DVideoModule';
 
 interface LocationState {
 	externalFile?: File;

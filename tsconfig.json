@@ -22,14 +22,18 @@
       "@mediapipe/tasks-vision": ["./node_modules/@mediapipe/tasks-vision"],
       "@backend/pipeline/*": ["./backend/javascript/models/pipeline/*"],
       "@backend/cv-val/core/*": ["./backend/javascript/packages/cv-val/core/*"],
+      "@backend/cv-val/detectors/*": ["./backend/javascript/packages/cv-val/detectors/*"],
       "@backend/cv-val/cli/*": ["./backend/javascript/packages/cv-val/cli/*"],
       "@packages/*": ["./frontend/shared/packages/*"],
-      "@cv-val/gui/*": ["./frontend/shared/packages/cv-val/gui/*"],
+      "@cv-val-ui/compat/*": ["./frontend/shared/packages/cv-val-ui/compat/*"],
+      "@cv-val-ui/gui/*": ["./frontend/shared/packages/cv-val-ui/gui/*"],
+      "@modules/*": ["./assets/modules/*"],
       "@apps/*": ["./frontend/shared/apps/*"],
       "@shared/*": ["./frontend/shared/shared/*"]
     }
   },
   "include": [
+    "assets/modules/**/*",
     "frontend/shared/src/**/*",
     "backend/javascript/**/*",
     "frontend/shared/**/*",

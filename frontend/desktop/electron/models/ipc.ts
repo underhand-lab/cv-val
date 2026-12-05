@@ -9,6 +9,9 @@ import { ModelStore } from './store';
 import { DesktopTransfers } from './transfers';
 import { NativeAnalysis } from '../native-analysis';
 import { existsSync } from 'node:fs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { readPipelineResult } from '@backend/pipeline/result';
 
 protocol.registerSchemesAsPrivileged([{
     scheme: 'cvval-frame',
@@ -127,6 +130,32 @@ export function registerModelStorage(): void {
         activeLeases.delete(token);
     }));
 
+    ipcMain.handle('plugins:run-missing', async ({ sender }, input: string, fps: number, disabledPlugins: string[]) => {
+        if (!native) throw new Error('Native plugin service is unavailable');
+        if (typeof input !== 'string' || !Array.isArray(disabledPlugins) ||
+            disabledPlugins.some(id => typeof id !== 'string')) throw new Error('Invalid saved plugin request');
+        const result = await readPipelineResult(input);
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        sender.once('destroyed', abort);
+        let directory: string | undefined;
+        try {
+            directory = await mkdtemp(join(tmpdir(), 'cvval-saved-result-'));
+            const source = join(directory, 'result.json');
+            await writeFile(source, JSON.stringify(result), { signal: controller.signal });
+            return await cli.sequence(async () => {
+                controller.signal.throwIfAborted();
+                await ensurePlugins();
+                return native.request({ op: 'run-missing-plugins', storeRoot: root, source, fps, disabledPlugins },
+                    controller.signal, undefined, undefined, (id, state) => {
+                        if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state });
+                    });
+            });
+        } finally {
+            sender.removeListener('destroyed', abort);
+            if (directory) await rm(directory, { recursive: true, force: true });
+        }
+    });
     ipcMain.handle('plugins:list', () => {
         if (!native) throw new Error('Native plugin service is unavailable');
         return cli.sequence(() => native.request({ op: 'list-plugins', storeRoot: root }));

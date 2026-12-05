@@ -1,0 +1,1 @@
+export * from "@backend/cv-val/detectors/yolo-bat";

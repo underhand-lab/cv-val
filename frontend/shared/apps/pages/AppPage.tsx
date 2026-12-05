@@ -16,27 +16,28 @@ setCVValLocaleRegistrar((lng, resources) => {
 	i18n.addResourceBundle(lng, 'translation', resources as any, true, true);
 });
 
-import PanelModuleContainer from '@cv-val/gui/component/panel-module-container/PanelModuleContainer';
+import PanelModuleContainer from '@cv-val-ui/gui/component/panel-module-container/PanelModuleContainer';
 
 import Navigation from '@apps/common/bridges/NavigationBridge';
-import { ANALYSIS_FILE_EXTENSIONS } from '@apps/features/app/analysis-file-converters';
-import { toCVValBlob } from '@cv-val/gui/browser/cvval-file-handler';
-import PoloPlayback from '@apps/features/app/components/PoloPlayback';
-import PoloModuleSettings from '@apps/features/app/components/PoloModuleSettings';
-import PoloAppPanels, { settingsSections, type SettingsSection } from '@apps/features/app/components/PoloAppPanels';
+import { ANALYSIS_FILE_EXTENSIONS } from '@cv-val-ui/compat/analysis-file-converters';
+import { toCVValBlob } from '@cv-val-ui/compat/cvval-file-handler';
+import { encodePrimaryResult } from '@apps/workspace/results/saved-pipeline';
+import PoloPlayback from '@apps/workspace/components/PoloPlayback';
+import PoloModuleSettings from '@apps/workspace/components/PoloModuleSettings';
+import PoloAppPanels, { settingsSections, type SettingsSection } from '@apps/workspace/components/PoloAppPanels';
 import type { SearchableSelectHandle } from '@shared/components/SearchableSelect';
-import PoloHeader, { type PoloAction } from '@apps/features/app/components/PoloHeader';
-import PoloFavorites, { moduleFavoriteId, usePoloFavorites } from '@apps/features/app/components/PoloFavorites';
-import { poloPanelRegistry, poloPanelTypes, usePoloPanelContent, type PoloPanelType } from '@apps/features/app/components/PoloPanelContent';
+import PoloHeader, { type PoloAction } from '@apps/workspace/components/PoloHeader';
+import PoloFavorites, { moduleFavoriteId, usePoloFavorites } from '@apps/workspace/components/PoloFavorites';
+import { poloPanelRegistry, poloPanelTypes, usePoloPanelContent, type PoloPanelType } from '@apps/workspace/components/PoloPanelContent';
 import type { GenericPanelLayoutHandle } from '@packages/panel-layout/components/GenericPanelLayout';
-import type { AnalysisModule } from '@cv-val/gui/types/analysis-module';
+import type { AnalysisModule } from '@modules/types/analysis-module';
 
-import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/features/app/hooks/useAppLogic';
-import { usePoloModuleCatalog } from '@apps/features/app/hooks/usePoloModuleCatalog';
-import { modelFavoriteId, usePoloModels, type ModelSelection } from '@apps/features/app/hooks/usePoloModels';
-import { usePoloPlayback } from '@apps/features/app/hooks/usePoloPlayback';
+import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/workspace/hooks/useAppLogic';
+import { usePoloModuleCatalog } from '@apps/workspace/hooks/usePoloModuleCatalog';
+import { modelFavoriteId, usePoloModels, type ModelSelection } from '@apps/workspace/hooks/usePoloModels';
+import { usePoloPlayback } from '@apps/workspace/hooks/usePoloPlayback';
 
-import { ALL_AVAILABLE_MODULES } from '../FeatureRegistry';
+import { ALL_AVAILABLE_MODULES } from '@modules/ModuleRegistry';
 import { vars, getSystemTheme } from '@shared/bridges/UIBridge.ts';
 
 const ALL_EXTENSIONS = [...ANALYSIS_FILE_EXTENSIONS, ...VIDEO_EXTENSIONS, '.pipeline.json'].join(',');
@@ -116,9 +117,9 @@ const AppPage: React.FC = () => {
 		}] : []),
 		{
 			name: t('navigation.save', '저장'), icon: 'save', action: async () => {
-				if (!logic.processedData || logic.processedData.getFrameCnt() === 0) return;
 				try {
-					const blob = await toCVValBlob(logic.processedData);
+					if (await logic.saveCompatibleData() || logic.processedData.getFrameCnt() === 0) return;
+					const blob = await toCVValBlob(logic.processedData, encodePrimaryResult(logic.pipelineResult));
 					await saveBlobWithPicker(blob, logic.processedData.getName(),
 						[{ description: '통합 분석 데이터', accept: { 'application/cvval': ['.cvval'] } }],
 						true, 'cvval');

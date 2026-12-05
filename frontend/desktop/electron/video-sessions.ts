@@ -1,3 +1,4 @@
+import { registerCompatibilitySessions } from './compat-sessions';
 import { app, ipcMain, session as electronSession, type Session as ElectronSession, type WebContents } from 'electron';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
@@ -79,7 +80,7 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
   registerProtocol(electronSession.defaultSession);
   app.on('session-created', registerProtocol);
 
-  ipcMain.handle('video:open', async ({ sender }, source: string | Uint8Array) => {
+  async function openVideo(sender: WebContents, source: string | Uint8Array) {
     if (typeof source === 'string' ? !path.isAbsolute(source) : !(source instanceof Uint8Array)) throw new Error('Invalid video source');
     const owner = sender.id;
     if (opening.has(owner)) throw new Error('Video is already opening');
@@ -163,16 +164,19 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
       release?.();
       if (temporary) await rm(temporary, { recursive: true, force: true });
     }
-  });
-  ipcMain.on('video:cancel', ({ sender }) => opening.get(sender.id)?.abort());
-  ipcMain.on('video:close', ({ sender }, id: string) => close(sender.id, id));
-  ipcMain.handle('video:wait', async ({ sender }, id: string) => {
-    const session = get(sender.id, id);
+  }
+  async function waitVideo(owner: number, id: string) {
+    const session = get(owner, id);
     await session.completion;
-    get(sender.id, id);
+    get(owner, id);
     if (session.error) throw new Error(session.error);
     return info(session);
-  });
+  }
+  registerCompatibilitySessions(openVideo, waitVideo, close);
+  ipcMain.handle('video:open', ({ sender }, source) => openVideo(sender, source));
+  ipcMain.on('video:cancel', ({ sender }) => opening.get(sender.id)?.abort());
+  ipcMain.on('video:close', ({ sender }, id: string) => close(sender.id, id));
+  ipcMain.handle('video:wait', ({ sender }, id: string) => waitVideo(sender.id, id));
   ipcMain.handle('video:info', ({ sender }, id: string) => info(get(sender.id, id)));
   ipcMain.handle('video:frame-time', async ({ sender }, id: string, index: number) => {
     const session = get(sender.id, id);
