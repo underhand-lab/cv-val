@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { bundledPluginIds, listBundledPlugins } from '@apps/models/bundled-plugins';
+import { bundledPluginIds, listBundledPlugins } from '@apps/browser-analysis/bundled-plugins';
 import { useBundledItems } from '../hooks/useBundledItems';
 import PoloManagementTabs from './PoloManagementTabs';
 import PoloSettingsListRow from './PoloSettingsListRow';

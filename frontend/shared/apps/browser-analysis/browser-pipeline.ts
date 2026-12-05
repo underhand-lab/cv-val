@@ -4,7 +4,7 @@ import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 import gpuWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import gpuMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import type { PipelineRequest } from './pipeline-worker';
-import { getModelStorage } from './desktop';
+import { getModelStorage } from '../models/desktop';
 import { PIPELINE_RESULT_LIMIT, validatePipelineResult, type PipelineResult } from '@backend/pipeline/result';
 import { runBrowserAnalysisPlugins } from './analysis-plugins';
 

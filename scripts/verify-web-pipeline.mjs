@@ -47,7 +47,7 @@ try {
       async release() {},
     } };
     try {
-      const { runBrowserPipeline } = await import('/cv-val/frontend/shared/apps/models/browser-pipeline.ts');
+      const { runBrowserPipeline } = await import('/cv-val/frontend/shared/apps/browser-analysis/browser-pipeline.ts');
       const canvas = new OffscreenCanvas(64, 64), ctx = canvas.getContext('2d');
       ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 64, 64);
       const bitmap = canvas.transferToImageBitmap();

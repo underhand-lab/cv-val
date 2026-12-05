@@ -1,4 +1,4 @@
-import { completeSavedAnalysis } from '@apps/models/analysis-plugins';
+import { completeSavedAnalysis } from '@apps/browser-analysis/analysis-plugins';
 import { PIPELINE_RESULT_LIMIT, readPipelineResult, type PipelineResult } from '@backend/pipeline/result';
 
 export function encodePrimaryResult(result: PipelineResult | null): string | undefined {

@@ -1,8 +1,8 @@
 import { ALL_FORMATS, BlobSource, CanvasSink, EncodedPacketSink, Input, type InputVideoTrack } from 'mediabunny';
 import type { VideoCore, VideoSessionInfo } from '@shared/video-core';
 import { errorMessage } from '@shared/utils/error-message';
-import { createOpfsFrameStore } from '../models/opfs-frame-store';
-import { createPresentationOrder } from '../models/presentation-order';
+import { createOpfsFrameStore } from './opfs-frame-store';
+import { createPresentationOrder } from './presentation-order';
 
 type StoredFrame = { timestampMs: number; bitmap?: ImageBitmap; slot?: number };
 
@@ -254,7 +254,7 @@ export function createBrowserCore(): VideoCore {
                 if (job) throw new Error('Analysis is already running');
                 const controller = job = new AbortController();
                 try {
-                    const { runBrowserPipeline } = await import('../models/browser-pipeline');
+                    const { runBrowserPipeline } = await import('./browser-pipeline');
                     const pipeline = await runBrowserPipeline(model,
                         index => waitForFrame(current, index, controller.signal),
                         (count, provider) => progresses.forEach(report => report(count, provider)), controller.signal);
