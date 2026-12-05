@@ -1,0 +1,15 @@
+export const modelChannels = {
+    modelsAcquire: 'models:acquire',
+    modelsCancel: 'models:cancel',
+    modelsCatalog: 'models:catalog',
+    modelsDownload: 'models:download',
+    modelsImport: 'models:import',
+    modelsList: 'models:list',
+    modelsProgress: 'models:progress',
+    modelsRelease: 'models:release',
+    modelsRemove: 'models:remove',
+    pluginsImport: 'plugins:import',
+    pluginsList: 'plugins:list',
+    pluginsRemove: 'plugins:remove',
+    pluginsRunMissing: 'plugins:run-missing',
+} as const;

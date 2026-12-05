@@ -4,10 +4,9 @@ import type { FileHandle } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 
-import { PIPELINE_RESULT_LIMIT } from '../../../models/pipeline/result';
+import { ANALYSIS_HEADER_LIMIT, checkedRange, readUnifiedSections, type Range } from './sections';
+export type { Range } from './sections';
 import type { LegacyType, UnifiedHeader } from './format';
-
-export interface Range { offset: number; size: number }
 
 class Scanner {
     offset = 0;
@@ -16,10 +15,7 @@ class Scanner {
 
     take(size: number): Range {
         this.signal?.throwIfAborted();
-        if (!Number.isSafeInteger(size) || size < 0 || size > this.size - this.offset) {
-            throw new Error('Invalid analysis file section size');
-        }
-        const range = { offset: this.offset, size };
+        const range = checkedRange(this.size, this.offset, size);
         this.offset += size;
         return range;
     }
@@ -51,20 +47,11 @@ export async function scanContainer(path: string, type?: LegacyType, signal?: Ab
         analyses.push({ type, range: { offset: 0, size: json.offset + json.size } });
         return { videos, analyses, header: undefined, savedPipeline: undefined };
     }
-    if (json.size > 64 * 1024 ** 2) throw new Error('Analysis header exceeds size limit');
+    if (json.size > ANALYSIS_HEADER_LIMIT) throw new Error('Analysis header exceeds size limit');
     const header: UnifiedHeader = JSON.parse((await scan.read(json)).toString('utf8'));
-    if (!header || !Array.isArray(header.analyses) || !Array.isArray(header.videoMetadata)) {
-        throw new Error('Invalid unified analysis header');
-    }
-    const video = scan.take(header.videoSize);
-    if (video.size) videos.push(video);
-    for (const entry of header.analyses) {
-        if (!entry || typeof entry.type !== 'string') throw new Error('Invalid analysis entry');
-        analyses.push({ type: entry.type, range: scan.take(entry.size) });
-    }
-    if ((header.pipelineSize ?? 0) > PIPELINE_RESULT_LIMIT) throw new Error('Pipeline result exceeds size limit');
-    const savedPipeline = header.pipelineSize === undefined ? undefined : scan.take(header.pipelineSize);
-    return { header, videos, analyses, savedPipeline };
+    const sections = readUnifiedSections(header, size => scan.take(size));
+    return { header, videos: sections.video.size ? [sections.video] : [],
+        analyses: sections.analyses, savedPipeline: sections.savedPipeline };
 }
 
 export async function copySection(path: string, range: Range, dest: string, trailer?: Buffer, signal?: AbortSignal) {

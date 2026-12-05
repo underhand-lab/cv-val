@@ -1,3 +1,4 @@
+import { modelChannels } from './channels';
 import { registerAnalysis } from '../analysis';
 import { DesktopCli } from '../desktop-cli';
 import { app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
@@ -89,13 +90,13 @@ export function registerModelStorage(): void {
         });
     }
 
-    ipcMain.handle('models:list', () => cli.sequence(() => native ? native.request({ op: 'list-models', storeRoot: root }) : cli.run({ op: 'list' })));
-    ipcMain.handle('models:catalog', () => modelCatalog(catalogSource));
-    ipcMain.on('models:cancel', (event, requestId: string) => transfers.cancel(event.sender, requestId));
-    ipcMain.handle('models:download', (event, id: string, version: string, requestId?: string) =>
+    ipcMain.handle(modelChannels.modelsList, () => cli.sequence(() => native ? native.request({ op: 'list-models', storeRoot: root }) : cli.run({ op: 'list' })));
+    ipcMain.handle(modelChannels.modelsCatalog, () => modelCatalog(catalogSource));
+    ipcMain.on(modelChannels.modelsCancel, (event, requestId: string) => transfers.cancel(event.sender, requestId));
+    ipcMain.handle(modelChannels.modelsDownload, (event, id: string, version: string, requestId?: string) =>
         transfers.run(event.sender, requestId, transfer => mutate({ op: 'download', id, version }, transfer)));
-    ipcMain.handle('models:remove', (_event, id: string) => mutate({ op: 'remove', id }));
-    ipcMain.handle('models:import', (event, kind: 'folder' | 'zip', requestId?: string) =>
+    ipcMain.handle(modelChannels.modelsRemove, (_event, id: string) => mutate({ op: 'remove', id }));
+    ipcMain.handle(modelChannels.modelsImport, (event, kind: 'folder' | 'zip', requestId?: string) =>
         transfers.run(event.sender, requestId, async transfer => {
             if (kind !== 'folder' && kind !== 'zip') throw new Error('Unsupported model package source');
             const window = BrowserWindow.fromWebContents(event.sender);
@@ -105,7 +106,7 @@ export function registerModelStorage(): void {
                 : { properties: ['openFile'], filters: [{ name: 'Model package', extensions: ['zip'] }] });
             return result.canceled ? null : mutate({ op: 'install', source: result.filePaths[0], kind }, transfer);
         }));
-    ipcMain.handle('models:acquire', async (event, id: string) => {
+    ipcMain.handle(modelChannels.modelsAcquire, async (event, id: string) => {
         const owner = event.sender.id;
         if (!owners.has(owner)) {
             owners.add(owner);
@@ -124,13 +125,13 @@ export function registerModelStorage(): void {
             return lease;
         });
     });
-    ipcMain.handle('models:release', (event, token: string) => cli.sequence(async () => {
+    ipcMain.handle(modelChannels.modelsRelease, (event, token: string) => cli.sequence(async () => {
         if (activeLeases.get(token) !== event.sender.id) return;
         await store.release(token, event.sender.id);
         activeLeases.delete(token);
     }));
 
-    ipcMain.handle('plugins:run-missing', async ({ sender }, input: string, fps: number, disabledPlugins: string[]) => {
+    ipcMain.handle(modelChannels.pluginsRunMissing, async ({ sender }, input: string, fps: number, disabledPlugins: string[]) => {
         if (!native) throw new Error('Native plugin service is unavailable');
         if (typeof input !== 'string' || !Array.isArray(disabledPlugins) ||
             disabledPlugins.some(id => typeof id !== 'string')) throw new Error('Invalid saved plugin request');
@@ -156,11 +157,11 @@ export function registerModelStorage(): void {
             if (directory) await rm(directory, { recursive: true, force: true });
         }
     });
-    ipcMain.handle('plugins:list', () => {
+    ipcMain.handle(modelChannels.pluginsList, () => {
         if (!native) throw new Error('Native plugin service is unavailable');
         return cli.sequence(() => native.request({ op: 'list-plugins', storeRoot: root }));
     });
-    ipcMain.handle('plugins:import', async (event, sessionId?: string) => {
+    ipcMain.handle(modelChannels.pluginsImport, async (event, sessionId?: string) => {
         if (!native) throw new Error('Native plugin service is unavailable');
         const window = BrowserWindow.fromWebContents(event.sender);
         if (!window) throw new Error('No window for the plugin import dialog');
@@ -169,7 +170,7 @@ export function registerModelStorage(): void {
         return cli.sequence(() => native!.request({ op: 'install-plugin', source: result.filePaths[0], storeRoot: root, sessionId }, undefined,
             undefined, undefined, (id, state) => { if (!event.sender.isDestroyed()) event.sender.send('analysis:plugin-status', { id, state }); }));
     });
-    ipcMain.handle('plugins:remove', (_event, id: string, sessionId?: string) => {
+    ipcMain.handle(modelChannels.pluginsRemove, (_event, id: string, sessionId?: string) => {
         if (!native || typeof id !== 'string') throw new Error('Invalid plugin request');
         return cli.sequence(() => native.request({ op: 'remove-plugin', id, storeRoot: root, sessionId }));
     });

@@ -1,3 +1,4 @@
+import { compatIpc, type SaveCompatibilityArgs } from './compat-ipc';
 import { app, BrowserWindow, dialog, ipcMain, type WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { cacheAnalysis, saveAnalysis, type AnalysisCache } from '../../../backend/javascript/packages/cv-val/compat/session';
 import { readPipelineResult } from '@backend/pipeline/result';
-import { legacyTypes, type UnifiedHeader } from '../../../backend/javascript/packages/cv-val/compat/format';
+import { legacyTypes } from '../../../backend/javascript/packages/cv-val/compat/format';
 
 type Video = { id: string };
 
@@ -36,7 +37,7 @@ export function registerCompatibilitySessions<V extends Video>(
         return session;
     }
 
-    ipcMain.handle('compat:open', async ({ sender }, name: string, source: string | Uint8Array) => {
+    ipcMain.handle(compatIpc.open, async ({ sender }, name: string, source: string | Uint8Array) => {
         if (typeof name !== 'string' || (typeof source === 'string' ? !path.isAbsolute(source) : !(source instanceof Uint8Array))) {
             throw new Error('Invalid analysis source');
         }
@@ -83,15 +84,15 @@ export function registerCompatibilitySessions<V extends Video>(
         }
     });
 
-    ipcMain.handle('compat:read', ({ sender }, id: string, index: number) => get(sender.id, id).cache.read(index));
-    ipcMain.handle('compat:pipeline', ({ sender }, id: string) => {
+    ipcMain.handle(compatIpc.read, ({ sender }, id: string, index: number) => get(sender.id, id).cache.read(index));
+    ipcMain.handle(compatIpc.pipeline, ({ sender }, id: string) => {
         const source = get(sender.id, id).cache.pipelinePath;
         return source ? readFile(source, 'utf8') : undefined;
     });
-    ipcMain.on('compat:close', ({ sender }, id: string) => void close(sender.id, id).catch(console.error));
+    ipcMain.on(compatIpc.close, ({ sender }, id: string) => void close(sender.id, id).catch(console.error));
     ipcMain.on('video:cancel', ({ sender }) => opening.get(sender.id)?.abort());
-    ipcMain.handle('compat:save', async ({ sender }, id: string, name: string, header: Partial<UnifiedHeader>,
-        analyses: { type: string; bytes: Uint8Array }[], pipelineResult?: string) => {
+    ipcMain.handle(compatIpc.save, async ({ sender }, ...args: SaveCompatibilityArgs) => {
+        const [id, name, header, analyses, pipelineResult] = args;
         const session = get(sender.id, id);
         const window = BrowserWindow.fromWebContents(sender);
         if (!window || typeof name !== 'string' || !Array.isArray(analyses) ||

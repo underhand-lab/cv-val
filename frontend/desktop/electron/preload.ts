@@ -1,30 +1,32 @@
+import { modelChannels } from './models/channels';
+import { compatIpc, type SaveCompatibilityArgs } from './compat-ipc';
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 
 import type { DesktopModels, DesktopPlugins, ModelProgress } from '../../../backend/javascript/models/shared/contract';
 
 const models: DesktopModels = {
-  list: () => ipcRenderer.invoke('models:list'),
-  importPackage: (kind, requestId) => ipcRenderer.invoke('models:import', kind, requestId),
-  catalog: () => ipcRenderer.invoke('models:catalog'),
-  download: (id, version, requestId) => ipcRenderer.invoke('models:download', id, version, requestId),
-  remove: id => ipcRenderer.invoke('models:remove', id),
-  acquire: id => ipcRenderer.invoke('models:acquire', id),
+  list: () => ipcRenderer.invoke(modelChannels.modelsList),
+  importPackage: (kind, requestId) => ipcRenderer.invoke(modelChannels.modelsImport, kind, requestId),
+  catalog: () => ipcRenderer.invoke(modelChannels.modelsCatalog),
+  download: (id, version, requestId) => ipcRenderer.invoke(modelChannels.modelsDownload, id, version, requestId),
+  remove: id => ipcRenderer.invoke(modelChannels.modelsRemove, id),
+  acquire: id => ipcRenderer.invoke(modelChannels.modelsAcquire, id),
   onProgress(requestId, listener) {
     const receive = (_event: Electron.IpcRendererEvent, id: string, progress: ModelProgress) => {
       if (id === requestId) listener(progress);
     };
-    ipcRenderer.on('models:progress', receive);
-    return () => { ipcRenderer.removeListener('models:progress', receive); };
+    ipcRenderer.on(modelChannels.modelsProgress, receive);
+    return () => { ipcRenderer.removeListener(modelChannels.modelsProgress, receive); };
   },
-  cancelTransfer: requestId => ipcRenderer.send('models:cancel', requestId),
-  release: token => ipcRenderer.invoke('models:release', token),
+  cancelTransfer: requestId => ipcRenderer.send(modelChannels.modelsCancel, requestId),
+  release: token => ipcRenderer.invoke(modelChannels.modelsRelease, token),
 };
 const plugins: DesktopPlugins = {
-  list: () => ipcRenderer.invoke('plugins:list'),
-  runMissing: (result, fps, disabled) => ipcRenderer.invoke('plugins:run-missing', result, fps, disabled),
-  importPackage: sessionId => ipcRenderer.invoke('plugins:import', sessionId),
-  remove: (id, sessionId) => ipcRenderer.invoke('plugins:remove', id, sessionId),
+  list: () => ipcRenderer.invoke(modelChannels.pluginsList),
+  runMissing: (result, fps, disabled) => ipcRenderer.invoke(modelChannels.pluginsRunMissing, result, fps, disabled),
+  importPackage: sessionId => ipcRenderer.invoke(modelChannels.pluginsImport, sessionId),
+  remove: (id, sessionId) => ipcRenderer.invoke(modelChannels.pluginsRemove, id, sessionId),
 };
 async function videoSource(file: Blob) {
   return webUtils.getPathForFile(file as File) || new Uint8Array(await file.arrayBuffer());
@@ -62,11 +64,11 @@ const analysis = {
   },
 };
 const compat = {
-  open: async (file: File, sourcePath?: string) => ipcRenderer.invoke('compat:open', file.name, sourcePath || await videoSource(file)),
-  pipeline: (id: string) => ipcRenderer.invoke('compat:pipeline', id),
-  read: (id: string, index: number) => ipcRenderer.invoke('compat:read', id, index),
-  close: (id: string) => ipcRenderer.send('compat:close', id),
-  save: (id: string, ...args: unknown[]) => ipcRenderer.invoke('compat:save', id, ...args),
+  open: async (file: File, sourcePath?: string) => ipcRenderer.invoke(compatIpc.open, file.name, sourcePath || await videoSource(file)),
+  pipeline: (id: string) => ipcRenderer.invoke(compatIpc.pipeline, id),
+  read: (id: string, index: number) => ipcRenderer.invoke(compatIpc.read, id, index),
+  close: (id: string) => ipcRenderer.send(compatIpc.close, id),
+  save: (...args: SaveCompatibilityArgs): Promise<void> => ipcRenderer.invoke(compatIpc.save, ...args),
 };
 const api = { models, plugins, analysis, video, compat };
 // Use `contextBridge` APIs to expose Electron APIs to

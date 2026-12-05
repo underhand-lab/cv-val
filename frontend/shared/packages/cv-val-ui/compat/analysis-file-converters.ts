@@ -2,7 +2,7 @@ import { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import { readHiddenEventFrames, readTimelineEvents } from '@backend/cv-val/core/data/timeline-event';
 import type { VideoMetadata } from '@backend/cv-val/core/types/video-metadata';
 import type { UnifiedHeader } from '../../../../../backend/javascript/packages/cv-val/compat/format';
-import { PIPELINE_RESULT_LIMIT } from '@backend/pipeline/result';
+import { ANALYSIS_HEADER_LIMIT, checkedRange, readUnifiedSections } from '../../../../../backend/javascript/packages/cv-val/compat/sections';
 import { FORMATS, getFormat } from './formats';
 
 type LoadVideo = (files: Blob[], data: CVValData) => Promise<CVValData>;
@@ -48,8 +48,8 @@ export async function convertAnalysisFile(file: File, loadVideo: LoadVideo, onPi
     const little = extension !== '.cvval';
     let offset = 0;
     function take(size: number) {
-        if (!Number.isSafeInteger(size) || size < 0 || size > file.size - offset) throw new Error('Invalid analysis section size');
-        const part = file.slice(offset, offset + size);
+        const range = checkedRange(file.size, offset, size);
+        const part = file.slice(range.offset, range.offset + range.size);
         offset += size;
         return part;
     }
@@ -65,15 +65,10 @@ export async function convertAnalysisFile(file: File, loadVideo: LoadVideo, onPi
         return restoreAnalysisFile(file.name, undefined, [extensions.get(extension)!],
             async () => new Blob([file.slice(0, 4), json, new Uint8Array(4)]), data);
     }
+    if (json.size > ANALYSIS_HEADER_LIMIT) throw new Error('Analysis header exceeds size limit');
     const header: UnifiedHeader = JSON.parse(await json.text());
-    if (!header || !Array.isArray(header.analyses) || !Array.isArray(header.videoMetadata)) {
-        throw new Error('Invalid unified analysis header');
-    }
-    const video = take(header.videoSize);
-    const entries = header.analyses.map(entry => ({ type: entry.type, section: take(entry.size) }));
-    if ((header.pipelineSize ?? 0) > PIPELINE_RESULT_LIMIT) throw new Error('Pipeline result exceeds size limit');
-    const pipeline = take(header.pipelineSize ?? 0);
-    if (pipeline.size && onPipeline) onPipeline(await pipeline.text());
+    const { video, analyses, savedPipeline } = readUnifiedSections(header, take);
+    if (savedPipeline?.size && onPipeline) onPipeline(await savedPipeline.text());
     const data = video.size ? await loadVideo([video], new CVValData()) : new CVValData();
-    return restoreAnalysisFile(file.name, header, entries.map(entry => entry.type), async index => entries[index].section, data);
+    return restoreAnalysisFile(file.name, header, analyses.map(entry => entry.type), async index => analyses[index].range, data);
 }
