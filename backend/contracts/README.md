@@ -6,4 +6,6 @@
 
 프레임의 `frameIndex`는 0부터 연속되고 `timestampUs`는 첫 프레임 기준의 음수가 아닌 정수 마이크로초다. 시각이 같은 프레임도 순서를 보존한다. 결과에는 패키지 ID와 버전, 대상별 스키마 정의와 SHA-256이 포함된다. `detected`는 관측이 하나 이상이며 `not_detected`와 `unprocessed`는 빈 목록이다.
 
-Electron 프로세스 간 요청과 응답의 현재 기준은 `backend/javascript/packages/cv-val/cli/desktop-contract.ts`다. 웹 GUI의 현재 기준은 `frontend/shared/shared/video-core.ts`다. 전송 방식은 구현별로 달라도 관측, 진행 및 오류 의미는 같아야 한다.
+Electron main과 preload의 영상·분석 IPC는 `frontend/desktop/electron/video-ipc.ts`에 정의한다. Electron main과 Node 워커의 메시지는 `backend/javascript/packages/cv-val/cli/desktop-contract.ts`에 정의한다. 웹 GUI의 현재 기준은 `frontend/shared/shared/video-core.ts`다. 전송 방식은 구현별로 달라도 관측, 진행 및 오류 의미는 같아야 한다.
+
+`npm run test:contracts`는 `fixtures/ball-cases.json`에 따라 원본과 변형 입력을 JS와 Rust에서 각각 검증한다.

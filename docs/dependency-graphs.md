@@ -26,14 +26,16 @@ flowchart TD
 
     App -->|Web / Mobile| Browser["Browser core · shared/apps/browser-analysis"]
     Browser --> Media["MediaBunny / WebCodecs"]
+    Browser --> OPFS["OPFS 프레임 저장 · browser-analysis"]
     Browser --> BrowserPipeline["브라우저 분석 실행 · browser-pipeline"]
+    BrowserPipeline --> ModelStorage["모델 관리·저장 · apps/models"]
     BrowserPipeline -.-> Worker["브라우저 pipeline worker · Mobile 인라인 실행"]
     Worker --> ORT["ONNX Runtime Web · WebGPU / WebGL / WASM"]
     Worker --> Pipeline["공유 JS v3 pipeline · backend/javascript"]
 
     App -->|Desktop| DesktopVideo["Desktop VideoCore · cv-val-ui/gui"]
     DesktopVideo --> Preload["Electron preload bridge"]
-    Preload -.->|IPC| Main["Electron main"]
+    Preload -.->|공통 영상·분석 IPC 계약| Main["Electron main"]
     Main -.-> Rust["Rust 분석 서비스"]
     Main -.-> NodeWorker["Node.js desktop worker"]
 ```
@@ -54,6 +56,9 @@ flowchart TD
     Native --> Storage["serde / serde_json / sha2 / jsonschema / zip / fs4"]
 
     Legacy["JS 레거시 분석 어댑터"] --> Detectors["YOLO 검출기 및 결과 타입 · cv-val/detectors"]
+    Main --> NodeModels["Node 모델 저장·다운로드·ZIP · models/node"]
+    Adapter --> NodeModels
+    NodeModels --> SharedModels
     Adapter --> Video["mediabunny / @mediabunny/server · 영상 입력"]
     Adapter -.-> NodePipeline["Node.js pipeline worker"]
     NodePipeline --> WebOrt["onnxruntime-web"]
@@ -63,7 +68,7 @@ flowchart TD
     Pipeline --> SharedModels["backend/javascript/models/shared · 검증과 Wasm 유틸리티"]
 ```
 
-독립 CLI 빌드는 [build-cli.mjs](../scripts/build-cli.mjs)에서 Rust 실행 파일을 `cv-val`로 패키징합니다. 같은 스크립트의 `--desktop` 경로는 JS 워커를 번들링합니다. Electron의 [모델 IPC 등록부](../frontend/desktop/electron/models/ipc.ts)는 Rust 서비스와 JS 워커를 연결합니다. 공유 JS pipeline은 [모델 검증 및 Wasm 유틸리티](../backend/javascript/models/shared)를 직접 참조합니다.
+독립 CLI 빌드는 [build-cli.mjs](../scripts/build-cli.mjs)에서 Rust 실행 파일을 `cv-val`로 패키징합니다. 같은 스크립트의 `--desktop` 경로는 JS 워커를 번들링합니다. Electron의 [모델 IPC 등록부](../frontend/desktop/electron/models/ipc.ts)는 Rust 서비스와 JS 워커를 연결합니다. Electron main과 Desktop 워커는 [Node 모델 어댑터](../backend/javascript/models/node)를 공유합니다. 공유 JS pipeline은 [모델 검증 및 Wasm 유틸리티](../backend/javascript/models/shared)를 직접 참조합니다.
 
 ## 패키지와 진입점 확인
 
@@ -76,4 +81,11 @@ flowchart TD
 
 Web과 Desktop은 [컨테이너 섹션 검사](../backend/javascript/packages/cv-val/compat/sections.ts)를 공유합니다. Desktop의 호환 파일 캐시는 단일 `.cvval`, `.cvp`, `.cvbl`, `.cvbt`의 영상과 분석 영역을 나눠 관리합니다. 영상 처리는 기존 프레임 캐시 경로를 사용합니다. [Desktop 세션](../frontend/desktop/electron/compat-sessions.ts) · [백엔드 캐시](../backend/javascript/packages/cv-val/compat/session.ts) · [브라우저 파일 어댑터](../frontend/shared/packages/cv-val-ui/compat/analysis-file-converters.ts)
 
-TypeScript의 경로 매핑은 [Vite와 Electron Vite의 공통 별칭](../scripts/source-aliases.ts)의 기준입니다. [PR 검증](../.github/workflows/verify-pr.yml)은 공유 분석 import 경계, 타입 검사, Web과 Electron 번들을 확인합니다. Desktop 패키징은 Electron Vite의 `out/` 산출물을 사용합니다.
+TypeScript의 경로 매핑은 [Vite와 Electron Vite의 공통 별칭](../scripts/source-aliases.ts)의 기준입니다. [PR 검증](../.github/workflows/verify-pr.yml)은 분석 import 경계, Node 어댑터·브라우저·Web Worker 타입, JS·Rust의 동일 입력 검증, Web 번들과 Electron 대표 실행을 확인합니다. Electron 실행 검증은 [영상·분석 IPC 계약](../frontend/desktop/electron/video-ipc.ts)을 통해 영상 세션을 열고 분석한 뒤 닫습니다.
+
+| 대상 | 산출물과 소비처 |
+| --- | --- |
+| Web | `dist/web`를 GitHub Pages에 업로드 |
+| Mobile | `dist/mobile`을 Capacitor가 동기화 |
+| Desktop | `out/`의 Electron 번들, JS 워커, Rust 서비스를 묶어 `dist/desktop`에 배포 아티팩트 생성 |
+| 독립 CLI | `out/cli`에서 실행하고 `out/cli-package`에서 배포 |

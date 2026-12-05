@@ -35,3 +35,9 @@
 - [프로젝트 구조 개선 실행 계획](tasks/017-project-structure-plan.md) · 완료
 
 - [구조 개선 변경의 작업별 커밋](tasks/018-structure-commits.md) · 완료
+
+- [현재 프로젝트 구조 개선점 재점검](tasks/019-project-structure-reassessment.md) · 완료
+
+- [프로젝트 구조 후속 개선 실행 계획](tasks/020-project-structure-followup-plan.md) · 완료
+
+- [구조 후속 개선 변경의 작업별 커밋](tasks/021-structure-followup-commits.md) · 완료

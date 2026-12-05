@@ -37,3 +37,5 @@
 - [ ] 모바일 터치 드래그 및 Windows·Linux 브라우저에서 패널 탭 재정렬을 확인한다. macOS Chrome의 마우스 드래그 검증은 통과했다. [작업 기록](working/branch-feat%252Fpanel-tab-improve/tasks/001-reorder-panel-tabs.md)
 
 - [ ] 실제 영상에서 타임라인 쐐기의 호버 확대, 마우스·키보드 탐색과 겹치는 쐐기 조작을 확인하고, 공 첫 등장·재등장·방향 전환 감지 기준을 조정한다. 개발 단계에서는 묶음 WASM과 합성 프레임, 파일 왕복, 타임라인 렌더링을 검증했다. [작업 기록](working/branch-feat%252Fwedge/tasks/001-event-wedges.md)
+
+- [ ] 구조 개선 이후 Linux PR의 Electron 실행 검사, Mobile 기기에서의 Capacitor 동기화·실행, macOS·Windows 배포 설치 파일과 업로드 경로를 확인한다. 로컬에서는 Web·Mobile 번들, macOS Electron 실행과 앱 디렉터리 패키징을 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/020-project-structure-followup-plan.md)

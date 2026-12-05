@@ -16,6 +16,7 @@ See the [frontend and backend dependency graphs](docs/dependency-graphs.md) for 
 ### JavaScript / TypeScript
 
 * `backend/javascript/models/pipeline` contains the shared sequential v3 runner, result contracts, and Wasm stage integration.
+* `backend/javascript/models/node` owns the Node model store, catalog downloads and ZIP access used by Electron main and the Desktop worker.
 * `backend/javascript/models/shared` owns model package validation and the shared Wasm runtime. The browser and Desktop workers supply their GPU hosts.
 * `backend/javascript/packages/cv-val/core` contains shared JavaScript analysis data and detector contracts.
 * Browser execution is hosted by the platform workers and providers described under Frontend; those modules are adapters, not a separate backend implementation.
@@ -40,7 +41,7 @@ See the [frontend and backend dependency graphs](docs/dependency-graphs.md) for 
 
 ## Shared UI and Product Code
 
-* `frontend/shared/apps/pages` contains the product routes. `apps/workspace` owns analysis and playback orchestration, workspace controls, and settings panels. `apps/models` owns model management and storage. `apps/browser-analysis` owns the browser video core entry point. `apps/workspace/results` adapts saved results. `assets/modules` contains panel composition, registration, video overlays, and editor extensions.
+* `frontend/shared/apps/pages` contains the product routes. `apps/workspace` owns analysis and playback orchestration, workspace controls, and settings panels. `apps/models` owns model management and storage. `apps/browser-analysis` owns the browser video core, presentation ordering, OPFS frame cache and analysis workers. `apps/workspace/results` adapts saved results. `assets/modules` contains panel composition, registration, video overlays, and editor extensions.
 * `frontend/shared/packages` contains reusable analysis UI and panel-layout primitives.
 * `frontend/shared/shared` contains cross-platform UI, contracts, utilities, and services.
 
@@ -170,6 +171,8 @@ The header includes the format version, video metadata, video size, ordered anal
 | Platform projects | `frontend/web` | Electron configuration in `frontend/desktop/electron` | `frontend/mobile/capacitor.config.ts`, `frontend/mobile/ios/**`, and `frontend/mobile/android/**` |
 
 ## Build Asset Notes
+
+Web builds write to `dist/web`. Capacitor consumes `dist/mobile`. Electron bundles run from `out/` and the packager writes release artifacts to `dist/desktop`.
 
 The model assets under `public/external/models` occupy about 1 GiB. Set `VITE_WEB_MODEL_BASE_URL` when building for Web or Mobile to serve model files from a separate HTTP origin. The origin must allow cross-origin requests and preserve the model manifests' relative shard paths. Web and Mobile keep the MediaPipe JavaScript/WASM runtime on the app origin. Model weights are requested when the selected detector initializes.
 
