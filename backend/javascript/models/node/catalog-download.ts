@@ -2,10 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import type { CatalogDownload, ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
-import { httpsUrl, readCatalog } from '../../../../backend/javascript/models/shared/validation';
+import type { CatalogDownload, ModelTransfer } from '../shared/contract';
+import { httpsUrl, readCatalog } from '../shared/validation';
 import type { ModelStore } from './store';
-import { reportBytes, transferError } from '../../../../backend/javascript/models/shared/transfer';
+import { reportBytes, transferError } from '../shared/transfer';
 import { copyVerified } from './validate';
 
 async function fetchModel(url: URL, timeout: number, signal?: AbortSignal): Promise<Response> {

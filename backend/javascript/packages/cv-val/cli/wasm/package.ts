@@ -1,6 +1,6 @@
 import { Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { readZip } from '../../../../../../frontend/desktop/electron/models/package-source';
+import { readZip } from '../../../../models/node/package-source';
 import { MANIFEST_LIMIT, PACKAGE_LIMIT } from '../../../../models/shared/validation';
 import { verifyWasmPackage } from '../../../../models/shared/wasm/package';
 

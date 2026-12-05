@@ -1,13 +1,13 @@
-import { readPackageManifest, validatePackageEntrypoint } from '../../../../backend/javascript/models/shared/package-manifest';
+import { readPackageManifest, validatePackageEntrypoint } from '../shared/package-manifest';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import { Readable, Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { PackageManifest, ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
-import { MANIFEST_LIMIT } from '../../../../backend/javascript/models/shared/validation';
-import { reportBytes } from '../../../../backend/javascript/models/shared/transfer';
+import type { PackageManifest, ModelTransfer } from '../shared/contract';
+import { MANIFEST_LIMIT } from '../shared/validation';
+import { reportBytes } from '../shared/transfer';
 import type { PackageFile } from './package-source';
 
 export async function copyVerified(stream: Readable, target: string, limit: number, sha256: string, size: number, signal?: AbortSignal, onBytes?: (count: number) => void): Promise<void> {

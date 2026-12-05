@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { link, lstat, mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
-import { readBundledEngineIndex, BUNDLED_ENGINE_INDEX } from '../../../../backend/javascript/models/shared/wasm/bundled';
+import { readBundledEngineIndex, BUNDLED_ENGINE_INDEX } from '../shared/wasm/bundled';
 import { join } from 'node:path';
-import type { PackageManifest } from '../../../../backend/javascript/models/shared/contract';
+import type { PackageManifest } from '../shared/contract';
 
 function engines(manifest: PackageManifest) {
     if (manifest.schemaVersion !== 2 || !manifest.engine) return [];

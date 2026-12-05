@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
 import type { ModelResolver } from '../../../backend/javascript/packages/cv-val/cli/adapters/model-resolver';
-import type { ModelStore } from './models/store';
+import type { ModelStore } from '../../../backend/javascript/models/node/store';
 import type { NativeAnalysis } from './native-analysis';
 
 export async function analyzeNativeModel(client: NativeAnalysis, store: ModelStore, resolver: ModelResolver,

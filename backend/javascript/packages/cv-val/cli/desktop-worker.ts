@@ -6,7 +6,7 @@ import { analyzePipeline } from './pipeline/analyze';
 import { openNativePipeline } from './pipeline/model';
 import { ModelResolver } from './adapters/model-resolver';
 import { cliModelStore, installModelPackage } from './adapters/model-store';
-import { downloadModel, modelCatalog } from '../../../../../frontend/desktop/electron/models/catalog-download';
+import { downloadModel, modelCatalog } from '../../../models/node/catalog-download';
 import type { DesktopRequest, DesktopResponse } from './desktop-contract';
 
 const persistent = process.argv.includes("--persistent");

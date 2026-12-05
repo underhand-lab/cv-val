@@ -13,7 +13,7 @@ try {
   await build({ ...options, entryPoints: ['backend/javascript/packages/cv-val/cli/wasm/worker.ts'], outfile: path.join(temp, 'worker.mjs') });
   await build({ ...options, stdin: { resolveDir: process.cwd(), contents: `
     export { loadInstalledWasm } from './backend/javascript/models/shared/wasm/load-installed';
-    export { ModelStore } from './frontend/desktop/electron/models/store';
+    export { ModelStore } from './backend/javascript/models/node/store';
     export { validateEngineLink } from './backend/javascript/models/shared/wasm/module';
     export { WasmSessionCache } from './backend/javascript/models/shared/wasm/cache';
     export { workerHandler } from './backend/javascript/models/shared/wasm/worker-protocol';

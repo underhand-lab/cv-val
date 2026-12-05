@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { lstat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { ModelStore } from '../../../../../../frontend/desktop/electron/models/store';
+import { ModelStore } from '../../../../models/node/store';
 import { ModelResolver } from './model-resolver';
 import type { CliOptions } from '../schema/types';
 

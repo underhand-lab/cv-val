@@ -14,7 +14,7 @@ try {
     stdin: { resolveDir: process.cwd(), contents: `
       export * from './backend/javascript/models/pipeline/manifest';
       export * from './backend/javascript/models/pipeline/result';
-      export { ModelStore } from './frontend/desktop/electron/models/store';
+      export { ModelStore } from './backend/javascript/models/node/store';
     ` },
     bundle: true, platform: 'node', format: 'esm', outfile,
     banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
