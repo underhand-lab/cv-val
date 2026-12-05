@@ -1,3 +1,5 @@
+import type { VideoArguments, VideoEvents, VideoReply, VideoRequest } from './video-ipc';
+import { videoIpc } from './video-ipc';
 import { modelChannels } from './models/channels';
 import { compatIpc, type SaveCompatibilityArgs } from './compat-ipc';
 import { contextBridge, ipcRenderer, webUtils } from "electron";
@@ -32,36 +34,34 @@ async function videoSource(file: Blob) {
   return webUtils.getPathForFile(file as File) || new Uint8Array(await file.arrayBuffer());
 }
 
+function invokeVideo<K extends VideoRequest>(channel: K, ...args: VideoArguments<K>): Promise<VideoReply<K>> {
+  return ipcRenderer.invoke(channel, ...args);
+}
+
+function onVideo<K extends keyof VideoEvents>(channel: K, listener: (data: VideoEvents[K]) => void) {
+  const receive = (_event: Electron.IpcRendererEvent, data: VideoEvents[K]) => listener(data);
+  ipcRenderer.on(channel, receive);
+  return () => ipcRenderer.removeListener(channel, receive);
+}
+
 const video = {
-  open: async (file: Blob) => ipcRenderer.invoke('video:open', await videoSource(file)),
-  wait: (id: string) => ipcRenderer.invoke('video:wait', id),
-  info: (id: string) => ipcRenderer.invoke('video:info', id),
-  onUpdate(listener: (info: unknown) => void) {
-    const receive = (_event: Electron.IpcRendererEvent, info: unknown) => listener(info);
-    ipcRenderer.on('video:update', receive);
-    return () => ipcRenderer.removeListener('video:update', receive);
-  },
-  frameTime: (id: string, index: number) => ipcRenderer.invoke('video:frame-time', id, index),
-  close: (id: string) => ipcRenderer.send('video:close', id),
-  cancel: () => ipcRenderer.send('video:cancel'),
+  open: async (file: Blob) => invokeVideo(videoIpc.open, await videoSource(file)),
+  wait: (id: string) => invokeVideo(videoIpc.wait, id),
+  info: (id: string) => invokeVideo(videoIpc.info, id),
+  onUpdate: (listener: (info: VideoEvents[typeof videoIpc.update]) => void) => onVideo(videoIpc.update, listener),
+  frameTime: (id: string, index: number) => invokeVideo(videoIpc.frameTime, id, index),
+  close: (id: string) => ipcRenderer.send(videoIpc.close, id),
+  cancel: () => ipcRenderer.send(videoIpc.cancel),
 };
 const analysis = {
   runSession: (id: string, type: string, model: string, disabledPlugins?: readonly string[]) =>
-    ipcRenderer.invoke('analysis:run', { sessionId: id }, type, model, disabledPlugins),
+    invokeVideo(videoIpc.run, { sessionId: id }, type, model, disabledPlugins),
   async run(file: File | Blob, type: string, model: string) {
-    return ipcRenderer.invoke('analysis:run', await videoSource(file), type, model);
+    return invokeVideo(videoIpc.run, await videoSource(file), type, model);
   },
-  cancel: () => ipcRenderer.send('analysis:cancel'),
-  onProgress(listener: (current: number) => void) {
-    const receive = (_event: Electron.IpcRendererEvent, current: number) => listener(current);
-    ipcRenderer.on('analysis:progress', receive);
-    return () => ipcRenderer.removeListener('analysis:progress', receive);
-  },
-  onPluginStatus(listener: (status: { id: string; state: string }) => void) {
-    const receive = (_event: Electron.IpcRendererEvent, status: { id: string; state: string }) => listener(status);
-    ipcRenderer.on('analysis:plugin-status', receive);
-    return () => ipcRenderer.removeListener('analysis:plugin-status', receive);
-  },
+  cancel: () => ipcRenderer.send(videoIpc.cancelAnalysis),
+  onProgress: (listener: (current: number) => void) => onVideo(videoIpc.progress, listener),
+  onPluginStatus: (listener: (status: VideoEvents[typeof videoIpc.pluginStatus]) => void) => onVideo(videoIpc.pluginStatus, listener),
 };
 const compat = {
   open: async (file: File, sourcePath?: string) => ipcRenderer.invoke(compatIpc.open, file.name, sourcePath || await videoSource(file)),

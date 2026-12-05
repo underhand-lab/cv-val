@@ -1,3 +1,4 @@
+import { videoIpc } from './video-ipc';
 import { compatIpc, type SaveCompatibilityArgs } from './compat-ipc';
 import { app, BrowserWindow, dialog, ipcMain, type WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
@@ -90,7 +91,7 @@ export function registerCompatibilitySessions<V extends Video>(
         return source ? readFile(source, 'utf8') : undefined;
     });
     ipcMain.on(compatIpc.close, ({ sender }, id: string) => void close(sender.id, id).catch(console.error));
-    ipcMain.on('video:cancel', ({ sender }) => opening.get(sender.id)?.abort());
+    ipcMain.on(videoIpc.cancel, ({ sender }) => opening.get(sender.id)?.abort());
     ipcMain.handle(compatIpc.save, async ({ sender }, ...args: SaveCompatibilityArgs) => {
         const [id, name, header, analyses, pipelineResult] = args;
         const session = get(sender.id, id);

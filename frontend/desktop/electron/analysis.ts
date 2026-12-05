@@ -1,3 +1,6 @@
+import type { VideoReply } from './video-ipc';
+import { handleVideoRequest, sendVideoEvent } from './video-ipc-main';
+import { videoIpc } from './video-ipc';
 import { registerVideoSessions } from './video-sessions';
 import { app, ipcMain } from 'electron';
 import { openFrameDirectory } from '../../../backend/javascript/packages/cv-val/cli/native/frame-manifest';
@@ -11,8 +14,8 @@ import { publishCacheEnd, type FrameCache } from '../../../backend/javascript/pa
 export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown>; legacy?: boolean }) {
   const getVideo = registerVideoSessions(cli, native?.legacy ? undefined : native?.createDecoder);
   const jobs = new Map<number, AbortController>();
-  ipcMain.on('analysis:cancel', event => jobs.get(event.sender.id)?.abort());
-  ipcMain.handle('analysis:run', async (event, input: string | Uint8Array | { sessionId: string }, type: 'pipeline', model: string, disabledPlugins: unknown = []) => {
+  ipcMain.on(videoIpc.cancelAnalysis, event => jobs.get(event.sender.id)?.abort());
+  handleVideoRequest(videoIpc.run, async (event, input, type, model, disabledPlugins: unknown = []) => {
     if (type !== 'pipeline' || typeof model !== 'string') throw new Error('Invalid analysis request');
     if (!Array.isArray(disabledPlugins) || disabledPlugins.length > 50 ||
       disabledPlugins.some(id => typeof id !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(id))) {
@@ -57,7 +60,7 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
       const modelRoot = app.isPackaged
         ? path.join(process.resourcesPath, 'app.asar.unpacked/out/renderer/external/models')
         : path.join(app.getAppPath(), 'public/external/models');
-      const progress = (current: number) => { if (!sender.isDestroyed()) sender.send('analysis:progress', current); };
+      const progress = (current: number) => { if (!sender.isDestroyed()) sendVideoEvent(sender, videoIpc.progress, current); };
       if (native) {
         await native.ensurePlugins();
 
@@ -75,13 +78,13 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
           try {
             return await native.client.request({ op: 'analyze-cache', model, modelRoot: native.modelRoot,
               storeRoot: native.storeRoot, disabledPlugins, cache: source, sessionId: session?.id }, controller.signal, progress, undefined,
-              (id, state) => { if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state }); });
+              (id, state) => { if (!sender.isDestroyed()) sendVideoEvent(sender, videoIpc.pluginStatus, { id, state }); });
           } finally {
             if (marker) await rm(marker, { force: true });
           }
         });
       }
-      const result = await cli.sequence(() => cli.run<object>(
+      const result = await cli.sequence(() => cli.run<VideoReply<typeof videoIpc.run>>(
         { op: 'analyze', input: inputPath, type, model, modelRoot, cache }, { signal: controller.signal }, progress,
       ));
       return { ...result, sessionId: session?.id };

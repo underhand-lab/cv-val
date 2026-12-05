@@ -1,3 +1,5 @@
+import { handleVideoRequest, sendVideoEvent } from './video-ipc-main';
+import { videoIpc } from './video-ipc';
 import { registerCompatibilitySessions } from './compat-sessions';
 import { app, ipcMain, session as electronSession, type Session as ElectronSession, type WebContents } from 'electron';
 import { createHash, randomUUID } from 'node:crypto';
@@ -113,7 +115,7 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
       release = reservation.release;
       controller.signal.throwIfAborted();
       const notify = () => {
-        if (session && !sender.isDestroyed() && sessions.get(owner) === session) sender.send('video:update', info(session));
+        if (session && !sender.isDestroyed() && sessions.get(owner) === session) sendVideoEvent(sender, videoIpc.update, info(session));
       };
       const progress = (count: number) => {
         if (!session) return;
@@ -173,12 +175,12 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
     return info(session);
   }
   registerCompatibilitySessions(openVideo, waitVideo, close);
-  ipcMain.handle('video:open', ({ sender }, source) => openVideo(sender, source));
-  ipcMain.on('video:cancel', ({ sender }) => opening.get(sender.id)?.abort());
-  ipcMain.on('video:close', ({ sender }, id: string) => close(sender.id, id));
-  ipcMain.handle('video:wait', ({ sender }, id: string) => waitVideo(sender.id, id));
-  ipcMain.handle('video:info', ({ sender }, id: string) => info(get(sender.id, id)));
-  ipcMain.handle('video:frame-time', async ({ sender }, id: string, index: number) => {
+  handleVideoRequest(videoIpc.open, ({ sender }, source) => openVideo(sender, source));
+  ipcMain.on(videoIpc.cancel, ({ sender }) => opening.get(sender.id)?.abort());
+  ipcMain.on(videoIpc.close, ({ sender }, id: string) => close(sender.id, id));
+  handleVideoRequest(videoIpc.wait, ({ sender }, id: string) => waitVideo(sender.id, id));
+  handleVideoRequest(videoIpc.info, ({ sender }, id: string) => info(get(sender.id, id)));
+  handleVideoRequest(videoIpc.frameTime, async ({ sender }, id: string, index: number) => {
     const session = get(sender.id, id);
     if (!Number.isSafeInteger(index) || index < 0 || index >= session.cache.video.frameCount) throw new Error('Invalid frame index');
     if (index === 0) return 0;
