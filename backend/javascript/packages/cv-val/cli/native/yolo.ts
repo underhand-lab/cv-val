@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as tf from '@tensorflow/tfjs';
-import { YOLOBallDetector, type BallGraph } from '@apps/features/track-ball/detector/yolo';
-import { YOLOBatDetector } from '@apps/features/track-bat/detector/yolo';
+import { YOLOBallDetector, type BallGraph } from '../../detectors/yolo-ball';
+import { YOLOBatDetector } from '../../detectors/yolo-bat';
 import type { WasmFrame } from '@shared/models/wasm/instance';
 
 async function readGraph(entrypoint: string): Promise<BallGraph> {
