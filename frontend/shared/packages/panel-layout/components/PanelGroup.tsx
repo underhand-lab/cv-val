@@ -80,14 +80,15 @@ export function PanelGroup<T>({
         width: "100%",
         height: "100%",
         backgroundColor: vars.background,
-        borderRadius: uiTokens.radius.md,
+        '--panel-corner-radius': `${uiTokens.radius.md}px`,
+        borderRadius: "var(--panel-corner-radius)",
         overflow: "hidden",
         position: "relative",
         minWidth: 0,
         minHeight: 0,
         boxSizing: "border-box",
         touchAction: scrollable ? "auto" : "none",
-      }}
+      } as React.CSSProperties}
       onDragEnter={(e) => e.preventDefault()} // 드롭 타겟 활성화를 위해 필요
       onDragOver={(e) => {
         e.preventDefault(); // 드롭 대상임을 브라우저 및 폴리필에 명시적으로 알림
@@ -127,7 +128,6 @@ export function PanelGroup<T>({
           style={{
             display: "flex",
             overflowX: "auto",
-            gap: uiTokens.space.xs,
             minWidth: 0,
             scrollbarWidth: "none",
             flexDirection: "row",
@@ -160,8 +160,8 @@ export function PanelGroup<T>({
                   alignItems: "center",
                   gap: "8px",
                   backgroundColor: isActive ? vars.box : "transparent",
-                  borderTopLeftRadius: uiTokens.radius.md,
-                  borderTopRightRadius: uiTokens.radius.md,
+                  borderTopLeftRadius: "var(--panel-corner-radius)",
+                  borderTopRightRadius: "var(--panel-corner-radius)",
                   minWidth: "fit-content",
                   userSelect: "none",
                   transition: "all 0.1s",
@@ -234,7 +234,7 @@ export function PanelGroup<T>({
         position: "relative",
         overflow: "hidden",
         backgroundColor: vars.box,
-        borderTopRightRadius: uiTokens.radius.md,
+        borderTopRightRadius: "var(--panel-corner-radius)",
       }}>
         {group.map((id) => {
           const item = itemsMap[id];
