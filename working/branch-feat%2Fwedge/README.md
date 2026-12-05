@@ -23,3 +23,5 @@
 - [활성 쐐기 아래 강조선 제거](tasks/021-marker-underline.md) — 완료
 - [쐐기 추가 버튼 호버 표시](tasks/022-marker-add-hover.md) — 완료
 - [쐐기 브랜치 작업별 커밋](tasks/023-split-wedge-commits.md) — 완료
+- [창 핸들 더블클릭 복구](tasks/024-titlebar-double-click.md) — 완료
+- [패널 탭과 본문 모서리 반경 통일](tasks/025-panel-tab-radius.md) — 완료
