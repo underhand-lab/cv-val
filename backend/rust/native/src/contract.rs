@@ -9,10 +9,16 @@ pub struct PipelineManifest {
     pub id: String,
     pub version: String,
     pub label: String,
+    #[serde(default, deserialize_with = "read_icon")]
+    pub icon: Option<String>,
     pub targets: BTreeMap<String, TargetDeclaration>,
     pub stages: Vec<Value>,
     pub outputs: BTreeMap<String, String>,
     pub files: Vec<Asset>,
+}
+
+fn read_icon<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(deserializer).map(Some)
 }
 
 #[derive(Debug, Deserialize)]

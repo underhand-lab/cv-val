@@ -68,8 +68,10 @@ def package(source, root, mapper, preprocessor):
     ]
     if parts:
         stages[1]["modelParts"] = parts
+    icon = "assets/icon.svg"
+    (directory / icon).write_bytes((Path(__file__).parent / "icons" / f"{target}.svg").read_bytes())
     files = []
-    for name in ["assets/model.onnx", "assets/prepare.wasm", "assets/map.wasm", "assets/result.json", *parts]:
+    for name in ["assets/model.onnx", "assets/prepare.wasm", "assets/map.wasm", "assets/result.json", icon, *parts]:
         path = directory / name
         with path.open("rb") as file:
             digest = hashlib.sha256()
@@ -79,7 +81,7 @@ def package(source, root, mapper, preprocessor):
     schema_id = "ball.bbox.v2" if target == "ball" else "bat.bbox.v1"
     manifest = {"schemaVersion": 3, "id": model_id, "version": "3.1.0", "label": f"YOLO11{size} {target.title()}",
                 "targets": {target: {"label": target.title(), "schemaId": schema_id, "schema": "assets/result.json"}},
-                "stages": stages, "outputs": {target: "$map.result"}, "files": files}
+                "icon": icon, "stages": stages, "outputs": {target: "$map.result"}, "files": files}
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(model_id, flush=True)
 

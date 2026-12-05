@@ -25,6 +25,10 @@ npm run cli -- analyze --input ./sample.mp4 --model my-pipeline --json
 
 분석 결과 라벨은 매니페스트와 결과의 `targets` 키입니다. 2차 분석 플러그인은 `requiresLabels`와 입력 target 스키마를 선언하고, 해당 target이 있는 결과에만 실행됩니다. 자세한 내용은 [Wasm 플러그인 계약 초안](../analysis/wasm-plugin-contract.md)을 참고하세요.
 
+## SVG 아이콘
+
+`manifest.json`에 선택 필드 `"icon": "assets/icon.svg"`를 추가할 수 있습니다. 아이콘은 최대 64 KiB이며, `files`에 경로·크기·SHA-256을 함께 기록합니다. 앱은 검증한 SVG를 이미지로 표시합니다. 아이콘을 생략한 기존 v3 패키지는 계속 설치할 수 있으며 즐겨찾기에는 기본 아이콘을 표시합니다.
+
 ## 기존 v3 사용자 패키지 갱신
 
 현재 실행기는 이전 v3의 `builtin`과 `wasm-pose` 단계를 지원하지 않습니다. 기존 설치본도 해당 단계를 포함하면 분석할 수 없으므로 원본 패키지를 보관한 뒤 새 패키지를 제작하고 설치하세요. v1·v2 외부 패키지는 v3로 다시 제작해야 합니다. 기존 저장 결과를 패키지 형식으로 변환할 필요는 없습니다.
