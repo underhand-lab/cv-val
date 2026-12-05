@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 
-import type { DesktopModels, DesktopPlugins, ModelProgress } from '../../shared/shared/models/contract';
+import type { DesktopModels, DesktopPlugins, ModelProgress } from '../../../backend/javascript/models/shared/contract';
 
 const models: DesktopModels = {
   list: () => ipcRenderer.invoke('models:list'),

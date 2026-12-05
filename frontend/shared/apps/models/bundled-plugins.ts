@@ -1,4 +1,4 @@
-import type { InstalledPlugin } from '@shared/models/contract';
+import type { InstalledPlugin } from '../../../../backend/javascript/models/shared/contract';
 
 export const bundledPluginIds = [
     'pose-angle', 'pose-angle-velocity', 'pose-joint-velocity', 'pose-joint-height', 'pose-grf', 'ball-speed-angle', 'bat-bbox-series',

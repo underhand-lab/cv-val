@@ -1,6 +1,6 @@
 import manifests from 'virtual:cvval-model-manifests';
 import { modelAssetUrl } from '@apps/common/modelAssetUrl';
-import type { ModelListing } from '@shared/models/contract';
+import type { ModelListing } from '../../../../backend/javascript/models/shared/contract';
 import { readPipelineManifest } from '@backend/pipeline/manifest';
 
 const mobile = import.meta.env.MODE === 'mobile';

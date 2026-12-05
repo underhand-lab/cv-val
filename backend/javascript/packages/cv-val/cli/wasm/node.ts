@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import type { WasmWorker } from '@shared/models/wasm/runner';
+import type { WasmWorker } from '../../../../models/shared/wasm/runner';
 
 export function createNodeWasmWorker(entry: URL): WasmWorker {
   const worker = new Worker(entry);

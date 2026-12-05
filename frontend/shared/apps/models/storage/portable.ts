@@ -1,7 +1,7 @@
-import { validateInstalledTargetSchemas, validatePackageEntrypoint } from '@shared/models/package-manifest';
-import { describeModel, type InstalledModel, type ModelLease, type PackageManifest, type ModelStorage, type ModelTransfer } from '@shared/models/contract';
-import { checkTransfer, reportBytes, transferError } from '@shared/models/transfer';
-import { PACKAGE_LIMIT, httpsUrl } from '@shared/models/validation';
+import { validateInstalledTargetSchemas, validatePackageEntrypoint } from '../../../../../backend/javascript/models/shared/package-manifest';
+import { describeModel, type InstalledModel, type ModelLease, type PackageManifest, type ModelStorage, type ModelTransfer } from '../../../../../backend/javascript/models/shared/contract';
+import { checkTransfer, reportBytes, transferError } from '../../../../../backend/javascript/models/shared/transfer';
+import { PACKAGE_LIMIT, httpsUrl } from '../../../../../backend/javascript/models/shared/validation';
 import { collectEngines, engineAssetKeys, engineUrl, holdEngine, readEngine, storeEngine } from './engine-files';
 import { assetStorage, preferredBackend } from './assets';
 import { bytesToBlob, checkedBytes, fetchBytes } from './bytes';

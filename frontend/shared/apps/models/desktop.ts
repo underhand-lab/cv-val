@@ -1,5 +1,5 @@
-import type { DesktopModels, ModelStorage, ModelTransfer } from '@shared/models/contract';
-import { checkTransfer } from '@shared/models/transfer';
+import type { DesktopModels, ModelStorage, ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
+import { checkTransfer } from '../../../../backend/javascript/models/shared/transfer';
 import { mergeModelCatalog } from './catalog';
 import { listBundledPipelines } from './bundled-pipelines';
 

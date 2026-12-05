@@ -4,7 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { downloadModel, modelCatalog } from './catalog-download';
-import type { InstalledModel, ModelTransfer } from '../../../shared/shared/models/contract';
+import type { InstalledModel, ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
 import { ModelStore } from './store';
 import { DesktopTransfers } from './transfers';
 import { NativeAnalysis } from '../native-analysis';

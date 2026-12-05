@@ -33,7 +33,7 @@ export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: num
 }
 
 export async function completeSavedAnalysis(result: PipelineResult, fps: number, signal: AbortSignal) {
-    const api = (window as Window & { api?: { plugins?: import('@shared/models/contract').DesktopPlugins } }).api?.plugins;
+    const api = (window as Window & { api?: { plugins?: import('../../../../backend/javascript/models/shared/contract').DesktopPlugins } }).api?.plugins;
     const missing = api?.runMissing
         ? await api.runMissing(JSON.stringify(result), fps, disabledBundledItems('plugins'))
         : { analysisTools: await runBrowserAnalysisPlugins(result, fps, signal), pluginErrors: undefined };

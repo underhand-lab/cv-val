@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { MEDIAPIPE_LANDMARK_NAMES } from '@shared/models/pose-landmarks';
-import type { WasmFrame } from '@shared/models/wasm/instance';
+import { MEDIAPIPE_LANDMARK_NAMES } from '../../../../models/shared/pose-landmarks';
+import type { WasmFrame } from '../../../../models/shared/wasm/instance';
 
 function landmarks<T>(values: T[]) {
   return Object.fromEntries(values.map((value, index) => [MEDIAPIPE_LANDMARK_NAMES[index], value]));

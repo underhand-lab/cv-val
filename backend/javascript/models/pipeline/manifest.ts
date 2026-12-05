@@ -1,4 +1,4 @@
-import { ENTRY_LIMIT, MANIFEST_LIMIT, PACKAGE_LIMIT, validPath } from '../../../../frontend/shared/shared/models/validation';
+import { ENTRY_LIMIT, MANIFEST_LIMIT, PACKAGE_LIMIT, validPath } from '../shared/validation';
 
 export type PortType = 'frame' | 'timestamp_us' | 'tensor' | 'transform' | 'result';
 type Input = { from: string; type: PortType };

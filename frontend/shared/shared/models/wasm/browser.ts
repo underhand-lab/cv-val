@@ -1,5 +1,5 @@
 import InlineWorker from './browser-worker.ts?worker&inline';
-import type { WasmWorker } from './runner';
+import type { WasmWorker } from '../../../../../backend/javascript/models/shared/wasm/runner';
 
 export function createBrowserWasmWorker(inline = false): WasmWorker {
   const worker = inline ? new InlineWorker() : new Worker(new URL('./browser-worker.ts', import.meta.url), { type: 'module' });

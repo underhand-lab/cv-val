@@ -1,6 +1,6 @@
-import { readPipelineManifest, type PipelineManifest } from '../../../../backend/javascript/models/pipeline/manifest';
-import { readWasmStagePackage } from '../../../../backend/javascript/models/pipeline/wasm-backend';
-import { readTargetSchemas } from '../../../../backend/javascript/models/pipeline/result';
+import { readPipelineManifest, type PipelineManifest } from '../pipeline/manifest';
+import { readWasmStagePackage } from '../pipeline/wasm-backend';
+import { readTargetSchemas } from '../pipeline/result';
 import type { PackageManifest } from './contract';
 import { compileBackend, validateEngineLink } from './wasm/module';
 import type { WasmManifest } from './wasm/package';

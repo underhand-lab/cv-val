@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Div } from '@shared/bridges/UIBridge';
 import { ModelTransferStatus, modelSize } from '@shared/models/ModelTransferStatus';
-import { CANCELLED } from '@shared/models/transfer';
+import { CANCELLED } from '../../../../backend/javascript/models/shared/transfer';
 import PoloManagementTabs from '@apps/workspace/components/PoloManagementTabs';
 import PoloSettingsListRow from '@apps/workspace/components/PoloSettingsListRow';
 import { listBundledPipelines } from './bundled-pipelines';
@@ -10,7 +10,7 @@ import ModelPackageIcon, { type ModelIconSource } from './ModelPackageIcon';
 import PoloIcon from '@apps/workspace/components/PoloIcon';
 import { getBundledPipeline } from './bundled-pipelines';
 import { useModelTransfer } from './useModelTransfer';
-import type { ModelListing, ModelStorage, InstalledModel, ModelTransfer } from '@shared/models/contract';
+import type { ModelListing, ModelStorage, InstalledModel, ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
 
 interface Props {
     isOpen: boolean;

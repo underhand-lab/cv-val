@@ -5,7 +5,7 @@ import SearchableSelect from '@shared/components/SearchableSelect';
 import vars from '@shared/components/ui-brick/variables';
 
 import { useTranslation } from 'react-i18next';
-import type { ModelProgress } from '@shared/models/contract';
+import type { ModelProgress } from '../../../../../../backend/javascript/models/shared/contract';
 import { ModelTransferStatus } from '@shared/models/ModelTransferStatus';
 
 interface VideoProcessorModalProps {

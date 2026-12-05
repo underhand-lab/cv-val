@@ -10,7 +10,7 @@ import { Landmarks3D, PoseDetectionResult } from "@cv-val-ui/compat/pose/types";
 
 import { mediaPipeVisionFileset } from '@apps/common/mediapipe-fileset';
 import { errorMessage } from '@shared/utils/error-message';
-import { MEDIAPIPE_LANDMARK_NAMES } from '@shared/models/pose-landmarks';
+import { MEDIAPIPE_LANDMARK_NAMES } from '../../../../../../../../backend/javascript/models/shared/pose-landmarks';
 
 export class MediaPipePoseDetector {
     private poseDetector: PoseLandmarker | undefined = undefined;

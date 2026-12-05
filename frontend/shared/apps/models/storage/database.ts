@@ -1,4 +1,4 @@
-import type { PackageManifest } from '@shared/models/contract';
+import type { PackageManifest } from '../../../../../backend/javascript/models/shared/contract';
 
 export interface StoredModel {
     generation: string;

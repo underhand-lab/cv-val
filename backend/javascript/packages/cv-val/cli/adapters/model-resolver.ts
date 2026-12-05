@@ -2,7 +2,7 @@ import { access, readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readPackageManifest } from '@shared/models/package-manifest';
+import { readPackageManifest } from '../../../../models/shared/package-manifest';
 import { CliException } from '../schema/errors';
 import type { CliOptions } from '../schema/types';
 

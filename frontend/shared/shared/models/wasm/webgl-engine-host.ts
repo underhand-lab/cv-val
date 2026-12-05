@@ -1,4 +1,4 @@
-import type { EngineHost } from './module';
+import type { EngineHost } from '../../../../../backend/javascript/models/shared/wasm/module';
 
 const vertexSource = `#version 300 es
 void main() {
@@ -164,7 +164,7 @@ export function webglEngineHost(capability: string): EngineHost | undefined {
     } finally { release(input); release(output); }
   }
 
-  const imports = capability === 'webgl2-rgba32f-v1'
+  const imports: WebAssembly.ModuleImports = capability === 'webgl2-rgba32f-v1'
     ? { dispatch }
     : { dispatch, create, upload, run, download, release };
   return {

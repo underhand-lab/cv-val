@@ -1,5 +1,5 @@
-import type { CatalogDownload, ModelListing, PackageManifest } from '@shared/models/contract';
-import { httpsUrl, readCatalog } from '@shared/models/validation';
+import type { CatalogDownload, ModelListing, PackageManifest } from '../../../../../backend/javascript/models/shared/contract';
+import { httpsUrl, readCatalog } from '../../../../../backend/javascript/models/shared/validation';
 import { mergeModelCatalog } from '../catalog';
 import { checkedBytes, fetchBytes } from './bytes';
 import { getBundledPipeline, listBundledPipelines } from '../bundled-pipelines';

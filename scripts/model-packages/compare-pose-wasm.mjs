@@ -44,11 +44,11 @@ try {
   await Promise.all([
     build({ ...options, entryPoints: ['backend/javascript/packages/cv-val/cli/wasm/worker.ts'], outfile: worker }),
     build({ ...options, stdin: { resolveDir: process.cwd(), contents: `
-      export { readWasmManifest } from './frontend/shared/shared/models/wasm/package';
-      export { loadInstalledWasm } from './frontend/shared/shared/models/wasm/load-installed';
-      export { runWasmModel } from './frontend/shared/shared/models/wasm/runner';
+      export { readWasmManifest } from './backend/javascript/models/shared/wasm/package';
+      export { loadInstalledWasm } from './backend/javascript/models/shared/wasm/load-installed';
+      export { runWasmModel } from './backend/javascript/models/shared/wasm/runner';
       export { createNodeWasmWorker } from './backend/javascript/packages/cv-val/cli/wasm/node';
-      export { MEDIAPIPE_LANDMARK_NAMES } from './frontend/shared/shared/models/pose-landmarks';
+      export { MEDIAPIPE_LANDMARK_NAMES } from './backend/javascript/models/shared/pose-landmarks';
     ` }, outfile: api }),
   ]);
   const { readWasmManifest, loadInstalledWasm, runWasmModel, createNodeWasmWorker, MEDIAPIPE_LANDMARK_NAMES } =

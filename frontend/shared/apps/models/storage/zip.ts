@@ -1,7 +1,7 @@
-import { readPackageManifest } from '@shared/models/package-manifest';
+import { readPackageManifest } from '../../../../../backend/javascript/models/shared/package-manifest';
 import { BlobReader, ZipReader, type FileEntry } from '@zip.js/zip.js';
-import { ENTRY_LIMIT, MANIFEST_LIMIT, PACKAGE_LIMIT, validPath } from '@shared/models/validation';
-import type { PackageManifest } from '@shared/models/contract';
+import { ENTRY_LIMIT, MANIFEST_LIMIT, PACKAGE_LIMIT, validPath } from '../../../../../backend/javascript/models/shared/validation';
+import type { PackageManifest } from '../../../../../backend/javascript/models/shared/contract';
 
 type Writer = (bytes: ReadableStream<Uint8Array<ArrayBuffer>>) => Promise<void>;
 export type PackageSource = (file: PackageManifest['files'][number], write: Writer) => Promise<void>;

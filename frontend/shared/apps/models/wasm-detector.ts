@@ -1,10 +1,10 @@
 import { Capacitor } from '@capacitor/core';
-import type { InstalledModel } from '@shared/models/contract';
+import type { InstalledModel } from '../../../../backend/javascript/models/shared/contract';
 import { createBrowserWasmWorker } from '@shared/models/wasm/browser';
-import { loadInstalledWasm } from '@shared/models/wasm/load-installed';
-import { verifyAssetHash } from '@shared/models/wasm/compile-package';
+import { loadInstalledWasm } from '../../../../backend/javascript/models/shared/wasm/load-installed';
+import { verifyAssetHash } from '../../../../backend/javascript/models/shared/wasm/compile-package';
 import { engineAssetKeys, readEngine } from './storage/engine-files';
-import { WasmSessionCache } from '@shared/models/wasm/cache';
+import { WasmSessionCache } from '../../../../backend/javascript/models/shared/wasm/cache';
 
 const sessions = new WasmSessionCache();
 export function invalidateBrowserWasmModels() { return sessions.clear(); }

@@ -1,8 +1,8 @@
 import type { Tensor, InferenceSession } from 'onnxruntime-web';
 import type { PipelineManifest } from './manifest';
 import { inferenceTiming, readTargetSchemas, type InferenceTiming } from './result';
-import { verifyAssetHash } from '../../../../frontend/shared/shared/models/wasm/compile-package';
-import type { GpuHostFactory } from '../../../../frontend/shared/shared/models/wasm/instance';
+import { verifyAssetHash } from '../shared/wasm/compile-package';
+import type { GpuHostFactory } from '../shared/wasm/instance';
 import { openWasmBackend } from './wasm-backend';
 import { openMapper } from './mapper';
 import { encodeStageFrame, openBinaryStage } from './binary-stage';

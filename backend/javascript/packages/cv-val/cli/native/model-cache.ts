@@ -1,4 +1,4 @@
-import type { WasmFrame } from '@shared/models/wasm/instance';
+import type { WasmFrame } from '../../../../models/shared/wasm/instance';
 
 interface ModelSession {
   process(frame: WasmFrame): Promise<unknown>;

@@ -5,7 +5,7 @@ import { useBundledItems } from '../hooks/useBundledItems';
 import PoloManagementTabs from './PoloManagementTabs';
 import PoloSettingsListRow from './PoloSettingsListRow';
 import PoloIcon from './PoloIcon';
-import type { DesktopPlugins, InstalledPlugin, PluginResultsUpdate } from '@shared/models/contract';
+import type { DesktopPlugins, InstalledPlugin, PluginResultsUpdate } from '../../../../../backend/javascript/models/shared/contract';
 
 interface Props {
   isOpen: boolean;

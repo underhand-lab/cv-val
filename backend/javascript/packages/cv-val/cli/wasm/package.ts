@@ -1,8 +1,8 @@
 import { Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { readZip } from '../../../../../../frontend/desktop/electron/models/package-source';
-import { MANIFEST_LIMIT, PACKAGE_LIMIT } from '@shared/models/validation';
-import { verifyWasmPackage } from '@shared/models/wasm/package';
+import { MANIFEST_LIMIT, PACKAGE_LIMIT } from '../../../../models/shared/validation';
+import { verifyWasmPackage } from '../../../../models/shared/wasm/package';
 
 export function verifyWasmZip(source: string) {
   return readZip(source, async entries => {

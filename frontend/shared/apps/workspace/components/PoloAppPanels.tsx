@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@shared/utils/error-message';
-import { CANCELLED } from '@shared/models/transfer';
-import type { DesktopPlugins, PluginResultsUpdate } from '@shared/models/contract';
+import { CANCELLED } from '../../../../../backend/javascript/models/shared/transfer';
+import type { DesktopPlugins, PluginResultsUpdate } from '../../../../../backend/javascript/models/shared/contract';
 import { VideoProcessorPanel } from '@cv-val-ui/gui/component/VideoProcessorModal';
 import ModelStoragePanel from '@apps/models/ModelStoragePanel';
 import type { ModelSelection, usePoloModels } from '../hooks/usePoloModels';

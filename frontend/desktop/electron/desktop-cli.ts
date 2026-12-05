@@ -2,7 +2,7 @@ import type { FrameCache } from '../../../backend/javascript/packages/cv-val/cli
 import { fork, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import type { DesktopRequest, DesktopResponse } from '../../../backend/javascript/packages/cv-val/cli/desktop-contract';
-import type { ModelTransfer } from '../../shared/shared/models/contract';
+import type { ModelTransfer } from '../../../backend/javascript/models/shared/contract';
 
 export class DesktopCli {
   private analysisWorker?: ChildProcess;

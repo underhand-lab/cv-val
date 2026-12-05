@@ -97,7 +97,7 @@ try {
       } catch { cancelled = controller.signal.aborted; }
       window.Worker = NativeWorker;
       if (!cancelled) throw Error('Cancellation was not propagated');
-      const { verifyAssetHash } = await import('/cv-val/frontend/shared/shared/models/wasm/compile-package.ts');
+      const { verifyAssetHash } = await import('/cv-val/backend/javascript/models/shared/wasm/compile-package.ts');
       const asset = ${JSON.stringify(schemaFile)};
       const remote = ${JSON.stringify(remoteUrl)};
       await verifyAssetHash(asset, new Uint8Array(await (await fetch(remote + '/ok')).arrayBuffer()));

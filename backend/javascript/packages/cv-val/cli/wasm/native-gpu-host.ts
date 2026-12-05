@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type { EngineHost } from '@shared/models/wasm/module';
+import type { EngineHost } from '../../../../models/shared/wasm/module';
 
 type NativeGpu = {
   open(): object | null;

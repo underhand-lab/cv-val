@@ -19,7 +19,7 @@ function send(message: DesktopResponse) {
 async function execute(request: DesktopRequest, signal: AbortSignal) {
   const store = cliModelStore(process.env.CV_VAL_BUNDLED_MODEL_ROOT);
   const transfer = { signal, onProgress: progress => send({ kind: 'transfer', progress }) } satisfies
-    import('@shared/models/contract').ModelTransfer;
+    import('../../../models/shared/contract').ModelTransfer;
   switch (request.op) {
     case 'save-video': return ensureFrameDirectory(request.input, request.cachePath, signal, {
       maxBytes: request.maxBytes, hash: request.sourceSha256, ready: cache => send({ kind: 'video-ready', cache }),

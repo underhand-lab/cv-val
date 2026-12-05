@@ -1,4 +1,4 @@
-import type { ModelTransfer } from '@shared/models/contract';
+import type { ModelTransfer } from '../../../../models/shared/contract';
 import { homedir } from 'node:os';
 import { lstat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';

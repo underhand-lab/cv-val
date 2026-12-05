@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describeModel, type InstalledModel, type PackageManifest, type ModelTransfer } from '../../../shared/shared/models/contract';
+import { describeModel, type InstalledModel, type PackageManifest, type ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
 import { readFolder, readZip } from './package-source';
-import { checkTransfer, transferError } from '../../../shared/shared/models/transfer';
-import { readPackageManifest, validateInstalledTargetSchemas } from '../../../shared/shared/models/package-manifest';
+import { checkTransfer, transferError } from '../../../../backend/javascript/models/shared/transfer';
+import { readPackageManifest, validateInstalledTargetSchemas } from '../../../../backend/javascript/models/shared/package-manifest';
 import { collectEngineFiles, shareEngineFiles } from './engine-files';
 import { stagePackage } from './validate';
 import { withStoreLock } from './store-lock';

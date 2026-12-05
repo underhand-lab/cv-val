@@ -1,5 +1,5 @@
 import { createSHA256 } from 'hash-wasm';
-import { PACKAGE_LIMIT } from '@shared/models/validation';
+import { PACKAGE_LIMIT } from '../../../../../backend/javascript/models/shared/validation';
 
 export async function checkedBytes(
     source: ReadableStream<Uint8Array<ArrayBuffer>>,

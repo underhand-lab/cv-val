@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { InstalledModel } from '@shared/models/contract';
+import type { InstalledModel } from '../../../../../backend/javascript/models/shared/contract';
 import { getModelStorage } from '@apps/models/desktop';
 import { getBundledPipeline, listBundledPipelines } from '@apps/models/bundled-pipelines';
 import { listAnalysisModels } from '@apps/models/catalog';

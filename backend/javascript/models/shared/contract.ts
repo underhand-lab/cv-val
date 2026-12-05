@@ -1,4 +1,4 @@
-import type { PipelineManifest } from '../../../../backend/javascript/models/pipeline/manifest';
+import type { PipelineManifest } from '../pipeline/manifest';
 import type { WasmManifest } from './wasm/package';
 
 export type ModelResultType = 'pose' | 'ball' | 'bat';

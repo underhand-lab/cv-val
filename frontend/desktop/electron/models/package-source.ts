@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { open, type Entry, type ZipFile } from 'yauzl';
 
-import { ENTRY_LIMIT, PACKAGE_LIMIT, validPath } from '../../../shared/shared/models/validation';
+import { ENTRY_LIMIT, PACKAGE_LIMIT, validPath } from '../../../../backend/javascript/models/shared/validation';
 
 export interface PackageFile {
     size: number;

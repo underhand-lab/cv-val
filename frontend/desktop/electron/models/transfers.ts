@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron';
-import type { ModelTransfer } from '../../../shared/shared/models/contract';
-import { checkTransfer, transferError } from '../../../shared/shared/models/transfer';
+import type { ModelTransfer } from '../../../../backend/javascript/models/shared/contract';
+import { checkTransfer, transferError } from '../../../../backend/javascript/models/shared/transfer';
 
 export class DesktopTransfers {
     private readonly running = new Map<string, AbortController>();

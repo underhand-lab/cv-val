@@ -1,7 +1,7 @@
 import { cachedFrames, type FrameCache } from './frame-cache';
 import { openVideoSource } from './video-source';
 import { CliException } from '../schema/errors';
-import type { WasmFrame } from '@shared/models/wasm/instance';
+import type { WasmFrame } from '../../../../models/shared/wasm/instance';
 
 interface FrameSession {
   process(frame: WasmFrame): Promise<unknown>;
