@@ -32,3 +32,4 @@
 - [스크롤 경계의 탭 연결 곡선 보정](tasks/030-panel-edge-curve-transition.md) — 완료
 - [제목 표시줄에서 열린 명령 검색 취소](tasks/031-titlebar-command-dismiss.md) — 완료
 - [패널 탭 변경 작업별 커밋](tasks/032-commit-panel-tab-changes.md) — 완료
+- [PR CLI 분석 검증 실패 수정](tasks/033-pr-cli-analysis.md) — 완료
