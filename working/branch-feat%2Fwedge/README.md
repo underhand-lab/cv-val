@@ -25,4 +25,10 @@
 - [쐐기 브랜치 작업별 커밋](tasks/023-split-wedge-commits.md) — 완료
 - [창 핸들 더블클릭 복구](tasks/024-titlebar-double-click.md) — 완료
 - [패널 탭과 본문 모서리 반경 통일](tasks/025-panel-tab-radius.md) — 완료
+- [활성 탭과 패널 연결 곡선](tasks/026-panel-tab-connection.md) — 완료
+- [탭 연결 곡선 반경과 간격 조정](tasks/027-panel-tab-radius-join.md) — 완료
+- [표시 중인 탭에 따른 패널 왼쪽 모서리](tasks/028-panel-visible-left-corner.md) — 완료
+- [표시 중인 탭에 따른 연결 곡선](tasks/029-panel-visible-left-tab-join.md) — 완료
+- [스크롤 경계의 탭 연결 곡선 보정](tasks/030-panel-edge-curve-transition.md) — 완료
 - [제목 표시줄에서 열린 명령 검색 취소](tasks/031-titlebar-command-dismiss.md) — 완료
+- [패널 탭 변경 작업별 커밋](tasks/032-commit-panel-tab-changes.md) — 완료
