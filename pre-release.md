@@ -10,6 +10,8 @@
 
 ## 3단계
 
+- [ ] 웹 분석에서 모델 전송 중 취소가 일반 오류와 함께 표시되는 경로를 확인한다. 분석은 중단되며 다시 시작할 수 있다. [작업 기록](working/branch-feat%252Fpolo-ui-system/tasks/005-polo-glass-controls.md)
+
 - [ ] Electron 개발 실행 시 `node:sqlite`의 실험 기능 경고를 확인한다. 모델 설치·영상 열기·분석은 정상 실행됐다.
 
 - [ ] macOS Rust 빌드의 QTKit 아키텍처 경고와 `rust-objcopy`의 `libLLVM` 누락 경고를 정리한다. 기존 빌드와 CLI 실행은 성공했다.
@@ -25,3 +27,5 @@
 - [ ] Linux x64에서 Vulkan 어댑터가 없는 환경의 기본 CLI ball 분석 및 CPU 재시도를 확인한다. Windows에서 GPU 초기화 비정상 종료의 CPU 재시도도 확인한다. [작업 기록](working/branch-refactor%252Farchitecture/tasks/137-rust-cli-gpu-fallback-plan.md)
 
 - [ ] Windows와 Linux에서 프레임 디렉터리 게시·잠금 회수·프로세스 취소 시 정리와 Electron 재시작 후 캐시 재사용을 확인한다. Safari와 모바일 WebView의 OPFS 지원 및 메모리 경로 전환도 확인한다. macOS와 Chrome 로컬 결과는 [구현 작업 기록](working/branch-feat%252Fdecoding-improve/tasks/007-cli-frame-directory-implementation.md)에 있다.
+
+- [ ] Windows·Linux Electron에서 Polo의 가변 프레임률 영상 탐색과 시간 표시를 확인한다. macOS Electron의 가변 프레임 타임스탬프 조회는 통과했다. [작업 기록](working/branch-feat%252Fpolo-ui-system/tasks/001-polo-ui-plan.md)

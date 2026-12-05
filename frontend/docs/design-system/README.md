@@ -8,6 +8,7 @@ CV-Val은 동영상과 컴퓨터 비전 분석 결과를 같은 작업 공간에
 | [테마와 토큰](tokens.md) | 색상, 글꼴, 간격, 모서리, 테마 적용 방식 |
 | [공용 컨트롤](controls.md) | 버튼, 입력, 선택, 팝업과 상태별 사용 지침 |
 | [작업 공간과 데이터](workspace.md) | 패널, 탭, 분할, 재생, 표와 그래프 |
+| [Polo UI](polo.md) | 재생 스크롤 바, 시간·프레임 표시, 패널 모듈 전환 설계 |
 | [접근성 및 운영](accessibility.md) | 접근성 목표, 현재 확인된 공백, 검증과 변경 절차 |
 
 ## 문서의 해석
@@ -16,4 +17,4 @@ CV-Val은 동영상과 컴퓨터 비전 분석 결과를 같은 작업 공간에
 - **설계 원칙 / 권장**은 현재 화면에서 도출한 방향 또는 새 작업의 기준입니다. 모든 화면에 이미 적용됐다는 뜻은 아닙니다.
 - **미해결**은 구현이나 검증이 필요한 항목입니다. 이 문서의 작성 자체가 접근성 적합성이나 플랫폼 동작 검증을 뜻하지 않습니다.
 
-공용 진입점은 [UIBridge](../../frontend/shared/shared/bridges/UIBridge.ts), 토큰의 원본은 [variables.ts](../../frontend/shared/shared/components/ui-brick/variables.ts)입니다. 플랫폼과 기능에 따라 별도 스타일도 있으므로 토큰 표만으로 모든 화면을 설명할 수는 없습니다. 이 문서는 2026-11-30 저장소 상태를 기준으로 작성했습니다.
+공용 진입점은 [UIBridge](../../shared/shared/bridges/UIBridge.ts), 토큰의 원본은 [variables.ts](../../shared/shared/components/ui-brick/variables.ts)입니다. 플랫폼과 기능에 따라 별도 스타일도 있으므로 토큰 표만으로 모든 화면을 설명할 수는 없습니다. 이 문서는 2026-11-30 저장소 상태를 기준으로 작성했습니다.
