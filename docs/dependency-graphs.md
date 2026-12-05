@@ -12,6 +12,10 @@ flowchart TD
 
     UI --> React["react / react-dom / react-router-dom"]
     UI --> App["제품 화면과 작업 공간 · shared/apps/pages / workspace"]
+    App --> Commands["워크스페이스 명령 · apps/workspace/commands"]
+    Commands --> Compat
+    Commands -->|공유 파일 열기 계약| Preload
+    Preload -.->|워크스페이스 경로 해석| Main
     App --> Analysis["v3 결과 변환 · apps/workspace/results"]
     Analysis --> Compat["브라우저 파일 호환 · cv-val-ui/compat"]
     App --> Compat
@@ -44,6 +48,8 @@ flowchart TD
 공유 React 진입점은 [main.tsx](../frontend/shared/src/main.tsx)입니다. Web과 Mobile의 [Vite 설정](../vite.config.ts)과 Desktop의 [Electron 빌드 설정](../electron.vite.config.ts)이 같은 렌더러를 구성합니다. 플랫폼별 비디오 실행 경로는 [useAppLogic](../frontend/shared/apps/workspace/hooks/useAppLogic.ts)에서 선택합니다.
 
 공유 렌더러는 `@packages/panel-layout/index`로 [패널 레이아웃 소스](../frontend/shared/packages/panel-layout/index.ts)와 그 스타일을 번들링합니다. 패널 레이아웃을 독립 패키지로 설치한 앱은 [패키지 배포 진입점](../frontend/shared/packages/panel-layout/package.json)의 `dist` 산출물을 사용합니다.
+
+워크스페이스의 헤더 및 설정 검색, 기존 작업 버튼은 공유 명령 실행기를 호출합니다. Electron의 경로 지정 불러오기는 preload의 파일 계약으로 경로를 확인하고 기존 분석 파일 및 비디오 세션을 엽니다. Web과 Mobile은 파일 선택기를 사용합니다.
 
 ## 백엔드
 

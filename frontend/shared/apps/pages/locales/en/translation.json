@@ -1,4 +1,26 @@
 {
+  "commands": {
+    "placeholder": "Search or enter a command",
+    "run": "Run {{command}}",
+    "errors": {
+      "syntax": "Check the argument syntax and quotation marks.",
+      "unknown": "Unknown command {{detail}}.",
+      "usage": "Expected {{detail}}.",
+      "frame": "Enter a frame number starting at 1.",
+      "moduleChoices": "Choose one of these modules. {{detail}}",
+      "moduleMissing": "Module {{detail}} is unavailable.",
+      "setting": "Unknown settings section {{detail}}.",
+      "font": "Invalid font family {{detail}}.",
+      "theme": "Choose light or dark.",
+      "language": "Choose ko or en.",
+      "model": "Model {{detail}} is unavailable.",
+      "noData": "There is no analysis data to save.",
+      "pathUnsupported": "This platform cannot open a local path. Enter Load to choose a file.",
+      "wedgeAdd": "Cannot add a marker at frame {{detail}}. Check the frame range, existing markers, and analysis status.",
+      "wedgeEdit": "Cannot edit the marker at frame {{detail}}.",
+      "failed": "Command failed. {{detail}}"
+    }
+  },
   "playback": {
     "addEvent": "Add marker at current frame",
     "memo": "Memo",

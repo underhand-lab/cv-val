@@ -9,11 +9,22 @@ export interface FileType {
  */
 export async function saveBlobWithPicker(
     blob: Blob,
+    suggestedName?: string,
+    types?: FileType[],
+    excludeAcceptAllOption?: boolean,
+    endsWith?: string
+): Promise<void> {
+    await saveBlobWithResult(blob, suggestedName, types, excludeAcceptAllOption, endsWith, false);
+}
+
+export async function saveBlobWithResult(
+    blob: Blob,
     suggestedName: string = "default.txt",
     types?: FileType[],
     excludeAcceptAllOption: boolean = false,
-    endsWith: string = ".txt"
-): Promise<void> {
+    endsWith: string = ".txt",
+    reportErrors = true
+): Promise<boolean> {
     const win = window as any;
 
     // Electron 환경인지 확인
@@ -24,12 +35,13 @@ export async function saveBlobWithPicker(
         // (이 기능을 쓰려면 main.ts에서 해당 IPC 통신 처리가 필요합니다)
         try {
             const arrayBuffer = await blob.arrayBuffer();
-            await win.electron.ipcRenderer.invoke('save-file-dialog', {
+            const result = await win.electron.ipcRenderer.invoke('save-file-dialog', {
                 content: new Uint8Array(arrayBuffer),
                 suggestedName
             });
-            return;
+            return result?.success === true;
         } catch (e) {
+            if (reportErrors) throw e;
             console.warn("Electron native save failed, falling back to web API", e);
         }
     }
@@ -45,16 +57,19 @@ export async function saveBlobWithPicker(
             const writable = await handle.createWritable();
             await writable.write(blob);
             await writable.close();
+            return true;
         } catch (err: any) {
-            // 사용자가 저장을 취소한 경우(AbortError)를 제외하고 에러를 출력합니다.
-            if (err.name !== 'AbortError') {
-                console.error("저장 실패:", err);
-            }
+            if (err.name === 'AbortError') return false;
+            if (reportErrors) throw err;
+            console.error("저장 실패:", err);
+            return false;
         }
     } else {
         // 2. 미지원 브라우저 (폴백: 기본 다운로드 방식)
         // 브라우저 보안 정책상 직접적인 경로 지정은 불가능하며, 설정된 기본 다운로드 폴더에 저장됩니다.
-        const fileName = prompt("파일 이름을 입력하세요:", suggestedName) || suggestedName;
+        const selection = prompt("파일 이름을 입력하세요:", suggestedName);
+        if (selection === null && reportErrors) return false;
+        const fileName = selection || suggestedName;
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -66,5 +81,6 @@ export async function saveBlobWithPicker(
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+        return true;
     }
 }
