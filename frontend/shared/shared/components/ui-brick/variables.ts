@@ -17,6 +17,9 @@ const brand = {
     navText: '#c6cbdc',
 };
 
+const glassBlur = 'blur(36px)';
+const glassCoverage = '94%';
+
 export const uiTokens = {
     fontSize: { compact: 12, mobile: 14, body: 15, control: 16, heading: 20 },
     space: { xxs: 2, xs: 4, sm: 8, md: 10, lg: 16, xl: 20 },
@@ -34,10 +37,10 @@ export const uiTokens = {
     },
     update: { background: '#e74c3c', text: '#111827' },
     glass: {
-        background: 'rgb(255 255 255 / 40%)',
+        background: 'var(--cv-glass-panel, var(--cv-surface))',
         boxShadow: '0 4px 30px rgb(0 0 0 / 10%)',
-        backdropFilter: 'blur(5px)',
-        WebkitBackdropFilter: 'blur(5px)',
+        backdropFilter: glassBlur,
+        WebkitBackdropFilter: glassBlur,
     },
     checkbox: {
         width: 32,
@@ -129,6 +132,7 @@ function applyDocumentTheme() {
     root.setProperty('--cv-background', vars.background);
     root.setProperty('--cv-text', vars.text);
     root.setProperty('--cv-surface', vars.surface);
+    root.setProperty('--cv-button-surface', vars.playbackBackground);
     root.setProperty('--cv-font', vars.font);
 }
 
@@ -142,6 +146,9 @@ export function installDocumentStyles() {
 export default vars;
 
 const { checkbox } = uiTokens;
+
+const videoSettingsToggle = '.video-module-settings .ui-brick-toggle-trigger';
+const appButton = `button:not(:where(.panel-layout-icon-button, ${videoSettingsToggle}))`;
 
 const documentStyles = `
 @font-face {
@@ -219,17 +226,63 @@ h1 {
   font-size: ${uiTokens.fontSize.heading}px;
 }
 
-button {
+${appButton},
+#download-link {
+  --cv-button-radius: 999px;
+  --cv-button-tone: var(--cv-button-surface);
+  --cv-button-fill: var(--cv-button-tone);
   display: inline-block;
+  font: inherit;
   font-size: ${uiTokens.fontSize.body}px;
-  background-color: var(--cv-primary);
-  color: ${uiTokens.button.text};
-  border: none;
-  border-radius: ${uiTokens.radius.sm}px;
+  background: var(--cv-button-fill);
+  color: var(--cv-text);
+  border: 0;
+  border-radius: var(--cv-button-radius);
   padding: 5px 10px;
-  margin: 5px;
+  margin: 0;
   line-height: normal;
   user-select: none;
+  cursor: pointer;
+}
+
+${appButton}:not(:disabled):not([data-no-hover]):hover,
+#download-link:hover {
+  --cv-button-tone: var(--cv-surface);
+}
+
+${appButton}:is([aria-pressed="true"], [aria-selected="true"], [aria-expanded="true"]) {
+  --cv-button-tone: var(--cv-surface);
+  box-shadow: inset 0 -2px color-mix(in srgb, currentColor 35%, transparent);
+}
+
+@supports ((backdrop-filter: ${glassBlur}) or (-webkit-backdrop-filter: ${glassBlur})) and (background: color-mix(in srgb, white, transparent)) {
+  :root {
+    --cv-glass-panel: color-mix(in srgb, var(--cv-surface) ${glassCoverage}, transparent);
+  }
+  ${appButton},
+  #download-link {
+    --cv-button-fill: color-mix(in srgb, var(--cv-button-tone) ${glassCoverage}, transparent);
+    -webkit-backdrop-filter: ${glassBlur};
+    backdrop-filter: ${glassBlur};
+  }
+}
+
+${appButton}:disabled {
+  opacity: ${uiTokens.button.disabledOpacity};
+  cursor: not-allowed;
+}
+
+${videoSettingsToggle} {
+  appearance: none;
+  background: transparent;
+  border: 0;
+}
+
+${appButton}:focus-visible,
+${videoSettingsToggle}:focus-visible,
+#download-link:focus-visible {
+  outline: ${uiTokens.button.focus};
+  outline-offset: -${uiTokens.space.xxs}px;
 }
 
 select {
@@ -328,12 +381,7 @@ canvas {
 }
 
 #download-link {
-  background-color: var(--cv-primary);
-  color: ${uiTokens.button.text};
   padding: 10px 20px;
-  text-decoration: none;
-  border-radius: ${uiTokens.radius.sm}px;
-  transition: background-color 0.3s;
 }
 
 .viewer-container {
@@ -368,10 +416,6 @@ nav a, .nav a { transition: ${uiTokens.button.navTransition}; }
 nav a:hover, .nav a:hover { color: var(--cv-primary); }
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 #root { height: 100%; width: 100%; background: var(--cv-background); }
-.ui-brick-button:focus-visible,
-.ui-brick-toggle-trigger:focus-visible { outline: ${uiTokens.button.focus}; }
-.ui-brick-button:focus-visible { outline-offset: -${uiTokens.space.xxs}px; }
-.ui-brick-toggle-trigger:focus-visible { outline-offset: ${uiTokens.space.xxs}px; }
 
 .ui-brick-toggle-checkbox {
   appearance: none;

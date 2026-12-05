@@ -1,0 +1,64 @@
+.searchable-select {
+    width: 100%;
+    min-width: 0;
+}
+
+.searchable-select input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--cv-text);
+    background: var(--cv-surface);
+    font: inherit;
+    line-height: normal;
+}
+
+.searchable-select-results {
+    position: fixed;
+    z-index: 2100;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    box-sizing: border-box;
+    text-align: start;
+    user-select: none;
+    max-height: min(50dvh, 16rem);
+    overflow: auto;
+    padding: 4px;
+    border-radius: 10px;
+    color: var(--cv-text);
+    background: var(--cv-surface);
+    box-shadow: 0 4px 16px #0003;
+}
+
+.searchable-select-results [role="option"],
+.searchable-select-results [role="status"] {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    padding: 6px 8px;
+    color: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.searchable-select-results [role="option"] {
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.searchable-select-results [role="option"]:is(:hover, [aria-selected="true"]) {
+    background: var(--cv-background);
+}
+
+.searchable-select-group-label {
+    padding: 3px 8px;
+    color: var(--cv-text);
+    font-size: 0.75rem;
+    text-align: start;
+}

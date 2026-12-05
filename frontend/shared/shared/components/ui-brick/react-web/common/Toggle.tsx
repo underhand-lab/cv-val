@@ -21,11 +21,9 @@ export const Toggle: React.FC<ToggleProps> = ({ title, children }) => {
                 onClick={() => setIsOpen(open => !open)}
                 style={{
                     width: '100%',
-                    background: 'transparent',
                     color: 'inherit',
                     font: 'inherit',
-                    border: 0,
-                    padding: 0,
+                    padding: `${uiTokens.space.xs}px ${uiTokens.space.md}px`,
                     margin: 0,
                     cursor: 'pointer',
                     fontWeight: 'bold',

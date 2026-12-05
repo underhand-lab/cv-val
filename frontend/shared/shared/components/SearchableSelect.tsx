@@ -1,219 +1,132 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Div, InputText, vars } from '@shared/bridges/UIBridge';
-import { useSearchableSelect, Option, SelectSection } from './useSearchableSelect';
+import { useTranslation } from 'react-i18next';
+import { useSearchableSelect, type Option, type SearchableSelectHandle, type SelectSection } from './useSearchableSelect';
+import { useSearchResultsPosition } from './useSearchResultsPosition';
+import './SearchableSelect.css';
 
-interface SearchableSelectProps {
-  value: string;
-  sections: SelectSection[]; // 라벨과 옵션을 포함한 섹션 배열
-  onChange: (value: string) => void;
-  placeholder?: string;
-  renderOption?: (option: Option, isSelected: boolean, isHovered: boolean) => React.ReactNode;
-  style?: React.CSSProperties;
-  inputStyle?: React.CSSProperties;
-  searchResultsLabel?: string; // 검색 결과 섹션 라벨
-  searchOptions?: Option[]; // 검색 대상 그룹 (주입된 경우 이 그룹에서만 검색 실시)
+export type { SearchableSelectHandle } from './useSearchableSelect';
+
+interface Props {
+    id?: string;
+    value?: string;
+    sections?: readonly SelectSection[];
+    onChange(value: string): void;
+    placeholder?: string;
+    ariaLabel?: string | ((query: string) => string);
+    role?: 'search';
+    renderOption?(option: Option, isSelected: boolean, isHighlighted: boolean): ReactNode;
+    className?: string;
+    style?: CSSProperties;
+    inputStyle?: CSSProperties;
+    searchResultsLabel?: string;
+    searchOptions?: readonly Option[];
+    getSections?(query: string): readonly SelectSection[];
+    searchRef?: RefObject<SearchableSelectHandle | null>;
+    onDismiss?(): void;
+    allowCustomValue?: boolean;
 }
 
-const SearchableSelect: React.FC<SearchableSelectProps> = ({
-  value,
-  sections,
-  onChange,
-  placeholder = 'Search...',
-  renderOption,
-  style,
-  inputStyle,
-  searchResultsLabel,
-  searchOptions
-}) => {
-  const searchableSections = searchOptions ? [{ options: searchOptions }] : sections;
-
-  const {
-    isOpen,
-    isEditable,
-    searchTerm,
-    setSearchTerm,
-    hoveredValue,
-    setHoveredValue,
-    menuStyle,
-    containerRef,
-    menuRef,
-    inputRef,
-    mobileInputRef,
-    filteredOptions,
-    isInitialState,
-    handleSelect,
-    handleActivation,
-  } = useSearchableSelect({ value, sections: searchableSections, onChange, placeholder });
-
-  // 모바일(터치 기반/가상 키보드 사용) 환경 여부 확인
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    setIsMobile(window.matchMedia('(pointer: coarse)').matches);
-  }, []);
-
-  const inputProps = {
-    placeholder,
-    value: searchTerm,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value),
-    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter' && searchTerm) {
-        const matched = searchableSections.flatMap(s => s.options).find(o => o?.label?.toLowerCase() === searchTerm.toLowerCase());
-        handleSelect(matched ? matched.value : searchTerm);
-      }
+export default function SearchableSelect({
+    id: inputId, value = '', sections = [], onChange, placeholder = 'Search…', ariaLabel, role,
+    renderOption, className, style, inputStyle, searchResultsLabel, searchOptions,
+    getSections, searchRef, onDismiss, allowCustomValue = false,
+}: Props) {
+    const { t } = useTranslation();
+    const id = useId();
+    const search = useSearchableSelect(onDismiss);
+    const { formRef, inputRef, resultsRef, query, activeIndex, open, close, dismiss, contains, setSession, openSearch } = search;
+    const position = useSearchResultsPosition(inputRef, open);
+    const nativePopover = typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
+    const options = sections.flatMap(section => section.options);
+    const activeLabel = options.find(option => option.value === value)?.label ?? value;
+    const term = query?.trim() ?? '';
+    const matches = (searchOptions ?? options).filter(option => option.label.toLocaleLowerCase().includes(term.toLocaleLowerCase()));
+    let groups = getSections?.(query ?? '') ?? (term ? [{ label: searchResultsLabel, options: matches }] : sections);
+    if (allowCustomValue && term && !groups.some(group => group.options.length)) {
+        groups = [{ options: [{ label: t('shared.useSearchValue', { value: term, defaultValue: 'Use “{{value}}”' }), value: term }] }];
     }
-  };
+    const results = groups.flatMap(group => group.options);
+    const selectedIndex = Math.min(activeIndex, results.length - 1);
+    const label = typeof ariaLabel === 'function' ? ariaLabel(query ?? '') : ariaLabel ?? placeholder;
 
-  // 모바일 편집 모드 전환 시 포털 내의 입력창에 즉시 포커스
-  useEffect(() => {
-    if (isMobile && isEditable && mobileInputRef.current) { // isMobile 의존성 추가
-      const el = mobileInputRef.current;
-      el.focus({ preventScroll: true });
-      el.setSelectionRange(el.value.length, el.value.length);
-    }
-  }, [isEditable, isMobile, mobileInputRef]);
+    useImperativeHandle(searchRef, () => ({
+        open(initialQuery) {
+            setSession({ query: initialQuery ?? null, activeIndex: 0 });
+            inputRef.current?.focus({ preventScroll: true });
+        },
+    }), [inputRef, setSession]);
 
-  return (
-    <Div 
-      ref={containerRef}
-      data-input-trigger
-      style={{ position: 'relative', width: '100%', opacity: (isMobile && isEditable) ? 0.5 : 1, ...style }}
-      onClick={handleActivation}
-      onTouchEnd={(e) => {
-        // 첫 터치 시 Input에 포커스가 가서 키보드가 뜨거나 입력 포인터(I-beam)가 생기는 것을 방지
-        if (isMobile && !isEditable) {
-          handleActivation();
-          e.preventDefault(); // Input의 기본 포커스 동작 방지
+    useLayoutEffect(() => {
+        const popup = resultsRef.current;
+        if (open && nativePopover && popup && !popup.matches(':popover-open')) popup.showPopover();
+    }, [nativePopover, open, position, resultsRef]);
+
+    useEffect(() => {
+        if (open && selectedIndex >= 0) {
+            inputRef.current?.ownerDocument.getElementById(`${id}-${selectedIndex}`)?.scrollIntoView({ block: 'nearest' });
         }
-      }}
-    >
-      <InputText
-        ref={inputRef}
-        type="text"
-        {...inputProps}
-        readOnly={isMobile ? true : !isEditable}
-        inputMode={(!isMobile && isEditable) ? 'text' : 'none'} // 모바일에서는 메인 입력창의 가상 키보드 팝업 방지
-        style={{
-            cursor: (isMobile || !isEditable) ? 'pointer' : 'text',
-            pointerEvents: (isMobile || !isEditable) ? 'none' : 'auto', // 모바일이거나 비활성일 때는 컨테이너가 클릭 처리
-            caretColor: isEditable ? 'auto' : 'transparent', // 비활성 상태일 때 입력 커서 숨김
-            ...inputStyle
-        }}
-      />
-      
-      {isOpen && createPortal(
-        <Div 
-          ref={menuRef}
-          data-workspace-popup
-          onClick={(e) => e.stopPropagation()} 
-          onTouchEnd={(e) => e.stopPropagation()}
-          style={{
-          ...menuStyle, // 훅에서 계산된 기본 스타일 (모바일용 좌표 포함 가능)
-          // 데스크탑 환경에서는 검색 모드(isEditable)여도 위치가 고정되도록 좌표 강제 오버라이드
-          ...(!isMobile && {
-            position: 'absolute',
-            top: containerRef.current ? containerRef.current.getBoundingClientRect().bottom + window.scrollY : menuStyle.top,
-            left: containerRef.current ? containerRef.current.getBoundingClientRect().left + window.scrollX : menuStyle.left,
-            width: containerRef.current ? containerRef.current.offsetWidth : menuStyle.width,
-            bottom: 'auto',
-            height: 'auto',
-          }),
-          backgroundColor: vars.playbackBackground,
-          border: (isMobile && isEditable) ? 'none' : `1px solid ${vars.text}33`,
-          borderRadius: '0px',
-          padding: '4px 0'
-        }}>
-          {isMobile && isEditable && (
-            <Div style={{ padding: '12px', backgroundColor: vars.playbackBackground, borderTop: `1px solid ${vars.text}22` }}>
-              <InputText
-                ref={mobileInputRef}
-                type="text"
-                {...inputProps}
-                style={{ width: '100%', ...inputStyle }}
-              />
-            </Div>
-          )}
-          <Div style={{ 
-            maxHeight: (isMobile && isEditable) ? '40vh' : '220px', 
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            width: '100%'
-          }}>
-          {isInitialState && sections.map((section: SelectSection, sIdx: number) => (
-            <React.Fragment key={`section-${sIdx}`}>
-              {section.options.length > 0 && (
-                <>
-                  {section.label && (
-                    <Div style={{ fontSize: '10px', padding: '4px 12px', opacity: 0.5, fontWeight: 'bold', color: vars.text, textAlign: 'left' }}>
-                      {section.label.toUpperCase()}
-                    </Div>
-                  )}
-                  {section.options.map((opt: Option) => (
-                    <Div 
-                      key={opt.value} 
-                      onClick={() => handleSelect(opt.value)} 
-                      onMouseEnter={() => setHoveredValue(opt.value)}
-                      onMouseLeave={() => setHoveredValue(null)}
-                      style={optionStyle(value === opt.value, hoveredValue === opt.value)}>
-                      {renderOption ? renderOption(opt, value === opt.value, hoveredValue === opt.value) : opt.label}
-                    </Div>
-                  ))}
-                </>
-              )}
-            </React.Fragment>
-          ))}
-          {!isInitialState && (
-            <>
-              {searchResultsLabel && (
-                <Div style={{ fontSize: '10px', padding: '4px 12px', opacity: 0.5, fontWeight: 'bold', color: vars.text, textAlign: 'left' }}>
-                  {searchResultsLabel.toUpperCase()}
-                </Div>
-              )}
-              {searchTerm && !filteredOptions.length && (
-                <Div
-                  onClick={() => handleSelect(searchTerm)} 
-                  onMouseEnter={() => setHoveredValue(searchTerm)}
-                  onMouseLeave={() => setHoveredValue(null)}
-                  style={optionStyle(value === searchTerm, hoveredValue === searchTerm)}>
-                  "{searchTerm}" Use
-                </Div>
-              )}
-              {filteredOptions.map((opt: Option) => (
-                <Div
-                  key={opt.value} 
-                  onClick={() => handleSelect(opt.value)} 
-                  onMouseEnter={() => setHoveredValue(opt.value)}
-                  onMouseLeave={() => setHoveredValue(null)}
-                  style={optionStyle(value === opt.value, hoveredValue === opt.value)}>
-                  {renderOption ? renderOption(opt, value === opt.value, hoveredValue === opt.value) : opt.label}
-                </Div>
-              ))}
-            </>
-          )}
-          </Div>
-        </Div>,
-        document.body
-      )}
-    </Div>
-  );
+    }, [id, inputRef, open, position, selectedIndex]);
 
-  function optionStyle(isSelected: boolean, isHovered: boolean): React.CSSProperties {
-    return {
-      textAlign: 'left',
-      background: isHovered ? `${vars.primary}33` : isSelected ? `${vars.primary}11` : 'transparent',
-      color: vars.text,
-      border: 'none',
-      padding: '6px 12px',
-      cursor: 'pointer',
-      fontSize: '14px',
-      width: '100%',
-      borderRadius: 0,
-      fontWeight: isSelected ? 'bold' : 'normal',
-      display: 'block',
-      boxSizing: 'border-box'
+    const select = (option: Option) => {
+        close();
+        onChange(option.value);
     };
-  }
-};
 
-export default SearchableSelect;
+    let index = 0;
+    return (
+        <form ref={formRef} className={['searchable-select', className].filter(Boolean).join(' ')}
+            style={style} role={role} aria-label={role ? label : undefined} data-input-trigger
+            onSubmit={event => event.preventDefault()}
+            onBlur={event => { if (open && !contains(event.relatedTarget)) dismiss(); }}
+            onKeyDown={event => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    if (!open) openSearch();
+                    else if (results.length) {
+                        const delta = event.key === 'ArrowDown' ? 1 : -1;
+                        setSession({ query, activeIndex: (selectedIndex + delta + results.length) % results.length });
+                    }
+                } else if (event.key === 'Enter' && open && selectedIndex >= 0) {
+                    event.preventDefault();
+                    select(results[selectedIndex]);
+                } else if (event.key === 'Escape' && open) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    dismiss();
+                }
+            }}>
+            <input ref={inputRef} id={inputId} type="search" style={inputStyle} role="combobox" autoComplete="off"
+                placeholder={placeholder} aria-label={label} aria-autocomplete="list"
+                aria-expanded={open} aria-controls={open ? id : undefined}
+                aria-activedescendant={open && selectedIndex >= 0 ? `${id}-${selectedIndex}` : undefined}
+                value={query ?? activeLabel} onFocus={openSearch} onClick={openSearch}
+                onChange={event => {
+                    const input = event.currentTarget;
+                    if (input.ownerDocument.activeElement === input) setSession({ query: input.value, activeIndex: 0 });
+                }} />
+            {open && position && createPortal(
+                <div ref={resultsRef} id={id} className="searchable-select-results"
+                    popover={nativePopover ? 'manual' : undefined} data-workspace-popup role="listbox" aria-label={label}
+                    style={{ left: position.left, top: position.top, bottom: position.bottom, width: position.width,
+                        maxHeight: position.maxHeight, fontFamily: position.fontFamily }}>
+                    {groups.map((group, groupIndex) => group.options.length > 0 && (
+                        <div key={groupIndex} role={group.label ? 'group' : undefined} aria-label={group.label}>
+                            {group.label && <div className="searchable-select-group-label" aria-hidden="true">{group.label}</div>}
+                            {group.options.map(option => {
+                                const optionIndex = index++;
+                                const highlighted = optionIndex === selectedIndex;
+                                return <div key={optionIndex} id={`${id}-${optionIndex}`} role="option"
+                                    aria-selected={highlighted} onMouseDown={event => event.preventDefault()}
+                                    onClick={() => select(option)}>
+                                    {renderOption ? renderOption(option, option.value === value, highlighted) : option.label}
+                                </div>;
+                            })}
+                        </div>
+                    ))}
+                    {!results.length && <div role="status">{t('common.noResults', 'No results')}</div>}
+                </div>, position.root)}
+        </form>
+    );
+}
