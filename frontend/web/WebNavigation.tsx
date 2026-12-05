@@ -3,11 +3,12 @@ import React from 'react';
 import type { NavButton } from '@apps/common/navigation-types';
 
 interface WebNavigationProps {
+    headerControl?: React.ReactNode;
     fileButtons?: NavButton[];
     toolButtons?: any[];
 }
 
-const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolButtons = [] }) => {
+const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolButtons = [], headerControl }) => {
 
     const navStyle: React.CSSProperties & { WebkitAppRegion?: string } = {
         position: 'sticky',
@@ -15,15 +16,15 @@ const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolBut
         width: '100%',
         maxWidth: '100vw',
         boxSizing: 'border-box',
-        backgroundColor: vars.secondary,
-        color: vars.navText,
+        backgroundColor: headerControl ? vars.background : vars.secondary,
+        color: headerControl ? vars.text : vars.navText,
         fontSize: uiTokens.fontSize.body,
         margin: 0,
         zIndex: 2000,
         transition: 'transform 0.5s ease',
         padding: '10px 0',
         WebkitAppRegion: 'none',
-        overflow: 'hidden',
+        overflow: headerControl ? 'visible' : 'hidden',
         borderBottom: 'none',
     };
 
@@ -37,15 +38,15 @@ const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolBut
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'nowrap',
-                gap: '50px'
+                gap: headerControl ? '12px' : '50px'
             }}>
-                <ul style={{ display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0 }}>
+                {!headerControl && <ul style={{ display: 'flex', gap: '8px', listStyle: 'none', padding: 0, margin: 0, flexShrink: 0 }}>
                     <li style={{ margin: 0 }}>
                         CV-Val
                     </li>
-                </ul>
+                </ul>}
 
-                <div
+                {headerControl ?? (<div
                     className="hide-scrollbar"
                     style={{
                         flex: 1,
@@ -76,7 +77,7 @@ const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolBut
                             </li>
                         ))}
                     </ul>
-                </div>
+                </div>)}
             </div>
         </nav>
     );

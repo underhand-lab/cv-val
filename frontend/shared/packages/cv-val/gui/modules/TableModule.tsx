@@ -67,7 +67,7 @@ export const TableView: React.FC<AnalysisViewProps<TableSettingsData>> = ({ data
 
 
     return (
-        <Div className="viewer_container" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+        <Div className="viewer_container" data-allow-content-drag style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
             {settings.showTitle && (
                 <Div style={{ padding: '10px 15px 5px 15px', fontSize: '18px', fontWeight: 'bold' }}>
                     {displayTitle ? displayTitle : "..."}

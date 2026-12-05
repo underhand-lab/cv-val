@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useWorkspacePopup } from './useWorkspacePopup';
 import settingsIcon from '@shared/assets/icons/settings.svg';
+import slidersIcon from '@shared/assets/icons/sliders.svg';
 import '@shared/assets/icons/icon-mask.css';
 import { useTranslation } from 'react-i18next';
 import i18n from '@shared/utils/i18n';
@@ -8,7 +9,7 @@ import { Button, Div, vars, uiTokens } from "@shared/bridges/UIBridge";
 import { AnalysisModule } from '@cv-val/gui/types/analysis-module';
 import { GenericPanelLayout, GenericPanelLayoutHandle } from '@packages/panel-layout/components/GenericPanelLayout';
 import ModuleContainerItem, { registeredModuleTypes } from '@cv-val/gui/component/panel-module-container/PanelModuleContainerItem';
-import { usePanelStorage, getModuleType } from '../../hooks/usePanelStorage';
+import { usePanelStorage } from '../../hooks/usePanelStorage';
 
 interface Props {
   modules: AnalysisModule<any>[];
@@ -18,7 +19,12 @@ interface Props {
   onNextFrame?: () => void;
   onCandidateSelect?: (frameIdx: number, candidateIdx: number, type?: string) => void;
   onReorderModules?: (newModules: AnalysisModule<any>[]) => void;
-  onAddModule?: () => Promise<AnalysisModule | undefined>; // 아이템 생성 후 반환받아 위치 및 포커스 처리
+  onAddModule?: () => Promise<AnalysisModule | undefined>;
+  panelHandle?: React.RefObject<GenericPanelLayoutHandle<AnalysisModule> | null>;
+  workspaceModules?: {
+    has(module: AnalysisModule): boolean;
+    render(module: AnalysisModule, id: string): React.ReactNode;
+  };
 }
 
 const PanelModuleContainer: React.FC<Props> = ({
@@ -30,16 +36,19 @@ const PanelModuleContainer: React.FC<Props> = ({
   onCandidateSelect,
   onReorderModules,
   onAddModule,
+  panelHandle,
+  workspaceModules,
 }) => {
   const { t } = useTranslation();
   const popupOpen = useWorkspacePopup();
-  const layoutRef = useRef<GenericPanelLayoutHandle<AnalysisModule<any>>>(null);
+  const localLayoutRef = useRef<GenericPanelLayoutHandle<AnalysisModule>>(null);
+  const layoutRef = panelHandle ?? localLayoutRef;
   const [settingsOpenMap, setSettingsOpenMap] = useState<Record<string, boolean>>({});
 
   const [isNarrow, setIsNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 500);
   
   // 패널 레이아웃 복원 및 저장 로직을 커스텀 훅으로 분리
-  const { injectedLayout, handleLayoutChange, settingsMap, handleSettingsChange } = usePanelStorage(modules, moduleRegistry, onReorderModules, layoutRef);
+  const { restoring, injectedLayout, handleLayoutChange, settingsMap, handleSettingsChange } = usePanelStorage(modules, moduleRegistry, onReorderModules, layoutRef);
 
   // 모듈들에 정의된 로케일 정보를 i18n에 동적으로 등록 (첫 렌더링 시점에 동기 등록되도록 함)
   useMemo(() => {
@@ -54,10 +63,6 @@ const PanelModuleContainer: React.FC<Props> = ({
       }
     });
   }, [modules]);
-
-  const handleToggleSettings = (id: string) => {
-    setSettingsOpenMap(prev => ({ ...prev, [id]: !prev[id] }));
-  };
 
   // 반응형 분할 제한 설정을 위한 윈도우 리사이즈 감지
   useEffect(() => {
@@ -76,29 +81,33 @@ const PanelModuleContainer: React.FC<Props> = ({
   // 모듈 ID에서 타입을 추출하고 번역된 제목을 반환하는 헬퍼 함수
   const getModuleTitle = (module: AnalysisModule<any>) => {
     const moduleType = module.type;
-    return t(`analysisTools.${moduleType}`, module.title);
+    return workspaceModules?.has(module) ? t(module.title) : t(`analysisTools.${moduleType}`, module.title);
   };
 
-  const renderSettingsButton = (id: string) => (
+  const renderSettingsButton = (id: string, isActive = true, icon = settingsIcon) => (
     <Button
       type="button"
       variant="icon"
+      className="panel-layout-icon-button"
       aria-label={t('settings.title')}
       aria-expanded={!!settingsOpenMap[id]}
       style={{ display: 'flex', alignItems: 'center' }}
       onClick={(event) => {
-        event.stopPropagation();
-        handleToggleSettings(id);
+        if (isActive) event.stopPropagation();
+        setSettingsOpenMap(prev => ({ ...prev, [id]: !isActive || !prev[id] }));
       }}
     >
       <span aria-hidden="true" className="asset-icon" style={{
-        width: 14, height: 14, '--icon-mask': `url("${settingsIcon}")`,
+        width: 14, height: 14, '--icon-mask': `url("${icon}")`,
       } as React.CSSProperties} />
     </Button>
   );
 
+  if (restoring) return null;
+
   return (
     <GenericPanelLayout
+      fadeOverflowTabs="right"
       resizeLocked={popupOpen}
       controlLabels={{ close: t('common.close', 'Close'), add: t('common.addTool', 'Add Tool') }}
       style={{
@@ -108,6 +117,7 @@ const PanelModuleContainer: React.FC<Props> = ({
       } as React.CSSProperties}
       ref={layoutRef}
       items={modules}
+      scrollableItem={workspaceModules?.has}
       onItemInit={(module, id) => {
         module.init?.({ data, settings: settingsMap[id] ?? module.defaultSettings });
       }}
@@ -121,10 +131,12 @@ const PanelModuleContainer: React.FC<Props> = ({
       maxRows={maxRows}
       renderTabLabel={(module, isActive, id) => (
         <Div style={{ display: 'flex', alignItems: 'center', gap: uiTokens.space.sm }}>
-          <span style={{ fontSize: uiTokens.fontSize.compact, color: vars.text, fontWeight: isActive ? 'bold' : 'normal' }}>
+          <span style={{ fontSize: uiTokens.fontSize.compact, color: vars.text, fontWeight: 'bold' }}>
             {getModuleTitle(module)}
           </span>
-          {isActive && renderSettingsButton(id)}
+          {!workspaceModules?.has(module) && (
+            <Div className="panel-layout-tab-action">{renderSettingsButton(id, isActive, slidersIcon)}</Div>
+          )}
         </Div>
       )}
       emptyPlaceholder={
@@ -135,7 +147,7 @@ const PanelModuleContainer: React.FC<Props> = ({
           활성화된 분석 도구가 없습니다. 상단 메뉴에서 도구를 추가해주세요.
         </Div>
       }
-      renderItem={(module, id) => (
+      renderItem={(module, id) => workspaceModules?.has(module) ? workspaceModules.render(module, id) : (
         <ModuleContainerItem
           module={module}
           id={id}

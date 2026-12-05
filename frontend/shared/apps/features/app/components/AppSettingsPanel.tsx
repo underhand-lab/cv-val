@@ -1,12 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import Modal from '@shared/components/Modal';
 import { Div, Button } from '@shared/bridges/UIBridge';
 import SearchableSelect from '@shared/components/SearchableSelect';
 
-interface AppSettingsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+interface AppSettingsPanelProps {
   themeMode: 'light' | 'dark';
   toggleTheme: () => void;
   font: string;
@@ -15,7 +12,7 @@ interface AppSettingsModalProps {
 
 const RECENT_FONTS_KEY = 'cvval_recent_fonts';
 
-const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ isOpen, onClose, themeMode, toggleTheme, font, setFont }) => {
+const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTheme, font, setFont }) => {
   const { t, i18n } = useTranslation();
   const [recentFonts, setRecentFonts] = useState<any[]>([]);
   const [fontLoadingStatus, setFontLoadingStatus] = useState<'loading' | 'success' | 'error' | 'not-supported'>('loading');
@@ -65,8 +62,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ isOpen, onClose, th
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t('settings.title')}>
-      <Div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '10px' }}>
+      <Div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <Div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontWeight: 'bold' }}>{t('settings.themeMode')}</span>
           <Button onClick={toggleTheme} style={{ minWidth: '120px' }}>
@@ -80,6 +76,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ isOpen, onClose, th
             sections={[{ options: languageOptions }]}
             searchOptions={languageOptions}
             onChange={(val) => i18n.changeLanguage(val)}
+            ariaLabel={t('settings.language')}
             placeholder={t('settings.languagePlaceholder', '언어 검색...')}
             style={{ width: '180px' }}
           />
@@ -95,6 +92,8 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ isOpen, onClose, th
             ]}
             searchOptions={[...fontOptions[0], ...fontOptions[1]]}
             onChange={handleFontChange}
+            ariaLabel={t('settings.font', '글꼴')}
+            allowCustomValue
             placeholder={t('settings.fontPlaceholder', '글꼴 입력 또는 검색...')}
             renderOption={(opt, isSelected) => (
               <span style={{ fontFamily: opt.value, fontWeight: isSelected ? 'bold' : 'normal' }}>
@@ -116,8 +115,7 @@ const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ isOpen, onClose, th
           </Div>
         )}
       </Div>
-    </Modal>
   );
 };
 
-export default AppSettingsModal;
+export default AppSettingsPanel;

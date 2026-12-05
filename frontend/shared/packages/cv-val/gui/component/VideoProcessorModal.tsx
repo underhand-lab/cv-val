@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ChangeEvent } from 'react';
+import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
 import Modal from '@shared/components/Modal';
 import { Div, Select, Button } from '@shared/bridges/UIBridge';
 import SearchableSelect from '@shared/components/SearchableSelect';
@@ -27,24 +27,27 @@ interface VideoProcessorModalProps {
 	errorMessage?: string | null;
 }
 
-const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
-	isOpen,
-	onClose,
-	title = "비디오 처리",
-	analysisMap = {},
-	emptyModelsMessage,
-	onManageModels,
-	onProcess,
-	onCancel,
-	isProcessing,
-	progress,
-	provider,
-	videoDetails,
-	statusKey,
-	modelProgress,
-	cancellingModel = false,
-	errorMessage
-}) => {
+type VideoProcessorPanelProps = Omit<VideoProcessorModalProps, 'isOpen' | 'onClose' | 'title'> & { canProcess: boolean; modelSelection?: { target: string; model: string } };
+
+type ProcessorProps = VideoProcessorModalProps | VideoProcessorPanelProps;
+
+function VideoProcessor(props: ProcessorProps) {
+	const {
+		analysisMap = {},
+		emptyModelsMessage,
+		onManageModels,
+		onProcess,
+		onCancel,
+		isProcessing,
+		progress,
+		provider,
+		videoDetails,
+		statusKey,
+		modelProgress,
+		cancellingModel = false,
+		errorMessage,
+	} = props;
+	const canProcess = 'canProcess' in props ? props.canProcess : true;
 	const { t } = useTranslation();
 	const targets = Object.keys(analysisMap);
 	const showEmptyModelNotice = targets.length === 0 && Boolean(emptyModelsMessage);
@@ -61,6 +64,15 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 		setSelectedModel(model => Object.hasOwn(models, model) ? model : Object.keys(models)[0] ?? '');
 	}, [selectedTarget, analysisMap]);
 
+	const selection = 'canProcess' in props ? props.modelSelection : undefined;
+	const appliedSelection = useRef<typeof selection>(undefined);
+	useEffect(() => {
+		if (!selection || selection === appliedSelection.current || !Object.hasOwn(analysisMap[selection.target] ?? {}, selection.model)) return;
+		appliedSelection.current = selection;
+		setSelectedTarget(selection.target);
+		setSelectedModel(selection.model);
+	}, [selection, analysisMap]);
+
 	const handleStart = () => {
 		if (selectedTarget && selectedModel) {
 			onProcess(selectedTarget, selectedModel);
@@ -72,12 +84,7 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 		value: id,
 	}));
 
-	return (
-		<Modal
-			isOpen={isOpen}
-			onClose={() => !isProcessing && onClose()}
-			title={t('navigation.newAnalysis', title)}
-		>
+	const content = (
 			<Div style={{ display: 'flex', gap: '15px', flexDirection: 'column' }}>
 				{showEmptyModelNotice && <div role="status">
 					<p>{emptyModelsMessage}</p>
@@ -104,6 +111,8 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 							pointerEvents: (isProcessing || currentModels.length === 0) ? 'none' : 'auto'
 						}}>
 							<SearchableSelect
+								id="model-select"
+								ariaLabel={t('settings.analysisModel', '분석 모델')}
 								value={selectedModel}
 								sections={[{ 
 									options: currentModels
@@ -119,9 +128,9 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 					<Button
 						style={{ width: '100%', margin: '0px', padding: '12px 24px', fontSize: '16px' }}
 						onClick={handleStart}
-						disabled={!currentModels.some(model => model.value === selectedModel) || isProcessing}
+						disabled={!currentModels.some(model => model.value === selectedModel) || isProcessing || !canProcess}
 					>
-						{isProcessing ? t('shared.processing', '처리 중...') : t('shared.startAnalysis', '분석 시작')}
+						{isProcessing ? t(['shared.processing', 'common.processing']) : t(['shared.startAnalysis', 'common.startAnalysis'])}
 					</Button>
 					{isProcessing && onCancel && modelProgress?.phase !== 'committing' && (
 						<Button
@@ -129,7 +138,7 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 							onClick={onCancel}
 							disabled={cancellingModel}
 						>
-							{t('shared.cancel', '취소')}
+							{t(['shared.cancel', 'common.cancel'])}
 						</Button>
 					)}
 
@@ -178,8 +187,19 @@ const VideoProcessorModal: React.FC<VideoProcessorModalProps> = ({
 					</Div>
 				</Div>
 			</Div>
+	);
+	if (!('isOpen' in props)) return content;
+	return (
+		<Modal isOpen={props.isOpen} onClose={() => !isProcessing && props.onClose()} title={t('navigation.newAnalysis', props.title ?? '비디오 처리')}>
+			{content}
 		</Modal>
 	);
-};
+}
 
-export default VideoProcessorModal;
+export function VideoProcessorPanel(props: VideoProcessorPanelProps) {
+	return <VideoProcessor {...props} />;
+}
+
+export default function VideoProcessorModal(props: VideoProcessorModalProps) {
+	return <VideoProcessor {...props} />;
+}

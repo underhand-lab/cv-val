@@ -1,4 +1,20 @@
 {
+  "playback": {
+    "controls": "재생 조작",
+    "slower": "재생 속도 낮추기",
+    "faster": "재생 속도 높이기",
+    "resetSpeed": "1배속으로 복귀",
+    "speedValue": "현재 {{rate}}배속. 1배속으로 복귀",
+    "previous": "이전 프레임",
+    "play": "재생",
+    "pause": "일시정지",
+    "next": "다음 프레임",
+    "timeInfo": "경과 시간",
+    "frameInfo": "프레임 번호",
+    "showTime": "시간 표시",
+    "showFrame": "프레임 번호 표시",
+    "seek": "프레임 탐색"
+  },
   "pipeline": {
     "timeline": "분석 타임라인",
     "frame": "프레임",
@@ -10,11 +26,12 @@
     }
   },
   "models": {
+    "packageManagement": "패키지 관리",
       "pipelineExecutionAvailable": "분석 가능",
     "noPipelineModels": "설치된 v3 분석 모델이 없습니다. 모델 관리에서 v3 ZIP을 가져오세요.",
     "title": "모델 관리",
     "importFolder": "폴더 가져오기",
-    "importZip": "ZIP 가져오기",
+    "importZip": "ZIP 불러오기",
     "working": "모델 처리 중…",
     "installed": "설치된 패키지",
     "empty": "설치된 패키지가 없습니다",
@@ -36,13 +53,29 @@
     }
   },
   "plugins": {
-    "title": "Wasm 플러그인",
-    "desktopOnly": "웹에서는 기본 Wasm 플러그인이 브라우저에서 실행됩니다. 사용자 플러그인의 설치·제거에는 데스크톱 네이티브 서비스가 필요합니다.",
-    "install": "ZIP 설치",
+    "management": "플러그인 관리",
+    "title": "플러그인",
+    "desktopOnly": "ZIP 플러그인의 설치·제거는 데스크톱 앱에서 지원합니다.",
+    "installed": "설치된 플러그인",
+    "empty": "설치된 플러그인 없음",
+    "register": "플러그인 등록",
     "remove": "삭제",
     "close": "닫기"
   },
   "settings": {
+    "moduleManagement": "모듈 관리",
+    "installedModules": "설치된 모듈",
+    "registerModule": "모듈 등록 (.js)",
+    "noInstalledModules": "설치된 모듈 없음",
+    "removeModule": "등록 해제",
+    "favoritesAdded": "등록된 즐겨찾기",
+    "favoritesAvailable": "등록할 항목",
+    "favoritesEmpty": "항목 없음",
+    "addFavorite": "등록",
+    "removeFavorite": "제거",
+    "reloadModule": "모듈을 다시 불러오면 사용할 수 있습니다",
+    "favorites": "즐겨찾기",
+    "sections": "설정 섹션",
     "title": "설정",
     "themeMode": "테마 모드",
     "darkMode": "다크 모드",
@@ -83,6 +116,11 @@
     "loading": "불러오는 중..."
   },
   "navigation": {
+    "scrollFavoritesLeft": "즐겨찾기 왼쪽으로 스크롤",
+    "scrollFavoritesRight": "즐겨찾기 오른쪽으로 스크롤",
+    "searchWorkspace": "모듈, 설정 및 작업 검색",
+    "searchModule": "모듈 검색",
+    "workspaceActions": "작업 공간 명령",
     "newAnalysis": "새 분석",
     "edit": "편집",
     "load": "불러오기",

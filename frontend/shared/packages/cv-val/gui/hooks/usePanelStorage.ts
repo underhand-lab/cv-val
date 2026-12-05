@@ -34,6 +34,7 @@ export function usePanelStorage<S = any>(
     return undefined;
   });
 
+  const [restoring, setRestoring] = useState(() => Boolean(onReorderModules && injectedLayout?.panelTypes));
   const [currentLayout, setCurrentLayout] = useState<SerializedPanelLayout | null>(null);
   const [settingsMap, setSettingsMap] = useState<Record<string, S>>(() => {
     const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
@@ -67,6 +68,8 @@ export function usePanelStorage<S = any>(
     const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
     const reorderModules = onReorderModulesRef.current;
     if (!raw || !reorderModules) {
+      isInitialized.current = true;
+      setRestoring(false);
       return;
     }
 
@@ -96,11 +99,14 @@ export function usePanelStorage<S = any>(
         } else {
            isInitialized.current = true;
         }
+      } else if (savedLayout?.panelTypes) {
+        reorderModules([]);
       }
     } catch (e) {
       console.error("Failed to restore layout internally:", e);
       isInitialized.current = true;
     } finally {
+      setRestoring(false);
       if (!isRestorationPending.current) {
         isInitialized.current = true;
       }
@@ -158,7 +164,7 @@ export function usePanelStorage<S = any>(
     }
 
     if (!isInitialized.current) return;
-    if (currentLayout === null || modules.length === 0) return;
+    if (currentLayout === null) return;
 
     const currentLayoutIds = Object.keys(currentLayout.panelTypes || {});
     const modulesIds = modules.map(m => {
@@ -187,6 +193,7 @@ export function usePanelStorage<S = any>(
   }, [currentLayout, modules, settingsMap, layoutHandle]);
 
   return {
+    restoring,
     injectedLayout,
     handleLayoutChange,
     settingsMap,

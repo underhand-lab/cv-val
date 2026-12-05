@@ -1,17 +1,387 @@
+.polo-app {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.polo-app :is(input, textarea, [contenteditable]:not([contenteditable="false"]), [data-allow-content-drag]) {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.polo-app .panel-layout-tab-overflow {
+    --polo-tab-end-gap: 20px;
+}
+
+.polo-app .panel-layout-tab-overflow > [data-panel-tab-list] {
+    padding-inline-end: var(--polo-tab-end-gap);
+}
+
+.polo-app .panel-layout-tab-overflow > .panel-layout-tab-fade.is-right {
+    width: var(--polo-tab-end-gap);
+}
+
 .playback-controls {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 300ms ease, visibility 0s;
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding-inline: 8px;
+    padding-bottom: 20px;
+    container-type: inline-size;
 }
 
-.playback-controls[aria-hidden="true"] {
-    opacity: 0;
-    visibility: hidden;
-    transition-delay: 0s, 300ms;
+.polo-playback-track {
+    display: flex;
+    align-items: center;
+    height: 50px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .playback-controls {
-        transition: none;
+.polo-playback-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+}
+
+.polo-playback-frames,
+.polo-playback-speed,
+.polo-workspace-action-items {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.polo-playback-info {
+    justify-self: start;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.polo-playback-speed {
+    justify-self: end;
+}
+
+.polo-header {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(50%, 24rem)) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.polo-workspace-toolbar {
+    position: relative;
+    grid-column: 3;
+    justify-self: end;
+    min-width: 0;
+    max-width: min(100%, 240px);
+    -webkit-app-region: no-drag;
+}
+
+.polo-workspace-actions {
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x;
+}
+
+.polo-workspace-action-items {
+    width: max-content;
+}
+
+.polo-workspace-toolbar .polo-toolbar-edge {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: min(20px, 38%);
+    padding: 0;
+    border-radius: 0;
+    color: var(--cv-text);
+    font-size: 18px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.polo-workspace-toolbar .is-left {
+    left: 0;
+    background: linear-gradient(to right, var(--cv-background), transparent);
+}
+
+.polo-workspace-toolbar .is-right {
+    right: 0;
+    background: linear-gradient(to left, var(--cv-background), transparent);
+}
+
+.polo-desktop-titlebar {
+    height: max(28px, env(titlebar-area-height, 36px));
+    flex-shrink: 0;
+    -webkit-app-region: drag;
+}
+
+.polo-desktop-titlebar .polo-header {
+    -webkit-app-region: no-drag;
+}
+
+.polo-desktop-titlebar .polo-module-search input {
+    display: block;
+    height: 28px;
+    min-height: 0;
+    padding-block: 0;
+    font-size: 13px;
+    line-height: normal;
+}
+
+.polo-desktop-titlebar .polo-workspace-actions .polo-playback-icon {
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+}
+
+.polo-desktop-titlebar .polo-workspace-actions .polo-action-icon {
+    width: 16px;
+    height: 16px;
+}
+
+:is(.polo-playback-actions, .polo-workspace-actions) button {
+    color: var(--cv-text);
+    font: inherit;
+    font-size: 0.875rem;
+    min-height: 36px;
+    flex: 0 0 auto;
+    padding: 0 8px;
+    white-space: nowrap;
+}
+
+:is(.polo-playback-actions, .polo-workspace-actions) .polo-playback-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+
+.polo-playback-actions .polo-playback-info {
+    padding-inline: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.polo-playback-actions .polo-playback-rate {
+    min-inline-size: 64px;
+    font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 420px) {
+    .polo-playback-actions .polo-playback-icon {
+        width: 26px;
     }
+
+    .polo-playback-actions .polo-playback-info,
+    .polo-playback-actions .polo-playback-rate {
+        padding-inline: 4px;
+    }
+
+    .polo-playback-actions .polo-playback-rate {
+        min-inline-size: 48px;
+    }
+}
+
+@container (max-width: 324px) {
+    .polo-playback-actions .polo-playback-speed .polo-playback-icon {
+        width: 24px;
+    }
+}
+
+.polo-playback-track input {
+    appearance: none;
+    width: 100%;
+    min-width: 0;
+    height: 26px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    --seek-fill: linear-gradient(to right, var(--cv-primary) var(--played), var(--polo-track-color) var(--played));
+}
+
+.polo-playback-track input::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 4px;
+    background: var(--seek-fill);
+}
+
+.polo-playback-track input::-moz-range-track {
+    height: 6px;
+    border-radius: 4px;
+    background: var(--seek-fill);
+}
+
+.polo-playback-track input::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--polo-thumb-border);
+    background: var(--cv-primary);
+}
+
+.polo-playback-track input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--polo-thumb-border);
+    background: var(--cv-primary);
+}
+
+.polo-panel-content {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    padding: 12px;
+    touch-action: pan-y;
+    overflow-wrap: anywhere;
+}
+
+.polo-action-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+    pointer-events: none;
+}
+
+img.polo-action-icon {
+    object-fit: contain;
+}
+
+.polo-settings-sections {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.polo-settings-sections button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+}
+
+.polo-settings-sections button[aria-pressed="true"] {
+    background: var(--cv-primary);
+    color: var(--cv-secondary);
+}
+
+.polo-module-search {
+    position: relative;
+    grid-column: 2;
+    min-width: 0;
+    -webkit-app-region: no-drag;
+}
+
+.polo-favorites,
+.polo-management {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+}
+
+.polo-favorites {
+    margin-block-start: 20px;
+}
+
+.polo-favorites h3,
+.polo-management-heading h3 {
+    margin: 0;
+    padding: 0;
+    text-align: start;
+    line-height: 1.25;
+}
+
+.polo-favorite-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.polo-favorite-tabs button[aria-selected="true"] {
+    background: var(--cv-primary);
+    color: var(--cv-secondary);
+}
+
+.polo-settings-list {
+    box-sizing: border-box;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--cv-background);
+}
+
+.polo-settings-list:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.polo-settings-list p {
+    margin: 0;
+    text-align: start;
+}
+
+.polo-settings-list-items {
+    display: grid;
+    gap: 8px;
+}
+
+.polo-install-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.polo-settings-list-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: start;
+    line-height: 1.25;
+}
+
+.polo-settings-list-icon {
+    flex: 0 0 18px;
+}
+
+.polo-settings-list-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.polo-settings-list-text small {
+    display: block;
+}
+
+.polo-glass-action {
+    min-height: 36px;
+    padding: 4px 12px;
+    font: inherit;
+}
+
+.polo-settings-list-row .polo-glass-action {
+    flex: 0 0 auto;
+    line-height: 1.25;
+}
+
+.polo-management-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.polo-management-heading .polo-install-actions {
+    margin-inline-start: auto;
 }

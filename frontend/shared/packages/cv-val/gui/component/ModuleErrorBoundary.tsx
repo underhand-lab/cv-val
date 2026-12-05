@@ -1,5 +1,5 @@
 import React from 'react';
-import { Div } from "@shared/bridges/UIBridge";
+import { Button, Div } from "@shared/bridges/UIBridge";
 
 interface Props {
   children: React.ReactNode;
@@ -43,12 +43,12 @@ class ModuleErrorBoundary extends React.Component<Props, State> {
           <span style={{ fontSize: '24px', marginBottom: '10px' }}>⚠️</span>
           <span style={{ fontWeight: 'bold', fontSize: '14px' }}>오류 발생</span>
           <span style={{ fontSize: '12px', opacity: 0.7, marginTop: '4px' }}>{this.props.title} 모듈에서 문제가 발생했습니다.</span>
-          <button 
+          <Button type="button"
             onClick={() => this.setState({ hasError: false })}
-            style={{ marginTop: '12px', padding: '4px 12px', fontSize: '12px', cursor: 'pointer', borderRadius: '4px', border: '1px solid #ccc' }}
+            style={{ marginTop: '12px', padding: '4px 12px', fontSize: '12px' }}
           >
             다시 시도
-          </button>
+          </Button>
         </Div>
       );
     }
