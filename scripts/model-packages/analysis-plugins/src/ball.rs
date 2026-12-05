@@ -1,4 +1,4 @@
-use crate::{input_frames, series};
+use crate::{ball_events::BallEvents, input_frames, series};
 use serde_json::{json, Map, Value};
 
 fn selected_box<'a>(frame: &'a Value, target: &str) -> Option<&'a Value> {
@@ -25,10 +25,12 @@ fn number(item: &Value, key: &str) -> Option<f64> {
 pub fn speed_angle(input: &Value) -> Result<Value, String> {
     let frames = input_frames(input)?;
     let fps = crate::analysis_fps();
+    let mut events = BallEvents::new(fps);
     let mut previous: Option<(f64, f64, f64, f64)> = None;
     let values = frames
         .iter()
-        .map(|frame| {
+        .enumerate()
+        .map(|(index, frame)| {
             let current = selected_box(frame, "ball").and_then(|b| {
                 Some((
                     number(b, "x")?,
@@ -37,21 +39,27 @@ pub fn speed_angle(input: &Value) -> Result<Value, String> {
                     number(b, "height")?,
                 ))
             });
+            events.observe(frames, index, current.is_some());
+            let mut displacement = None;
             let mut speed = Value::Null;
             let mut angle = Value::Null;
             if let (Some((x, y, w, h)), Some((px, py, pw, ph))) = (current, previous) {
                 let dx = x - px + (w - pw) / 2.0;
                 let dy = y - py + (h - ph) / 2.0;
+                displacement = Some((dx, dy, w.max(pw)));
                 if w > 0.0 {
                     speed = json!((dx * dx + dy * dy).sqrt() * (0.074 / w) * fps * 3.6);
                 }
                 angle = json!(-dy.atan2(dx.abs()).to_degrees());
             }
+            events.motion(&frames[index.saturating_sub(1)], displacement);
             previous = current;
             json!({"speed":speed,"angle":angle})
         })
         .collect();
-    series::build("ball-speed-angle", frames.to_vec(), values)
+    let mut result = series::build("ball-speed-angle", frames.to_vec(), values)?;
+    result["events"] = json!(events.finish());
+    Ok(result)
 }
 
 pub fn bat_series(input: &Value) -> Result<Value, String> {
