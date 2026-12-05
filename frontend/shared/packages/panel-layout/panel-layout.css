@@ -53,6 +53,11 @@
   margin-inline-end: var(--panel-corner-radius);
 }
 
+[data-panel-column][data-panel-row] {
+  --panel-active-tab-left-offset: calc(2 * var(--panel-corner-radius));
+  --panel-left-join-radius: min(var(--panel-corner-radius), calc(var(--panel-active-tab-left-offset) / 2));
+}
+
 [data-panel-tab-active] {
   position: relative;
 }
@@ -60,27 +65,20 @@
 [data-panel-tab-active]::before {
   content: "";
   position: absolute;
-  left: calc(-1 * var(--panel-corner-radius));
+  left: calc(-1 * var(--panel-left-join-radius));
   right: calc(-1 * var(--panel-corner-radius));
   bottom: 0;
   z-index: 1;
   height: var(--panel-corner-radius);
   --panel-tab-join-stops: transparent calc(100% - 0.5px), var(--panel-box, #fff) 100%;
   background:
-    radial-gradient(circle var(--panel-corner-radius) at top left, var(--panel-tab-join-stops)) left bottom,
+    radial-gradient(circle var(--panel-left-join-radius) at top left, var(--panel-tab-join-stops)) left bottom,
     radial-gradient(circle var(--panel-corner-radius) at top right, var(--panel-tab-join-stops)) right bottom;
-  background-size: var(--panel-corner-radius) 100%;
+  background-size:
+    var(--panel-left-join-radius) var(--panel-left-join-radius),
+    var(--panel-corner-radius) 100%;
   background-repeat: no-repeat;
   pointer-events: none;
-}
-
-[data-panel-tab-active]:first-child::before {
-  inset-inline-start: 0;
-  background-size: 0 0, var(--panel-corner-radius) 100%;
-}
-
-[data-panel-tab-active]:first-child:dir(rtl)::before {
-  background-size: var(--panel-corner-radius) 100%, 0 0;
 }
 
 [data-panel-tab]:is([data-panel-tab-active], :focus-within) .panel-layout-tab-action {

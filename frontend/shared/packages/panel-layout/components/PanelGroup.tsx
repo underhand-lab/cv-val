@@ -2,6 +2,7 @@ import React from 'react';
 import closeIcon from '../assets/close.svg';
 import addIcon from '../assets/add.svg';
 import '../assets/icon-mask.css';
+import { usePanelTabLeftOffset } from '../hooks/usePanelTabLeftOffset';
 import { panelTokens as uiTokens, panelColors as vars } from '../theme';
 import { PanelTabOverflow, type TabFadeMode } from './PanelTabOverflow';
 
@@ -63,6 +64,7 @@ export function PanelGroup<T>({
   onTabDragStart,
   onDragEnd,
 }: PanelGroupProps<T>) {
+  const { panelRef, tabListRef } = usePanelTabLeftOffset();
   const handleDrop = (event: React.DragEvent, zone?: "center") => {
     event.preventDefault();
     event.stopPropagation();
@@ -71,6 +73,7 @@ export function PanelGroup<T>({
 
   return (
     <Div
+      ref={panelRef}
       data-panel-column={cIdx}
       data-panel-row={rIdx}
       onClickCapture={onInteract}
@@ -124,6 +127,7 @@ export function PanelGroup<T>({
         {/* Scrollable Tab List */}
         <PanelTabOverflow mode={fadeOverflowTabs}>
         <Div
+          ref={tabListRef}
           data-panel-tab-list
           style={{
             display: "flex",
@@ -234,6 +238,7 @@ export function PanelGroup<T>({
         position: "relative",
         overflow: "hidden",
         backgroundColor: vars.box,
+        borderTopLeftRadius: "var(--panel-left-join-radius)",
         borderTopRightRadius: "var(--panel-corner-radius)",
       }}>
         {group.map((id) => {
