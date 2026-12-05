@@ -4,6 +4,8 @@
 
 CV-Val separates analysis packages under `backend/` from the React application under `frontend/`. Shared frontend code lives in `frontend/shared`; platform-specific code lives under `frontend/desktop`, `frontend/mobile`, and `frontend/web`.
 
+See the [frontend and backend dependency graphs](docs/dependency-graphs.md) for module dependencies, runtime boundaries, and package manifests.
+
 ## Backend
 
 ### Rust
@@ -37,7 +39,7 @@ CV-Val separates analysis packages under `backend/` from the React application u
 
 ## Shared UI and Product Code
 
-* `frontend/shared/apps` contains product screens, feature orchestration, model UI, and app-specific bridges.
+* `frontend/shared/apps/pages` contains the product routes. `apps/workspace` owns analysis and playback orchestration, workspace controls, and settings panels. `apps/models` owns model management and browser execution adapters. `apps/workspace/results` adapts saved results. `assets/modules` contains panel composition, registration, video overlays, and editor extensions.
 * `frontend/shared/packages` contains reusable analysis UI and panel-layout primitives.
 * `frontend/shared/shared` contains cross-platform UI, contracts, utilities, and services.
 
@@ -48,12 +50,13 @@ backend/
   rust/native/                       # Rust CLI/service, FFmpeg decode, ONNX and model store
   javascript/models/pipeline/        # Shared v3 JS runner and Wasm stage integration
   javascript/packages/cv-val/core/   # JS analysis data and detector contracts
+  javascript/packages/cv-val/detectors/ # Shared YOLO detectors and result types
   javascript/packages/cv-val/cli/    # JS CLI/worker adapters
 
 frontend/
   shared/src/                        # React bootstrap and app routing
-  shared/apps/                       # Product UI, features, browser core and bridges
-  shared/packages/cv-val/gui/        # Analysis UI modules and browser adapters
+  shared/apps/                       # Product routes, workspace and model adapters
+  shared/packages/cv-val-ui/gui/        # Analysis UI modules and browser adapters
   shared/packages/panel-layout/      # Reusable panel layout
   shared/shared/                     # Shared UI, services and utilities
   desktop/electron/                  # Electron main/preload and IPC
@@ -62,6 +65,9 @@ frontend/
   mobile/ios/, mobile/android/       # Capacitor platform projects
   mobile/navigation/                 # Mobile-specific navigation
   web/                               # Web-specific UI, including WebNavigation
+
+assets/
+  modules/          # Built-in panel source, extensions and AnalysisModule contract
 
 public/
   external/models/  # Runtime model assets
@@ -74,7 +80,7 @@ Backend packages live under `backend`; frontend packages and shared UI live unde
 ## Design Notes
 
 * `AppPage` is the current composition root for the main product UI.
-* `FeatureRegistry` acts as the feature wiring layer for detectors, analysis tools, and modules.
+* The compatibility package registers file formats. Workspace adapters transform built-in v3 targets, and Wasm plugins compute secondary results. `ModuleRegistry` registers built-in panels.
 * `frontend/shared/src/_legacy/pages` should be treated as historical or fallback code unless a migration explicitly targets it.
 * `public/external/models` is large by design because model assets are loaded at runtime by the browser/Electron app.
 
@@ -85,7 +91,7 @@ backend/javascript/packages/cv-val/
   core/             # Analysis data containers, detector contracts, shared analysis types
   cli/              # JavaScript CLI/worker adapters and JSON contracts
 
-frontend/shared/packages/cv-val/gui/
+frontend/shared/packages/cv-val-ui/gui/
   browser/          # Browser-only Blob/File/ImageBitmap/canvas/MediaBunny processing
 ```
 
@@ -100,7 +106,8 @@ Public imports should use the explicit aliases:
 
 * `@backend/cv-val/core/*`
 * `@backend/cv-val/cli/*`
-* `@cv-val/gui/*`
+* `@cv-val-ui/gui/*`
+* `@modules/*`
 
 ## Data Flow
 
@@ -113,14 +120,16 @@ See the [frame processing documentation](docs/analysis/frame-processing.md) and 
 
 ## Module Lifecycle
 
-Panel modules implement the `AnalysisModule` contract from `@cv-val/gui/types/analysis-module.ts`.
+Panel modules implement the `AnalysisModule` contract from `@modules/types/analysis-module.ts`.
 
 * `View` renders the runtime output for the current frame.
 * `Settings` renders module-specific controls.
 * `defaultSettings` seeds per-instance settings.
 * `init` and `cleanup` are optional hooks for resources such as WebGL scenes or loaded plugins.
 
-`ALL_AVAILABLE_MODULES` in `frontend/shared/apps/FeatureRegistry.ts` is the current registry for built-in modules. New modules should be registered there after their feature-local implementation is added.
+`ALL_AVAILABLE_MODULES` in [ModuleRegistry.ts](assets/modules/ModuleRegistry.ts) registers built-in panels by their persisted IDs. Place new panel implementations in `assets/modules` and register them there. Built-in video overlays and editor extensions live under the same modules directory.
+
+Secondary Wasm analysis plugins follow the [analysis plugin contract](docs/analysis/wasm-plugin-contract.md).
 
 ## Save Formats
 
@@ -132,20 +141,20 @@ Legacy feature data files use feature-specific extensions:
 * `.cvbl` for ball tracking data
 * `.cvbt` for bat tracking data
 
-Unified `.cvval` files are serialized by `@cv-val/gui/browser/cvval-file-handler` as:
+Unified `.cvval` files use this single-file layout:
 
 ```text
-[Header Size (4 bytes)][Header JSON][Video Blob][Analysis Blob...]
+[Header Size (4 bytes)][Header JSON][Video Blob][Analysis Blob...][Optional v3 Pipeline JSON]
 ```
 
-The header includes format version, video metadata, video blob size, and ordered analysis blob descriptors. Loading reverses this layout, restores video frames through the processor video loader, and rehydrates feature data through the matching `FeatureRegistry` entry.
+The header includes the format version, video metadata, video size, ordered analysis sections, timeline events, and plugin results. Desktop splits the file into a backend-managed analysis cache and uses the existing frame cache for video playback. Web and Mobile read the same sections through the browser compatibility package. Both restore registered data formats. The optional `pipelineSize` header field marks a trailing v3 observation section. When present, the app reuses saved outputs and runs enabled compatible plugins with missing outputs. Desktop uses the native service and Web and Mobile use the browser worker. Files without v3 observations register legacy calculation tools.
 
 ## Practical Guidance
 
-* Add new feature-specific code under `frontend/shared/apps/features/<domain>` when it belongs to a product flow.
+* Add product workflow state and controls under `frontend/shared/apps/workspace`. Put reusable UI in `frontend/shared/shared` or a package.
 * Add frontend UI/layout packages under `frontend/shared/packages` and JavaScript backend packages under `backend/javascript/packages`.
 * Add generic UI and utility code under `frontend/shared/shared`.
-* Update `FeatureRegistry` when introducing a built-in feature, overlay, or domain tool. A v3 package can introduce a custom target through its manifest and schema.
+* Register compatible file formats in `packages/cv-val-ui/compat` and v3 target adapters in `apps/workspace/results`. Wire a video overlay through the panel composition in `assets/modules`. A v3 package can introduce a custom target through its manifest and schema.
 * Keep generated platform output out of broad tooling runs unless the task specifically targets those outputs.
 
 ## Frontend Platform Matrix
@@ -166,10 +175,6 @@ The model assets under `public/external/models` occupy about 1 GiB. Set `VITE_WE
 The GitHub Pages workflow uses the repository variable `WEB_MODEL_BASE_URL` when set, or the exact commit's raw model directory for a public repository. Web development and builds with no configured model origin use the local assets. Desktop and Mobile builds include all existing model assets and resolve them relative to the app for offline analysis. A configured Web build measured about 40 MiB, compared with about 1 GiB for the previous Web build.
 
 See [analysis flow and frame memory](docs/analysis/frame-processing.md) for the GUI/CLI boundary, file contracts, and measured frame retention costs.
-
-## Feature Registry Loading
-
-`FEATURE_REGISTRY` currently creates detector instances when `frontend/shared/apps/FeatureRegistry.ts` is imported. The heavy model files are still loaded later by each detector's `initialize()` method, but the registry eagerly allocates detector wrapper objects for every built-in model. If startup time or memory becomes an issue, the next structural improvement should be to replace detector instances with small factory functions while keeping the same UI model labels.
 
 ## Structure Cleanup Decisions
 

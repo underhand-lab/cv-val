@@ -28,7 +28,7 @@
 
 [Modal](../../shared/shared/components/Modal.tsx)은 body에 포털로 열리고 제목, 콘텐츠, 닫기 버튼을 표시합니다. 배경 클릭은 닫고 내부 클릭은 전파를 막습니다. 공용 팝업 배경은 `playbackBackground`입니다. 현재 구현에는 대화상자 역할, 포커스 이동·가두기·복귀 및 Escape 처리가 명시되어 있지 않습니다. 이를 이미 제공한다고 가정하지 않습니다.
 
-[분석 모달](../../shared/packages/cv-val/gui/component/VideoProcessorModal.tsx)은 분석 설정과 처리 상태, 진행 프레임 수, 모델 전송과 취소, 오류 상세를 다룹니다. 새 상태를 설계할 때 다음을 구분합니다.
+[분석 모달](../../shared/packages/cv-val-ui/gui/component/VideoProcessorModal.tsx)은 분석 설정과 처리 상태, 진행 프레임 수, 모델 전송과 취소, 오류 상세를 다룹니다. 새 상태를 설계할 때 다음을 구분합니다.
 
 - 준비: 입력과 설정, 시작 조건을 설명합니다.
 - 진행: 작업 이름과 가능한 경우 현재 값/전체 값을 보여 줍니다. 취소 가능 여부를 명확히 합니다.

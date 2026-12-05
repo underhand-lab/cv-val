@@ -4,6 +4,8 @@
 
 ## 2단계
 
+- [ ] Electron GUI에서 호환 분석 파일 열기, 포함 영상 재생, 저장 대화상자, 취소 후 세션 정리를 확인한다. 캐시와 파일 왕복은 로컬 자동 검증에서 확인했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/006-feature-plugin-module-plan.md)
+
 - [ ] Electron의 모델 설치·영상 열기·분석 취소와 세션 종료 시 남는 임시 파일을 배포 전에 확인한다. 개발 단계에서는 해당 실패 경로를 검증하지 않았다.
 
 - [ ] 범용 Wasm 매퍼가 기존 JS 실행기에서 거부하는 `frame` 입력을 허용할 가능성을 확인한다. 코드 검토에서 발견했으며 아직 재현하지 않았다. 관련 코드: [Rust 단계 실행기](backend/rust/native/src/generic_stage.rs), [JS 단계 실행기](backend/javascript/models/pipeline/runner.ts).
