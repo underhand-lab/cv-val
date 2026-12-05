@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.browser.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "WebWorker", "WebWorker.Iterable"]
+  },
+  "include": ["frontend/shared/apps/browser-analysis/*-worker.ts"]
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client"]
+  },
+  "include": [
+    "frontend/shared/apps/browser-analysis/**/*.ts",
+    "frontend/shared/apps/models/bundled-model-manifests.d.ts",
+    "frontend/shared/packages/cv-val-ui/compat/**/*.ts"
+  ]
+}
