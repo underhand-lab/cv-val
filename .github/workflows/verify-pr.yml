@@ -26,6 +26,7 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - name: Test
         run: npm test
+      - run: npm run test:contracts
 
   frontend:
     runs-on: ubuntu-latest

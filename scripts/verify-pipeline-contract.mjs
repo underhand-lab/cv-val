@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -21,6 +21,28 @@ try {
   });
   const { readPipelineManifest, readTargetSchemas, inferenceTiming, validatePipelineResult, ModelStore } =
     await import(pathToFileURL(outfile).href);
+  const fixtures = 'backend/contracts/fixtures';
+  const loadFixture = async name => JSON.parse(await readFile(join(fixtures, name + '.json'), 'utf8'));
+  const documents = { manifest: await loadFixture('ball-manifest'), result: await loadFixture('ball-result') };
+  const ballManifest = readPipelineManifest(JSON.stringify(documents.manifest));
+  const ballSchemas = await readTargetSchemas(ballManifest,
+    path => readFile(join('public/external/models/v3/yolo11n-ball', path), 'utf8'));
+  for (const { document, pointer, value, valid } of await loadFixture('ball-cases')) {
+    assert.ok(Object.hasOwn(documents, document));
+    const input = structuredClone(documents[document]);
+    if (pointer) {
+      const path = pointer.slice(1).split('/');
+      const key = path.pop();
+      const parent = path.reduce((object, segment) => object[segment], input);
+      assert.ok(Object.hasOwn(parent, key), pointer);
+      parent[key] = value;
+    }
+    const validate = () => document === 'manifest'
+      ? readPipelineManifest(JSON.stringify(input))
+      : validatePipelineResult(input, ballManifest, ballSchemas);
+    if (valid) assert.doesNotThrow(validate, document + pointer);
+    else assert.throws(validate, document + pointer);
+  }
   const target = 'club.pitching-rubber';
   const definition = { type: 'object', properties: { x: { type: 'number' } }, required: ['x'] };
   const fixture = {
@@ -54,11 +76,6 @@ try {
   const schema = schemas.get(target);
   await assert.rejects(readTargetSchemas(manifest, readSchema, new Map([[schema.id, 'f'.repeat(64)]])), /schema conflict/);
   await assert.rejects(readTargetSchemas(manifest, async () => JSON.stringify({ ...definition, $ref: 'https://example.invalid' })), /Unsupported target schema keyword/);
-  const ball = read({ ...fixture,
-    targets: { ball: { ...fixture.targets[target], schemaId: 'ball.bbox.v2' } },
-    outputs: { ball: '$map.result' },
-  });
-  await assert.rejects(readTargetSchemas(ball, readSchema), /Unsupported built-in target schema/);
   const first = inferenceTiming({ frameIndex: 0, timestampUs: 500 });
   const second = inferenceTiming({ frameIndex: 1, timestampUs: 501 }, first);
   assert.deepEqual(second, { frameIndex: 1, timestampUs: 501, inferenceTimestampMs: 2 });
