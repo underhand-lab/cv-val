@@ -32,3 +32,5 @@
 ## Change Log
 
 - 2026-12-06 — 작업 시작
+
+- 2026-12-06 — 후속 작업에서 Electron 재시도를 [Rust service 내부 CPU 재시도](033-service-cpu-fallback.md)로 옮겼다.

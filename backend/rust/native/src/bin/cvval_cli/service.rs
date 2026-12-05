@@ -68,7 +68,7 @@ fn send(output: &Mutex<io::Stdout>, message: Value) {
     }
 }
 
-fn read_request(reader: &mut impl BufRead) -> io::Result<Option<Result<Vec<u8>, ()>>> {
+pub(super) fn read_request(reader: &mut impl BufRead) -> io::Result<Option<Result<Vec<u8>, ()>>> {
     const LIMIT: usize = 1024 * 1024;
     let mut line = Vec::new();
     let mut oversized = false;
