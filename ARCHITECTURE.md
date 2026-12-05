@@ -16,6 +16,7 @@ See the [frontend and backend dependency graphs](docs/dependency-graphs.md) for 
 ### JavaScript / TypeScript
 
 * `backend/javascript/models/pipeline` contains the shared sequential v3 runner, result contracts, and Wasm stage integration.
+* `backend/javascript/models/shared` owns model package validation and the shared Wasm runtime. The browser and Desktop workers supply their GPU hosts.
 * `backend/javascript/packages/cv-val/core` contains shared JavaScript analysis data and detector contracts.
 * Browser execution is hosted by the platform workers and providers described under Frontend; those modules are adapters, not a separate backend implementation.
 
@@ -35,11 +36,11 @@ See the [frontend and backend dependency graphs](docs/dependency-graphs.md) for 
 ### Web
 
 * Vite serves the React application in a desktop or mobile browser.
-* `frontend/web` contains web-specific UI such as browser navigation. `frontend/shared/apps/models/browser-core.ts` and its workers provide browser video and inference execution using WebGPU → WebGL → WASM fallback.
+* `frontend/web` contains web-specific UI such as browser navigation. `frontend/shared/apps/browser-analysis/browser-core.ts` and its workers provide browser video and inference execution using WebGPU → WebGL → WASM fallback.
 
 ## Shared UI and Product Code
 
-* `frontend/shared/apps/pages` contains the product routes. `apps/workspace` owns analysis and playback orchestration, workspace controls, and settings panels. `apps/models` owns model management and browser execution adapters. `apps/workspace/results` adapts saved results. `assets/modules` contains panel composition, registration, video overlays, and editor extensions.
+* `frontend/shared/apps/pages` contains the product routes. `apps/workspace` owns analysis and playback orchestration, workspace controls, and settings panels. `apps/models` owns model management and storage. `apps/browser-analysis` owns the browser video core entry point. `apps/workspace/results` adapts saved results. `assets/modules` contains panel composition, registration, video overlays, and editor extensions.
 * `frontend/shared/packages` contains reusable analysis UI and panel-layout primitives.
 * `frontend/shared/shared` contains cross-platform UI, contracts, utilities, and services.
 
@@ -111,7 +112,7 @@ Public imports should use the explicit aliases:
 
 ## Data Flow
 
-1. `useAppLogic` opens video and analysis through the [VideoCore interface](frontend/shared/shared/video-core.ts). Desktop routes those requests through Electron IPC to the Rust service. Web and Mobile use the [browser core](frontend/shared/apps/models/browser-core.ts); Mobile runs it in the Capacitor WebView.
+1. `useAppLogic` opens video and analysis through the [VideoCore interface](frontend/shared/shared/video-core.ts). Desktop routes those requests through Electron IPC to the Rust service. Web and Mobile use the [browser core](frontend/shared/apps/browser-analysis/browser-core.ts); Mobile runs it in the Capacitor WebView.
 2. Electron shares a disk-backed frame cache between playback and inference. The browser core shares the MediaBunny/WebCodecs frame session. Analysis waits for each next presentation index to become available.
 3. The independent CLI can stream decoded frames directly to inference. For v3, CLI and browser workers share the sequential stage runner. Each platform supplies its own ONNX session and worker transport.
 4. `useProcessor` relays progress and errors. Built-in v3 targets feed the existing `CVValData` overlays, while the timeline reads observations directly from the v3 result. Custom targets use the schema and display label supplied by their package.
@@ -147,7 +148,7 @@ Unified `.cvval` files use this single-file layout:
 [Header Size (4 bytes)][Header JSON][Video Blob][Analysis Blob...][Optional v3 Pipeline JSON]
 ```
 
-The header includes the format version, video metadata, video size, ordered analysis sections, timeline events, and plugin results. Desktop splits the file into a backend-managed analysis cache and uses the existing frame cache for video playback. Web and Mobile read the same sections through the browser compatibility package. Both restore registered data formats. The optional `pipelineSize` header field marks a trailing v3 observation section. When present, the app reuses saved outputs and runs enabled compatible plugins with missing outputs. Desktop uses the native service and Web and Mobile use the browser worker. Files without v3 observations register legacy calculation tools.
+The header includes the format version, video metadata, video size, ordered analysis sections, timeline events, and plugin results. Both platforms use the same header and section checks. Desktop splits the file into a backend-managed analysis cache and uses the existing frame cache for video playback. Web and Mobile read the same sections through the browser compatibility package. Both restore registered data formats. The optional `pipelineSize` header field marks a trailing v3 observation section. When present, the app reuses saved outputs and runs enabled compatible plugins with missing outputs. Desktop uses the native service and Web and Mobile use the browser worker. Files without v3 observations register legacy calculation tools.
 
 ## Practical Guidance
 

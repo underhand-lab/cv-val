@@ -12,6 +12,8 @@
 
 ## 3단계
 
+- [ ] `verify-wasm-backend.mjs`의 v2 설치용 테스트 데이터를 현행 v3 설치 계약에 맞춘다. CLI와 Chrome의 대표 v3 분석은 통과했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/017-project-structure-plan.md)
+
 - [ ] 웹 분석에서 모델 전송 중 취소가 일반 오류와 함께 표시되는 경로를 확인한다. 분석은 중단되며 다시 시작할 수 있다. [작업 기록](working/branch-feat%252Fpolo-ui-system/tasks/005-polo-glass-controls.md)
 
 - [ ] Electron 개발 실행 시 `node:sqlite`의 실험 기능 경고를 확인한다. 모델 설치·영상 열기·분석은 정상 실행됐다.

@@ -29,3 +29,9 @@
 - [내장 모듈을 assets로 이동](tasks/014-assets-modules.md) · 완료
 
 - [작업별 변경 커밋](tasks/015-split-commits.md) · 완료
+
+- [프로젝트 구조 개선점 조사](tasks/016-project-structure-review.md) · 완료
+
+- [프로젝트 구조 개선 실행 계획](tasks/017-project-structure-plan.md) · 완료
+
+- [구조 개선 변경의 작업별 커밋](tasks/018-structure-commits.md) · 완료

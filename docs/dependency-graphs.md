@@ -24,7 +24,7 @@ flowchart TD
     App --> Core["JS 분석 데이터와 계약 · cv-val/core"]
     GUI --> Core
 
-    App -->|Web / Mobile| Browser["Browser core · shared/apps/models"]
+    App -->|Web / Mobile| Browser["Browser core · shared/apps/browser-analysis"]
     Browser --> Media["MediaBunny / WebCodecs"]
     Browser --> BrowserPipeline["브라우저 분석 실행 · browser-pipeline"]
     BrowserPipeline -.-> Worker["브라우저 pipeline worker · Mobile 인라인 실행"]
@@ -60,10 +60,10 @@ flowchart TD
     NodePipeline --> Pipeline["공유 JS v3 pipeline"]
     BrowserWorker["프론트엔드 pipeline worker"] --> Pipeline
     Pipeline --> Core["JS 분석 데이터와 계약 · cv-val/core"]
-    Pipeline --> SharedModels["frontend/shared/shared/models · 검증과 Wasm 유틸리티"]
+    Pipeline --> SharedModels["backend/javascript/models/shared · 검증과 Wasm 유틸리티"]
 ```
 
-독립 CLI 빌드는 [build-cli.mjs](../scripts/build-cli.mjs)에서 Rust 실행 파일을 `cv-val`로 패키징합니다. 같은 스크립트의 `--desktop` 경로는 JS 워커를 번들링합니다. Electron의 [모델 IPC 등록부](../frontend/desktop/electron/models/ipc.ts)는 Rust 서비스와 JS 워커를 연결합니다. 공유 JS pipeline은 현재 프론트엔드 디렉터리에 위치한 [모델 검증 및 Wasm 유틸리티](../frontend/shared/shared/models)를 직접 참조합니다.
+독립 CLI 빌드는 [build-cli.mjs](../scripts/build-cli.mjs)에서 Rust 실행 파일을 `cv-val`로 패키징합니다. 같은 스크립트의 `--desktop` 경로는 JS 워커를 번들링합니다. Electron의 [모델 IPC 등록부](../frontend/desktop/electron/models/ipc.ts)는 Rust 서비스와 JS 워커를 연결합니다. 공유 JS pipeline은 [모델 검증 및 Wasm 유틸리티](../backend/javascript/models/shared)를 직접 참조합니다.
 
 ## 패키지와 진입점 확인
 
@@ -74,4 +74,6 @@ flowchart TD
 | Web, Desktop, Mobile 진입점과 모듈 별칭 | [index.html](../index.html), [vite.config.ts](../vite.config.ts), [electron.vite.config.ts](../electron.vite.config.ts), [Capacitor 설정](../frontend/mobile/capacitor.config.ts) |
 | 독립 CLI 및 Desktop 워커 빌드 | [build-cli.mjs](../scripts/build-cli.mjs) |
 
-Desktop의 호환 파일 캐시는 단일 `.cvval`, `.cvp`, `.cvbl`, `.cvbt`의 영상과 분석 영역을 나눠 관리합니다. 영상 처리는 기존 프레임 캐시 경로를 사용합니다. [Desktop 세션](../frontend/desktop/electron/compat-sessions.ts) · [백엔드 캐시](../backend/javascript/packages/cv-val/compat/session.ts) · [브라우저 파일 어댑터](../frontend/shared/packages/cv-val-ui/compat/analysis-file-converters.ts)
+Web과 Desktop은 [컨테이너 섹션 검사](../backend/javascript/packages/cv-val/compat/sections.ts)를 공유합니다. Desktop의 호환 파일 캐시는 단일 `.cvval`, `.cvp`, `.cvbl`, `.cvbt`의 영상과 분석 영역을 나눠 관리합니다. 영상 처리는 기존 프레임 캐시 경로를 사용합니다. [Desktop 세션](../frontend/desktop/electron/compat-sessions.ts) · [백엔드 캐시](../backend/javascript/packages/cv-val/compat/session.ts) · [브라우저 파일 어댑터](../frontend/shared/packages/cv-val-ui/compat/analysis-file-converters.ts)
+
+TypeScript의 경로 매핑은 [Vite와 Electron Vite의 공통 별칭](../scripts/source-aliases.ts)의 기준입니다. [PR 검증](../.github/workflows/verify-pr.yml)은 공유 분석 import 경계, 타입 검사, Web과 Electron 번들을 확인합니다. Desktop 패키징은 Electron Vite의 `out/` 산출물을 사용합니다.
