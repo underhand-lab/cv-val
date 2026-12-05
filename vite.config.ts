@@ -31,7 +31,7 @@ export default defineConfig(({ command, mode }) => {
       copyV3Public(publicDir, remoteModels ? 'remote' : mode === 'mobile' ? 'lite' : 'all', command === 'build')],
     base: getBase(),
     build: {
-      outDir: 'dist', // capacitor.config.ts의 webDir과 일치해야 합니다.
+      outDir: mode === 'mobile' ? 'dist/mobile' : 'dist/web',
     },
     resolve: {
       alias: { ...sourceAliases(__dirname, 'renderer'), 'react-native': 'react-native-web' },

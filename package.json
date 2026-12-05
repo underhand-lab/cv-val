@@ -54,7 +54,7 @@
       }
     ],
     "directories": {
-      "output": "dist",
+      "output": "dist/desktop",
       "buildResources": "public"
     },
     "extraResources": [{ "from": "out/native", "to": "native", "filter": ["cvval-cli", "cvval-cli.exe", "libonnxruntime.dylib", "libonnxruntime.so", "*.dll"] }, { "from": "public/external/plugins", "to": "plugins" }],
