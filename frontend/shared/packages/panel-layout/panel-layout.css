@@ -55,28 +55,92 @@
 
 [data-panel-column][data-panel-row] {
   --panel-active-tab-left-offset: calc(2 * var(--panel-corner-radius));
+  --panel-active-tab-right-offset: var(--panel-corner-radius);
   --panel-left-join-radius: min(var(--panel-corner-radius), calc(var(--panel-active-tab-left-offset) / 2));
+  --panel-content-left-radius: clamp(var(--panel-left-join-radius), calc(-1 * var(--panel-active-tab-right-offset)), var(--panel-corner-radius));
 }
 
 [data-panel-tab-active] {
   position: relative;
+  isolation: isolate;
+  --panel-active-tab-left-join-radius: var(--panel-left-join-radius);
+  --panel-active-tab-right-join-radius: var(--panel-corner-radius);
+}
+
+.panel-layout-active-tab-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--panel-box, #fff);
+  pointer-events: none;
+}
+
+[data-panel-tab-left-exit] > [data-panel-tab-bar] {
+  position: relative;
+}
+
+[data-panel-tab-left-exit] > [data-panel-tab-bar]::after {
+  content: "";
+  position: absolute;
+  left: var(--panel-tab-left-bridge-offset);
+  bottom: 0;
+  width: var(--panel-tab-left-visible-width);
+  height: 1px;
+  background-color: var(--panel-box, #fff);
+  pointer-events: none;
+}
+
+[data-panel-tab-left-exit] > [data-panel-tab-bar] [data-panel-tab-active] {
+  --panel-active-tab-left-join-radius: calc(var(--panel-corner-radius) * var(--panel-tab-left-radius-scale));
+  --panel-active-tab-right-join-radius: calc(var(--panel-corner-radius) * var(--panel-tab-left-radius-scale));
+}
+
+[data-panel-tab-left-exit] > [data-panel-tab-bar] [data-panel-tab-active] > .panel-layout-active-tab-background {
+  left: var(--panel-tab-left-inset);
+  border-top-left-radius: var(--panel-active-tab-right-join-radius);
+  border-top-right-radius: var(--panel-active-tab-right-join-radius);
+  transform: translateY(var(--panel-tab-left-descent));
+  clip-path: inset(0 0 var(--panel-tab-left-descent));
+}
+
+[data-panel-tab-left-exit] > [data-panel-tab-bar] [data-panel-tab-active]::before {
+  left: calc(var(--panel-tab-left-inset) - var(--panel-active-tab-left-join-radius));
+  clip-path: inset(max(0px, calc(var(--panel-corner-radius) - var(--panel-tab-left-visible-height))) 0 0);
+}
+
+[data-panel-tab-right-exit] > [data-panel-tab-bar] [data-panel-tab-active] > .panel-layout-active-tab-background {
+  --panel-tab-right-top-left-radius: calc(var(--panel-corner-radius) * var(--panel-tab-right-radius-scale));
+  border-top-left-radius: var(--panel-tab-right-top-left-radius);
+  transform: translateY(var(--panel-tab-right-descent));
+  clip-path: inset(
+    0 var(--panel-tab-right-mask-inset) var(--panel-tab-right-descent) 0
+    round var(--panel-tab-right-top-left-radius) var(--panel-corner-radius) 0 0
+  );
+}
+
+[data-panel-tab-right-exit] > [data-panel-tab-bar] [data-panel-tab-active]::before {
+  --panel-active-tab-left-join-radius: calc(var(--panel-left-join-radius) * var(--panel-tab-right-radius-scale));
+  --panel-active-tab-right-join-radius: calc(var(--panel-corner-radius) * var(--panel-tab-right-radius-scale));
+  right: calc(var(--panel-tab-right-mask-inset) - var(--panel-active-tab-right-join-radius));
+  clip-path: inset(max(0px, calc(var(--panel-corner-radius) - var(--panel-tab-right-visible-height))) 0 0);
 }
 
 [data-panel-tab-active]::before {
   content: "";
   position: absolute;
-  left: calc(-1 * var(--panel-left-join-radius));
-  right: calc(-1 * var(--panel-corner-radius));
+  left: calc(-1 * var(--panel-active-tab-left-join-radius));
+  right: calc(-1 * var(--panel-active-tab-right-join-radius));
   bottom: 0;
   z-index: 1;
   height: var(--panel-corner-radius);
   --panel-tab-join-stops: transparent calc(100% - 0.5px), var(--panel-box, #fff) 100%;
   background:
-    radial-gradient(circle var(--panel-left-join-radius) at top left, var(--panel-tab-join-stops)) left bottom,
-    radial-gradient(circle var(--panel-corner-radius) at top right, var(--panel-tab-join-stops)) right bottom;
+    radial-gradient(circle var(--panel-active-tab-left-join-radius) at top left, var(--panel-tab-join-stops)) left bottom,
+    radial-gradient(circle var(--panel-active-tab-right-join-radius) at top right, var(--panel-tab-join-stops)) right bottom;
   background-size:
-    var(--panel-left-join-radius) var(--panel-left-join-radius),
-    var(--panel-corner-radius) 100%;
+    var(--panel-active-tab-left-join-radius) var(--panel-active-tab-left-join-radius),
+    var(--panel-active-tab-right-join-radius) var(--panel-active-tab-right-join-radius);
   background-repeat: no-repeat;
   pointer-events: none;
 }
