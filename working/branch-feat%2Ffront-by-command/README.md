@@ -1,0 +1,52 @@
+# feat/front-by-command 작업 문서
+
+- [프론트엔드 명령 체계 설계 및 도입 계획](tasks/001-frontend-commands.md) · 구현 및 로컬 검증 완료
+- [설정 패널 명령 입력 제거 및 변경 분리](tasks/002-remove-settings-command-search.md) · 완료
+- [활성 탭의 왼쪽 스크롤 경계 곡선 처리](tasks/003-active-tab-left-scroll-curve.md) · 구현 및 위치 계산 검증 완료
+- [부분 노출된 활성 탭의 연결 곡선](tasks/004-active-tab-visible-join.md) · 구현 및 반경 계산 검증 완료
+- [스크롤 영역을 벗어난 활성 탭의 연결 곡선 숨김](tasks/005-hide-clipped-tab-join.md) · 구현 및 표시 조건 검증 완료
+- [활성 탭의 기본 라운딩 복원](tasks/006-restore-tab-rounding.md) · 구현 및 표시 조건 검증 완료
+- [왼쪽 스크롤 경계의 연결 곡선 전환](tasks/007-tab-join-continuity.md) · 구현 및 반경 전환 검증 완료
+- [스크롤 경계에서 연결 곡선 높이 조정](tasks/008-tab-join-height.md) · 구현 및 높이 계산 검증 완료
+- [스크롤 경계에서 활성 탭 배경 높이 축소](tasks/009-tab-fill-reveal.md) · 구현 및 계산 검증 완료
+- [둥근 활성 탭 배경의 하강 효과](tasks/010-tab-background-descent.md) · 구현 및 계산 검증 완료
+- [하강하는 탭 배경의 좌우 윗모서리](tasks/011-tab-background-corners.md) · 구현 및 계산 검증 완료
+- [활성 탭 오른쪽 이탈 효과와 세로 스크롤 제한](tasks/012-tab-right-exit-and-scroll.md) · 구현 및 계산과 스타일 검증 완료
+- [추가 버튼을 기준으로 탭 오른쪽 이탈 처리](tasks/013-tab-add-button-edge.md) · 구현 및 경계 계산 검증 완료
+- [오른쪽 탭 이탈과 본문 모서리 분리](tasks/014-fixed-content-right-corner.md) · 구현 및 검증 완료
+- [탭 제목 오른쪽 아래 연결 곡선 조정](tasks/015-tab-lower-right-join.md) · 구현 및 스타일 연결 검증 완료
+- [추가 버튼 패딩을 반영한 탭 하강 시작점](tasks/016-tab-add-padding.md) · 구현 및 계산 검증 완료
+- [오른쪽 탭 하강 시작점과 본문 경계 보정](tasks/017-tab-early-descent-seam.md) · 구현 및 위치 계산 검증 완료
+- [곡선이 만나는 지점에서 탭 하강 시작](tasks/018-tab-curve-overlap-and-bridge.md) · 구현 및 계산 검증 완료
+- [오른쪽 탭 배경의 두 윗모서리 접점에서 하강](tasks/019-tab-top-corner-contact.md) · 구현 및 접점 계산 검증 완료
+- [연결 띠를 탭과 본문의 경계로 제한](tasks/020-tab-seam-outside-content.md) · 구현 및 스타일 검증 완료
+- [오른쪽으로 사라지는 탭 배경의 높이 조정](tasks/021-tab-cap-height.md) · 구현 및 계산 검증 완료
+- [추가 버튼의 실제 마스크를 탭 가시 경계에 반영](tasks/022-tab-add-mask-boundary.md) · 구현 및 경계 계산 검증 완료
+- [마스크 앞 탭 배경과 우하단 연결 곡선 정렬](tasks/023-tab-mask-lower-join.md) · 구현 및 계산 검증 완료
+- [탭 배경 전용 하강과 기존 콘텐츠 가림 복원](tasks/024-tab-background-only-animation.md) · 구현 및 스타일 검증 완료
+- [탭 제목이 배경 밖에 남는 현상 수정](tasks/025-tab-label-visible-bounds.md) · 구현 및 검증 완료
+- [탭 내부 요소의 기존 가림 복원](tasks/026-tab-content-mask-restore.md) · 구현 및 검증 완료
+- [양쪽 탭 하강 통일과 기존 마스크 복원](tasks/027-tab-symmetric-masked-descent.md) · 구현 및 계산 검증 완료
+- [추가 버튼 왼쪽 끝에 마스크 정렬](tasks/028-tab-mask-at-button-edge.md) · 구현 및 검증 완료
+- [기존 왼쪽 하강 효과 복원 및 오른쪽 적용](tasks/029-tab-restore-left-descent.md) · 구현 및 검증 완료
+- [탭과 마스크 사이의 여백 제거](tasks/030-tab-flush-mask-edge.md) · 구현 및 검증 완료
+- [탭 글자 마스크와 오른쪽 아래 곡선 분리](tasks/031-tab-mask-and-lower-join.md) · 구현 및 검증 완료
+- [실제 탭 너비가 넘칠 때만 가로 스크롤](tasks/032-tab-scroll-only-on-overflow.md) · 구현 및 검증 완료
+- [최우단 탭의 간격과 본문 연결 곡선 복원](tasks/033-restore-last-tab-spacing.md) · 구현 및 검증 완료
+- [탭 가로 스크롤 기본 동작 복원](tasks/034-tab-native-horizontal-scroll.md) · 구현 및 검증 완료
+- [최우단 탭의 오른쪽 윤곽 고정](tasks/035-right-tab-fixed-contour.md) · 구현 및 검증 완료
+- [기존 탭 UI 복원과 오른쪽 배경 효과만 적용](tasks/036-tab-right-effect-only.md) · 구현 및 검증 완료
+- [오른쪽 이탈 시 탭 배경만 아래로 이동](tasks/037-tab-vertical-background-only.md) · 구현 및 검증 완료
+- [오른쪽 윗곡선 접점에서만 배경 하강](tasks/038-tab-right-descent-contact.md) · 구현 및 검증 완료
+- [오른쪽에 남은 탭 배경의 곡선 원점 보정](tasks/039-tab-right-arc-origin.md) · 구현 및 검증 완료
+- [오른쪽 탭 배경과 마스크 위치 불일치 분석](tasks/040-diagnose-right-tab-shape-origin.md) · 분석 완료
+- [오른쪽 마스크 기준과 좌우 하단 연결 곡선 보정](tasks/041-tab-mask-origin-and-exit-joins.md) · 구현 및 검증 완료
+- [오른쪽 탭 배경 끝선 이동 회귀 수정](tasks/042-tab-right-outline-regression.md) · 구현 및 검증 완료
+- [하강 중 좌상단 반경과 세로 스크롤 제한](tasks/043-tab-top-left-radius-and-scroll.md) · 구현 및 검증 완료
+- [오른쪽 하강 중 좌하단 연결 곡선 조정](tasks/044-tab-lower-left-radius.md) · 구현 및 검증 완료
+
+- [프론트엔드 명령 체계 문서화](tasks/045-document-frontend-commands.md) · 작성 및 검증 완료
+
+- [프론트엔드 문서 배치 및 소스 구조 검토](tasks/046-frontend-docs-and-source-layout.md) · 문서 이동 및 구조 검토 완료
+
+- [패키지 설정 명령 표기 통일](tasks/047-package-setting-command.md) · 구현 및 검증 완료

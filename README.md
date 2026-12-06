@@ -236,6 +236,8 @@ CLI JSON schema, command 이름, exit code, 기본 출력 확장자, config 우�
 
 ## 기능 가이드
 
+* [워크스페이스 명령 가이드](frontend/docs/frontend-commands.md)
+
 * [자세 분석 가이드](./public/guide/pose.md)
 * [공 추적 가이드](./public/guide/track-ball.md)
 * [배트 추적 가이드](./public/guide/track-bat.md)

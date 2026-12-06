@@ -4,6 +4,8 @@
 
 ## 2단계
 
+- [ ] 프론트 명령의 실제 저장 대화상자와 Windows·Linux 상대 경로, 모바일 파일 선택기를 확인한다. macOS Web·Electron 자동화는 임시 저장 대상과 실제 파일 왕복을 사용했다. [작업 기록](working/branch-feat%252Ffront-by-command/tasks/001-frontend-commands.md)
+
 - [ ] Desktop 영상 분석 중 모델 목록을 요청했을 때 `Analysis is already running` 오류가 발생한 CI 로그를 확인한다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/032-desktop-smoke-test.md)
 
 - [ ] Electron GUI에서 호환 분석 파일 열기, 포함 영상 재생, 저장 대화상자, 취소 후 세션 정리를 확인한다. 캐시와 파일 왕복은 로컬 자동 검증에서 확인했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/006-feature-plugin-module-plan.md)

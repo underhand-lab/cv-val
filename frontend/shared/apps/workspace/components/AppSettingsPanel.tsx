@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Div, Button } from '@shared/bridges/UIBridge';
 import SearchableSelect from '@shared/components/SearchableSelect';
@@ -8,11 +8,12 @@ interface AppSettingsPanelProps {
   toggleTheme: () => void;
   font: string;
   setFont: (f: string) => void;
+  setLanguage: (language: string) => void;
 }
 
 const RECENT_FONTS_KEY = 'cvval_recent_fonts';
 
-const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTheme, font, setFont }) => {
+const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTheme, font, setFont, setLanguage }) => {
   const { t, i18n } = useTranslation();
   const [recentFonts, setRecentFonts] = useState<any[]>([]);
   const [fontLoadingStatus, setFontLoadingStatus] = useState<'loading' | 'success' | 'error' | 'not-supported'>('loading');
@@ -51,15 +52,17 @@ const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTh
     loadSystemFonts();
   }, []);
 
-  const handleFontChange = (val: string) => {
-    setFont(val);
-    const opt = fontOptions.flat().find(o => o.value === val) || { label: val, value: val };
-    setRecentFonts(prev => {
-      const next = [opt, ...prev.filter(i => i.value !== val)].slice(0, 3);
-      localStorage.setItem(RECENT_FONTS_KEY, JSON.stringify(next));
-      return next;
-    });
-  };
+  const lastFont = useRef(font);
+  useEffect(() => {
+    if (lastFont.current === font) return;
+    lastFont.current = font;
+    const opt = fontOptions.flat().find(o => o.value === font) || { label: font, value: font };
+    setRecentFonts(prev => [opt, ...prev.filter(item => item.value !== font)].slice(0, 3));
+  }, [font, fontOptions]);
+
+  useEffect(() => {
+    if (recentFonts.length) localStorage.setItem(RECENT_FONTS_KEY, JSON.stringify(recentFonts));
+  }, [recentFonts]);
 
   return (
       <Div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -75,7 +78,7 @@ const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTh
             value={i18n.language}
             sections={[{ options: languageOptions }]}
             searchOptions={languageOptions}
-            onChange={(val) => i18n.changeLanguage(val)}
+            onChange={setLanguage}
             ariaLabel={t('settings.language')}
             placeholder={t('settings.languagePlaceholder', '언어 검색...')}
             style={{ width: '180px' }}
@@ -91,7 +94,7 @@ const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTh
               { label: t('settings.systemFonts', '시스템 글꼴'), options: fontOptions[1] }
             ]}
             searchOptions={[...fontOptions[0], ...fontOptions[1]]}
-            onChange={handleFontChange}
+            onChange={setFont}
             ariaLabel={t('settings.font', '글꼴')}
             allowCustomValue
             placeholder={t('settings.fontPlaceholder', '글꼴 입력 또는 검색...')}

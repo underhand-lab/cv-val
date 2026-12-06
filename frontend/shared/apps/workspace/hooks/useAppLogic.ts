@@ -1,3 +1,4 @@
+import { desktopWorkspaceFiles } from '@shared/workspace-files';
 import { useState, useRef, useCallback, useEffect, useMemo, ChangeEvent, Dispatch, SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { collectTimelineMarkers, type TimelineEvent } from '@backend/cv-val/core/data/timeline-event';
@@ -24,9 +25,9 @@ export interface AppLogic {
   processedData: CVValData;
   currentIdx: number;
   pipelineResult: PipelineResult | null;
-  addTimelineEvent: (frameIndex: number, name: string) => void;
-  updateTimelineEventMemo: (frameIndex: number, memo: string) => void;
-  removeTimelineEvent: (frameIndex: number) => void;
+  addTimelineEvent: (frameIndex: number, name: string) => boolean;
+  updateTimelineEventMemo: (frameIndex: number, memo: string) => boolean;
+  removeTimelineEvent: (frameIndex: number) => boolean;
   setCurrentIdx: Dispatch<SetStateAction<number>>;
   activeModules: AnalysisModule<any>[];
   setActiveModules: Dispatch<SetStateAction<AnalysisModule<any>[]>>;
@@ -46,7 +47,8 @@ export interface AppLogic {
   cancelProcessing: () => void;
   ballFrame: ReturnType<typeof useTrackBallFrame>;
   batFrame: ReturnType<typeof useTrackBatFrame>;
-  loadData: (file: File, sourcePath?: string) => Promise<string | undefined>;
+  loadData: (file: File, sourcePath?: string, reportError?: boolean) => Promise<string | undefined>;
+  getSourcePath: () => string | undefined;
   saveCompatibleData: () => Promise<boolean>;
   handleVideoSelect: (files: FileList | null) => Promise<boolean | undefined>;
   handleProcessVideo: (target: string, modelKey: string) => Promise<void>;
@@ -85,7 +87,7 @@ export const useAppLogic = (): AppLogic => {
   const ballFrame = useTrackBallFrame(processedData);
   const batFrame = useTrackBatFrame(processedData);
 
-  const { loadData, saveCompatibleData } = useWorkspaceFiles(
+  const { loadData, saveCompatibleData, source: fileSource } = useWorkspaceFiles(
     sessions, processedData, pipelineResult, setProcessedData, setPipelineResult, setPluginErrors, setCurrentIdx,
   );
 
@@ -105,6 +107,7 @@ export const useAppLogic = (): AppLogic => {
       setProcessedData(result);
       setPipelineResult(null);
       setCurrentIdx(0);
+      fileSource.current = desktopWorkspaceFiles()?.pathForFile(files[0]) || undefined;
       return true;
     } catch (e) {
       alert("비디오 로드 중 오류 발생");
@@ -199,24 +202,27 @@ export const useAppLogic = (): AppLogic => {
 
   const addTimelineEvent = (frameIndex: number, name: string) => {
     const frameCount = pipelineResult?.frames.length ?? processedData.getFrameCnt();
-    if (isProcessing || frameIndex !== currentIdx || !Number.isSafeInteger(frameIndex) || frameIndex < 0 || frameIndex >= frameCount ||
-        visibleMarkers().has(frameIndex)) return;
+    if (isProcessing || !Number.isSafeInteger(frameIndex) || frameIndex < 0 || frameIndex >= frameCount ||
+        visibleMarkers().has(frameIndex)) return false;
     updateTimelineEvents([...processedData.timelineEvents, { frameIndex, kind: 'manual', name }]);
+    return true;
   };
 
   const changeTimelineEvent = (frameIndex: number, name?: string) => {
     const current = visibleMarkers().get(frameIndex);
-    if (isProcessing || current === undefined || current === name) return;
+    if (isProcessing || current === undefined) return false;
+    if (current === name) return true;
     const events = processedData.timelineEvents.filter(event => event.frameIndex !== frameIndex);
     if (name !== undefined) events.push({ frameIndex, kind: 'manual', name });
     const hidden = new Set(processedData.hiddenEventFrames);
     hidden.add(frameIndex);
     updateTimelineEvents(events, [...hidden]);
+    return true;
   };
 
   const updateTimelineEventMemo = (frameIndex: number, memo: string) => {
     const name = memo.trim();
-    if (name) changeTimelineEvent(frameIndex, name);
+    return Boolean(name) && changeTimelineEvent(frameIndex, name);
   };
 
   return {
@@ -253,6 +259,7 @@ export const useAppLogic = (): AppLogic => {
     ballFrame,
     batFrame,
     loadData,
+    getSourcePath: () => fileSource.current,
     saveCompatibleData,
     handleVideoSelect,
     handleProcessVideo,

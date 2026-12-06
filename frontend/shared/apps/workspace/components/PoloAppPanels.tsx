@@ -6,16 +6,15 @@ import type { DesktopPlugins, PluginResultsUpdate } from '../../../../../backend
 import { VideoProcessorPanel } from '@cv-val-ui/gui/component/VideoProcessorModal';
 import ModelStoragePanel from '@apps/models/ModelStoragePanel';
 import type { ModelSelection, usePoloModels } from '../hooks/usePoloModels';
-import { setGlobalFont, setThemeMode } from '@shared/bridges/UIBridge';
 import type { AppLogic } from '../hooks/useAppLogic';
 import AppSettingsPanel from './AppSettingsPanel';
 import WasmPluginsPanel from './WasmPluginsPanel';
-import { poloPanelTypes, type PoloPanelType } from './PoloPanelContent';
+import { poloPanelTypes } from './PoloPanelContent';
 import PoloIcon from './PoloIcon';
 
 export const settingsSections = [
     { id: 'appearance', label: 'settings.title' },
-    { id: 'models', label: 'models.title' },
+    { id: 'package', label: 'models.packageManagement' },
     { id: 'plugins', label: 'plugins.title' },
     { id: 'module', label: 'settings.installedModules' },
 ] as const;
@@ -25,7 +24,6 @@ export type SettingsSection = (typeof settingsSections)[number]['id'];
 interface Props {
     logic: AppLogic;
     portal(type: string, content: ReactNode): ReactNode;
-    openPanel(type: PoloPanelType): void;
     themeMode: 'light' | 'dark';
     onThemeChange(mode: 'light' | 'dark'): void;
     font: string;
@@ -36,15 +34,16 @@ interface Props {
     section: SettingsSection;
     onSectionChange(section: SettingsSection): void;
     onFontChange(font: string): void;
+    onLanguageChange(language: string): void;
 }
 
-export default function PoloAppPanels({ logic, portal, openPanel, themeMode, onThemeChange, font, onFontChange, favoriteSettings, models, modelSelection, moduleSettings, section, onSectionChange }: Props) {
+export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange, font, onFontChange, onLanguageChange, favoriteSettings, models, modelSelection, moduleSettings, section, onSectionChange }: Props) {
     const { t } = useTranslation();
     const [modelError, setModelError] = useState<string | null>(null);
     const { installed, storage, refresh, analysisModels } = models;
     const wasmPlugins = (window as Window & { api?: { plugins?: DesktopPlugins } }).api?.plugins;
     const settingsOpen = logic.activeModules.some(module => module.type === poloPanelTypes.settings);
-    const modelsOpen = settingsOpen && section === 'models';
+    const modelsOpen = settingsOpen && section === 'package';
     const pluginsOpen = settingsOpen && section === 'plugins';
     const [settingsVisited, setSettingsVisited] = useState(settingsOpen);
     const sessionRef = useRef(logic.activeVideoSessionId);
@@ -91,10 +90,7 @@ export default function PoloAppPanels({ logic, portal, openPanel, themeMode, onT
             analysisMap={analysisModels}
             modelSelection={modelSelection}
             emptyModelsMessage={t('models.noPipelineModels')}
-            onManageModels={() => {
-                onSectionChange('models');
-                openPanel(poloPanelTypes.settings);
-            }}
+            onManageModels={() => onSectionChange('package')}
             onCancel={logic.cancelProcessing}
             onProcess={runAnalysis}
             isProcessing={logic.isProcessing}
@@ -110,27 +106,21 @@ export default function PoloAppPanels({ logic, portal, openPanel, themeMode, onT
                     <button key={id} type="button" aria-label={t(label)} title={t(label)}
                         aria-pressed={section === id} aria-controls={`polo-settings-${id}`}
                         onClick={() => onSectionChange(id)}>
-                        <PoloIcon name={id} />
+                        <PoloIcon name={id === 'package' ? 'models' : id} />
                     </button>
                 ))}
             </nav>
             <section id="polo-settings-appearance" aria-label={t('settings.title')} hidden={section !== 'appearance'}>
                 <AppSettingsPanel
                     themeMode={themeMode}
-                    toggleTheme={() => {
-                        const mode = themeMode === 'light' ? 'dark' : 'light';
-                        setThemeMode(mode);
-                        onThemeChange(mode);
-                    }}
+                    toggleTheme={() => onThemeChange(themeMode === 'light' ? 'dark' : 'light')}
                     font={font}
-                    setFont={next => {
-                        setGlobalFont(next);
-                        onFontChange(next);
-                    }}
+                    setFont={onFontChange}
+                    setLanguage={onLanguageChange}
                 />
                 {favoriteSettings}
             </section>
-            <section id="polo-settings-models" aria-label={t('models.title')} hidden={section !== 'models'}>
+            <section id="polo-settings-package" aria-label={t('models.packageManagement')} hidden={section !== 'package'}>
                 <ModelStoragePanel isOpen={modelsOpen} storage={storage} installed={installed} refresh={refresh} bundles={models.bundles} />
             </section>
             <section id="polo-settings-plugins" aria-label={t('plugins.title')} hidden={section !== 'plugins'}>

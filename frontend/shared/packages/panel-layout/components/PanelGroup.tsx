@@ -132,6 +132,7 @@ export function PanelGroup<T>({
           style={{
             display: "flex",
             overflowX: "auto",
+            overflowY: "hidden",
             minWidth: 0,
             scrollbarWidth: "none",
             flexDirection: "row",
@@ -163,7 +164,6 @@ export function PanelGroup<T>({
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  backgroundColor: isActive ? vars.box : "transparent",
                   borderTopLeftRadius: "var(--panel-corner-radius)",
                   borderTopRightRadius: "var(--panel-corner-radius)",
                   minWidth: "fit-content",
@@ -175,6 +175,7 @@ export function PanelGroup<T>({
                   touchAction: "none", // 폴리필이 터치 제스처를 캡처하여 드래그로 변환할 수 있도록 브라우저 기본 동작 차단
                 }}
               >
+                {isActive && <span className="panel-layout-active-tab-background" aria-hidden="true" />}
                 {renderTabLabel ? (
                   renderTabLabel(item, isActive)
                 ) : (
@@ -239,7 +240,7 @@ export function PanelGroup<T>({
         position: "relative",
         overflow: "hidden",
         backgroundColor: vars.box,
-        borderTopLeftRadius: "var(--panel-left-join-radius)",
+        borderTopLeftRadius: "var(--panel-content-left-radius)",
         borderTopRightRadius: "var(--panel-corner-radius)",
       }}>
         {group.map((id) => {

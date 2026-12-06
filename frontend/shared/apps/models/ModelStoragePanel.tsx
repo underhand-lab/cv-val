@@ -74,7 +74,7 @@ export default function ModelStoragePanel({ isOpen, storage, installed, refresh,
                 {transfer.progress && transfer.progress.phase !== 'committing' && (
                     <Button disabled={transfer.cancelling} onClick={transfer.cancel}>{t('shared.cancel', 'Cancel')}</Button>
                 )}
-                {busy && !transfer.progress && <p role="status">{t('models.working', 'Updating models…')}</p>}
+                {busy && !transfer.progress && <p role="status">{t('models.working', 'Updating packages…')}</p>}
                 {notice && <p role="status">{notice}</p>}
                 {error && <p role="alert">{error}</p>}
             <PoloManagementTabs title={t('models.packageManagement')} actions={<>

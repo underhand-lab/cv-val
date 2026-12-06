@@ -7,7 +7,6 @@ import koTranslation from './locales/ko/translation.json';
 
 import { Div, InputFile, Wrapper } from '@shared/bridges/UIBridge.ts';
 import i18n from '@shared/utils/i18n';
-import { saveBlobWithPicker } from "@shared/utils/save-blob";
 import { setCVValLocaleRegistrar } from '@backend/cv-val/core/data/cvval-analysis-tool-manager';
 
 i18n.addResourceBundle('en', 'translation', enTranslation, true, true);
@@ -20,12 +19,11 @@ import PanelModuleContainer from '@cv-val-ui/gui/component/panel-module-containe
 
 import Navigation from '@apps/common/bridges/NavigationBridge';
 import { ANALYSIS_FILE_EXTENSIONS } from '@cv-val-ui/compat/analysis-file-converters';
-import { toCVValBlob } from '@cv-val-ui/compat/cvval-file-handler';
-import { encodePrimaryResult } from '@apps/workspace/results/saved-pipeline';
 import PoloPlayback from '@apps/workspace/components/PoloPlayback';
 import PoloModuleSettings from '@apps/workspace/components/PoloModuleSettings';
 import PoloAppPanels, { settingsSections, type SettingsSection } from '@apps/workspace/components/PoloAppPanels';
 import type { SearchableSelectHandle } from '@shared/components/SearchableSelect';
+import { useWorkspaceCommands } from '@apps/workspace/commands/useWorkspaceCommands';
 import PoloHeader, { type PoloAction } from '@apps/workspace/components/PoloHeader';
 import PoloFavorites, { moduleFavoriteId, usePoloFavorites } from '@apps/workspace/components/PoloFavorites';
 import { poloPanelRegistry, poloPanelTypes, usePoloPanelContent, type PoloPanelType } from '@apps/workspace/components/PoloPanelContent';
@@ -100,71 +98,49 @@ const AppPage: React.FC = () => {
 		else videoInputRef.current?.click();
 	};
 
+	const { execute, error: commandError, clearError: clearCommandError } = useWorkspaceCommands({
+		logic, setFont: setCurrentFont, setTheme: setThemeModeState, openAnalysis,
+		openSettings: section => {
+			if (section) setSettingsSection(section);
+			openPanel(poloPanelTypes.settings);
+		},
+		openLoadedVideo: () => openPanel(poloPanelTypes.analysis),
+		modelAvailable: (target, model) => Object.hasOwn(models.analysisModels[target] ?? {}, model),
+		dataInput: dataInputRef, moduleInput: pluginInputRef, moduleRequest, finishModuleRequest, panelHandle,
+		modules: catalog, availableModules: searchModules,
+		restorableModules: bundledModules.filter(module => !module.available), addModule, restoreModule,
+		removeModule: id => { removeModule(id); removeFavorite(moduleFavoriteId(id)); },
+	});
+	const addToPanel = (id: string) => { void execute(['Module.Add', id, 'last']); };
 	const fileButtons: PoloAction[] = [
-		{ name: t('settings.title'), icon: 'settings', action: () => openPanel(poloPanelTypes.settings) },
-		{ name: t('navigation.newAnalysis', '새 분석'), icon: 'analysis', action: () => openAnalysis() },
-		{ name: t('navigation.load', '불러오기'), icon: 'load', action: () => dataInputRef.current?.click() },
-		...(logic.pipelineResult ? [{
-			name: t('pipeline.save', 'Save pipeline result'),
-			icon: 'savePipeline' as const,
-			action: async () => {
-				const result = logic.pipelineResult;
-				if (!result) return;
-				const blob = new Blob([JSON.stringify(result)], { type: 'application/json' });
-				await saveBlobWithPicker(blob, `${result.packageId}.pipeline.json`,
-					[{ accept: { 'application/json': ['.pipeline.json'] } }], true, '.pipeline.json');
-			},
-		}] : []),
-		{
-			name: t('navigation.save', '저장'), icon: 'save', action: async () => {
-				try {
-					if (await logic.saveCompatibleData() || logic.processedData.getFrameCnt() === 0) return;
-					const blob = await toCVValBlob(logic.processedData, encodePrimaryResult(logic.pipelineResult));
-					await saveBlobWithPicker(blob, logic.processedData.getName(),
-						[{ description: '통합 분석 데이터', accept: { 'application/cvval': ['.cvval'] } }],
-						true, 'cvval');
-				} catch (e) { alert("저장 중 오류가 발생했습니다."); }
-			}
-		}
+		{ name: t('settings.title'), icon: 'settings', action: () => execute(['Setting.Open']) },
+		{ name: t('navigation.newAnalysis'), icon: 'analysis', action: () => execute(['Analysis.Open']) },
+		{ name: t('navigation.load'), icon: 'load', action: () => execute(['Load']) },
+		{ name: t('navigation.save'), icon: 'save', action: () => execute(['Save']) },
 	];
-
-	const openSettings = (section: SettingsSection) => {
-		setSettingsSection(section);
-		openPanel(poloPanelTypes.settings);
-	};
+	if (logic.pipelineResult) fileButtons.splice(3, 0, {
+		name: t('pipeline.save'), icon: 'savePipeline', action: () => execute(['Save.Pipeline']),
+	});
 	const searchCommands = [
 		...settingsSections.map(({ id, label }) => ({
-			id: `settings-${id}`, name: t(label), action: () => openSettings(id),
-		})),
-		...(['themeMode', 'font', 'language', 'favorites'] as const).map(id => ({
-			id: `settings-${id}`, name: `${t('settings.title')} · ${t(`settings.${id}`)}`,
-			action: () => openSettings('appearance'),
-		})),
-		...fileButtons.filter(({ icon }) => icon !== 'settings').map(({ icon, name, action }) => ({
-			id: `action-${icon}`, name, action,
+			id, name: t(label), action: () => execute(['Setting.Open', id]),
 		})),
 		...models.modelFavorites.map(model => ({
 			id: modelFavoriteId(model.id), name: model.name,
-			action: () => openAnalysis({ target: model.target, model: model.id }),
+			action: () => execute(['Analysis.Open', model.target, model.id]),
 		})),
-	].map(command => ({
-		...command,
-		action: () => {
-			finishModuleRequest();
-			command.action();
-		},
-	}));
+	];
 
 	const pinnedActions: PoloAction[] = [
 		...fileButtons.filter(({ icon }) => icon === 'settings' || favorites.includes(icon)),
 		...catalog.filter(({ id }) => favorites.includes(moduleFavoriteId(id))).map(({ id, name, icon, available }) => ({
 			id, name, icon, disabled: !available,
 			hint: available ? undefined : `${name} · ${t('settings.reloadModule')}`,
-			action: () => { addModule(id); },
+			action: () => execute(['Module.Add', id]),
 		})),
 		...models.modelFavorites.filter(model => favorites.includes(modelFavoriteId(model.id))).map(model => ({
 			id: modelFavoriteId(model.id), name: model.name, icon: 'models' as const, packageIcon: model,
-			action: () => openAnalysis({ target: model.target, model: model.id }),
+			action: () => execute(['Analysis.Open', model.target, model.id]),
 		})),
 	];
 
@@ -176,7 +152,9 @@ const AppPage: React.FC = () => {
 				}
 			}}>
 			<InputFile ref={dataInputRef} style={{ display: 'none' }} accept={ALL_EXTENSIONS} onChange={async (e) => {
-				const file = e.target.files?.[0]; if (file) { const res = await logic.loadData(file); if (res === "openProcessModal") openPanel(poloPanelTypes.analysis); }
+				const file = e.currentTarget.files?.[0];
+				e.currentTarget.value = '';
+				if (file) await execute(['Load', undefined, file]);
 			}} />
 			<InputFile ref={videoInputRef} style={{ display: 'none' }} accept="video/*" onChange={async (e) => {
 				if (await logic.handleVideoSelect(e.target.files)) openPanel(poloPanelTypes.analysis); e.target.value = "";
@@ -184,12 +162,8 @@ const AppPage: React.FC = () => {
 			<InputFile ref={pluginInputRef} style={{ display: 'none' }} accept=".js" onChange={loadModule} />
 			<Navigation fileButtons={fileButtons} hideFileButtons
 				headerControl={<PoloHeader modules={searchModules} commands={searchCommands} searchRef={searchRef} actions={pinnedActions}
-					onAdd={id => {
-						const item = addModule(id);
-						if (moduleRequest.current) finishModuleRequest(item);
-						else if (item) panelHandle.current?.placeItemInLastPanel?.(item);
-					}} onDismissSearch={finishModuleRequest} />}
-				toolButtons={searchModules.map(({ id, name }) => ({ name: `${name} ${t('common.add', '추가')}`, action: () => addModule(id) }))}
+					onAdd={addToPanel} onExecute={execute} onDismissSearch={finishModuleRequest} />}
+				toolButtons={searchModules.map(({ id, name }) => ({ name: `${name} ${t('common.add', '추가')}`, action: () => execute(['Module.Add', id]) }))}
 			/>
 			<PanelModuleContainer
 				modules={logic.activeModules}
@@ -212,23 +186,29 @@ const AppPage: React.FC = () => {
 			<PoloPlayback data={logic.processedData} index={logic.currentIdx} playing={playback.playing} speed={playback.speed}
 				onPrevious={playback.previous} onTogglePlay={playback.toggle} onNext={playback.next}
 				frameCount={playback.frameCount} onSeek={playback.seek}
-				onAddEvent={logic.addTimelineEvent} onSaveMemo={logic.updateTimelineEventMemo}
-				onRemoveEvent={logic.removeTimelineEvent} editingEventsDisabled={logic.isProcessing}
+				onAddEvent={(frame, memo) => execute(['Wedge.Add', frame + 1, memo])}
+				onSaveMemo={(frame, memo) => execute(['Wedge.Memo', frame + 1, memo])}
+				onRemoveEvent={frame => execute(['Wedge.Remove', frame + 1])} editingEventsDisabled={logic.isProcessing}
 			/>
+			{commandError && <div className="polo-command-error">
+				<span role="alert">{commandError}</span>
+				<button type="button" onClick={clearCommandError}>{t('common.close', 'Close')}</button>
+			</div>}
 			{logic.pluginErrors.length > 0 && <Div role="alert" style={{ position: 'absolute', top: 12, right: 12, zIndex: 2000, background: 'var(--surface, white)', padding: 12, maxWidth: 420 }}>
 				{logic.pluginErrors.map(item => <div key={item.id}>{item.id}: {item.error}</div>)}
 			</Div>}
 			{Object.entries(logic.pluginStatuses).map(([id, state]) => <Div key={id} role="status" style={{ position: 'absolute', top: 12, left: 12, zIndex: 1900 }}>{id}: {state}</Div>)}
 
-			<PoloAppPanels logic={logic} models={models} modelSelection={modelSelection} portal={panels.portal} openPanel={openPanel}
-				themeMode={themeMode} onThemeChange={setThemeModeState} font={currentFont} onFontChange={setCurrentFont}
+			<PoloAppPanels logic={logic} models={models} modelSelection={modelSelection} portal={panels.portal}
+				themeMode={themeMode} font={currentFont}
+				onThemeChange={mode => execute(['Setting.Theme', mode])}
+				onFontChange={font => execute(['Setting.Font', font])}
+				onLanguageChange={language => execute(['Setting.Language', language])}
 				favoriteSettings={<PoloFavorites selected={favorites} modules={catalog} models={models.modelFavorites} onToggle={toggle} />}
-				section={settingsSection} onSectionChange={setSettingsSection}
+				section={settingsSection} onSectionChange={section => execute(['Setting.Open', section])}
 				moduleSettings={<PoloModuleSettings modules={[...bundledModules.filter(module => module.available), ...installedModules]}
-					catalog={bundledModules} onRestore={restoreModule} onRemove={id => {
-					removeModule(id);
-					removeFavorite(moduleFavoriteId(id));
-				}} onImport={() => pluginInputRef.current?.click()} />}
+					catalog={bundledModules} onRestore={id => execute(['Module.Restore', id])}
+					onRemove={id => execute(['Module.Remove', id])} onImport={() => execute(['Module.Import'])} />}
 			/>
 		</Wrapper>
 	);
