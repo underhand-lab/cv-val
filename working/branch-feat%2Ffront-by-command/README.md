@@ -48,3 +48,5 @@
 - [프론트엔드 명령 체계 문서화](tasks/045-document-frontend-commands.md) · 작성 및 검증 완료
 
 - [프론트엔드 문서 배치 및 소스 구조 검토](tasks/046-frontend-docs-and-source-layout.md) · 문서 이동 및 구조 검토 완료
+
+- [패키지 설정 명령 표기 통일](tasks/047-package-setting-command.md) · 구현 및 검증 완료

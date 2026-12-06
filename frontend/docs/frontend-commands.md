@@ -15,18 +15,18 @@
 
 | 명령 | 동작 |
 | --- | --- |
-| `Setting.Open [<section>]` | 설정을 엽니다. 영역은 `appearance`, `models`, `plugins`, `module` 중 하나입니다. 예: `Setting.Open models`. |
+| `Setting.Open [<section>]` | 설정을 엽니다. 영역은 `appearance`, `package`, `plugins`, `module` 중 하나입니다. `Setting.Open package`는 패키지 관리를 엽니다. |
 | `Setting.Font <font>` | 앱 글꼴을 바꿉니다. 예: `Setting.Font "Avenir Next"`. |
 | `Setting.Theme <mode>` | 테마를 `light` 또는 `dark`로 바꿉니다. |
 | `Setting.Language <language>` | 표시 언어를 `ko` 또는 `en`으로 바꿉니다. |
-| `Analysis.Open [<target> <model>]` | 분석 작업 선택을 엽니다. 값을 지정할 때는 분석 대상과 해당 대상에서 사용 가능한 모델 ID를 함께 입력합니다. |
+| `Analysis.Open [<target> <model>]` | 열린 영상 데이터의 분석 설정을 엽니다. 열린 프레임이 없으면 영상 파일 선택기를 표시합니다. 인수를 주면 분석 대상과 사용 가능한 모델을 미리 선택합니다. 분석은 화면에서 실행합니다. |
 | `Save` | 현재 분석 데이터를 저장합니다. 기존 호환 세션에 저장하거나 `.cvval`로 내보냅니다. |
 | `Save.Pipeline` | 현재 파이프라인 결과를 `.pipeline.json`으로 내보냅니다. |
 | `Load [<path>]` | 인수를 생략하면 파일 선택기를 엽니다. Electron에서는 `Load "./analysis.cvval"`처럼 경로를 지정할 수 있습니다. |
 | `Wedge.Add [<frame> [<memo>]]` | 쐐기를 추가합니다. 프레임을 생략하면 현재 프레임을, 메모를 생략하면 기본 메모를 사용합니다. 예: `Wedge.Add 11 "메모, 초안"`. |
 | `Wedge.Memo <frame> <memo>` | 지정한 프레임의 쐐기 메모를 수정합니다. 예: `Wedge.Memo 11 "새 메모"`. |
 | `Wedge.Remove <frame>` | 지정한 프레임의 쐐기를 삭제합니다. 예: `Wedge.Remove 11`. |
-| `Module.Add <module>` | 모듈을 기본 위치에 추가합니다. 예: `Module.Add Graph`. |
+| `Module.Add <module>` | 사용 가능한 모듈을 워크스페이스 패널에 추가합니다. 예: `Module.Add Graph`. |
 | `Module.Import` | 등록할 모듈 파일을 선택합니다. |
 | `Module.Restore <module>` | 복원 가능한 모듈을 복원합니다. |
 | `Module.Remove <module>` | 모듈을 등록 목록에서 제거합니다. |

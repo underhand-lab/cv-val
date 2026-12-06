@@ -57,11 +57,10 @@
   "models": {
     "packageManagement": "패키지 관리",
       "pipelineExecutionAvailable": "분석 가능",
-    "noPipelineModels": "설치된 v3 분석 모델이 없습니다. 모델 관리에서 v3 ZIP을 가져오세요.",
-    "title": "모델 관리",
+    "noPipelineModels": "설치된 v3 분석 모델이 없습니다. 패키지 관리에서 v3 ZIP을 가져오세요.",
     "importFolder": "폴더 가져오기",
     "importZip": "ZIP 불러오기",
-    "working": "모델 처리 중…",
+    "working": "패키지 처리 중…",
     "installed": "설치된 패키지",
     "empty": "설치된 패키지가 없습니다",
     "remove": "삭제",

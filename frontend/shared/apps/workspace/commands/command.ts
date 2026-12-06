@@ -1,5 +1,5 @@
 export const definitions = {
-    'Setting.Open': ['[appearance|models|plugins|module]', 'settings.title'],
+    'Setting.Open': ['[appearance|package|plugins|module]', 'settings.title'],
     'Setting.Font': ['<font>', 'settings.font'],
     'Setting.Theme': ['<light|dark>', 'settings.themeMode'],
     'Setting.Language': ['<ko|en>', 'settings.language'],

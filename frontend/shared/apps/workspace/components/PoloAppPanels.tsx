@@ -14,7 +14,7 @@ import PoloIcon from './PoloIcon';
 
 export const settingsSections = [
     { id: 'appearance', label: 'settings.title' },
-    { id: 'models', label: 'models.title' },
+    { id: 'package', label: 'models.packageManagement' },
     { id: 'plugins', label: 'plugins.title' },
     { id: 'module', label: 'settings.installedModules' },
 ] as const;
@@ -43,7 +43,7 @@ export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange,
     const { installed, storage, refresh, analysisModels } = models;
     const wasmPlugins = (window as Window & { api?: { plugins?: DesktopPlugins } }).api?.plugins;
     const settingsOpen = logic.activeModules.some(module => module.type === poloPanelTypes.settings);
-    const modelsOpen = settingsOpen && section === 'models';
+    const modelsOpen = settingsOpen && section === 'package';
     const pluginsOpen = settingsOpen && section === 'plugins';
     const [settingsVisited, setSettingsVisited] = useState(settingsOpen);
     const sessionRef = useRef(logic.activeVideoSessionId);
@@ -90,7 +90,7 @@ export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange,
             analysisMap={analysisModels}
             modelSelection={modelSelection}
             emptyModelsMessage={t('models.noPipelineModels')}
-            onManageModels={() => onSectionChange('models')}
+            onManageModels={() => onSectionChange('package')}
             onCancel={logic.cancelProcessing}
             onProcess={runAnalysis}
             isProcessing={logic.isProcessing}
@@ -106,7 +106,7 @@ export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange,
                     <button key={id} type="button" aria-label={t(label)} title={t(label)}
                         aria-pressed={section === id} aria-controls={`polo-settings-${id}`}
                         onClick={() => onSectionChange(id)}>
-                        <PoloIcon name={id} />
+                        <PoloIcon name={id === 'package' ? 'models' : id} />
                     </button>
                 ))}
             </nav>
@@ -120,7 +120,7 @@ export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange,
                 />
                 {favoriteSettings}
             </section>
-            <section id="polo-settings-models" aria-label={t('models.title')} hidden={section !== 'models'}>
+            <section id="polo-settings-package" aria-label={t('models.packageManagement')} hidden={section !== 'package'}>
                 <ModelStoragePanel isOpen={modelsOpen} storage={storage} installed={installed} refresh={refresh} bundles={models.bundles} />
             </section>
             <section id="polo-settings-plugins" aria-label={t('plugins.title')} hidden={section !== 'plugins'}>

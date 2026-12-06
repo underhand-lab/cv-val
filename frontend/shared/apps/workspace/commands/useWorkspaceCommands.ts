@@ -46,7 +46,8 @@ export function useWorkspaceCommands(options: Options) {
         switch (request[0]) {
             case 'Setting.Open': {
                 const value = request[1]?.toLowerCase();
-                const section = settingsSections.find(entry => entry.id === value)?.id;
+                const sectionId = value === 'models' ? 'package' : value;
+                const section = settingsSections.find(entry => entry.id === sectionId)?.id;
                 if (value && !section) throw new CommandError('setting', value);
                 options.openSettings(section);
                 break;

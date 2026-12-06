@@ -57,11 +57,10 @@
   "models": {
     "packageManagement": "Package management",
       "pipelineExecutionAvailable": "Ready to analyze",
-    "noPipelineModels": "No v3 analysis models installed. Import a v3 ZIP from Model management.",
-    "title": "Model management",
+    "noPipelineModels": "No v3 analysis models installed. Import a v3 ZIP from Package management.",
     "importFolder": "Import folder",
     "importZip": "Import ZIP",
-    "working": "Updating models…",
+    "working": "Updating packages…",
     "installed": "Installed packages",
     "empty": "No installed packages",
     "remove": "Remove",

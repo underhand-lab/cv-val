@@ -88,7 +88,7 @@ function VideoProcessor(props: ProcessorProps) {
 			<Div style={{ display: 'flex', gap: '15px', flexDirection: 'column' }}>
 				{showEmptyModelNotice && <div role="status">
 					<p>{emptyModelsMessage}</p>
-					{onManageModels && <Button onClick={onManageModels}>{t('models.title')}</Button>}
+					{onManageModels && <Button onClick={onManageModels}>{t('models.packageManagement')}</Button>}
 				</div>}
 				<Div style={{ display: 'flex', flexDirection: 'row', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap' }}>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
