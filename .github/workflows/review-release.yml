@@ -1,0 +1,51 @@
+name: Review release candidate
+
+on:
+  push:
+    tags:
+      - 'review/*'
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  smoke-tests:
+    # Keep this aligned with verify-pr.yml so the reviewed commit gets the same CI checks.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend/rust/native -> ../../../out/native-build
+      - run: npm ci
+      - name: Test
+        run: npm test
+      - run: npm run test:contracts
+      - run: npm run build:electron:bundle
+      - run: node scripts/build-cli.mjs --desktop
+      - run: xvfb-run -a npm run test:desktop -- --no-sandbox
+
+  frontend:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint:boundaries
+      - run: npm run build:web
+        env:
+          VITE_WEB_MODEL_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/public/external/models

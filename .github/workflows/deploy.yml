@@ -180,6 +180,7 @@ jobs:
             release-files/*.zip
             release-files/*.yml
             release-files/cv-val-cli-*.tar.gz
-          generate_release_notes: true
+          body_path: docs/release-note/latest.md
+          generate_release_notes: ${{ hashFiles('docs/release-note/latest.md') == '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.TOKEN }}

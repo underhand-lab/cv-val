@@ -11,3 +11,5 @@
 - [UI 이름 추천](tasks/006-ui-naming.md) · 완료
 - [PR 검증 시간 개선 검토](tasks/006-pr-verification-cache.md) · 완료
 - [PR 검증 캐시 적용](tasks/007-implement-pr-verification-cache.md) · 완료
+- [배포 검토 태그 및 릴리스 노트](tasks/008-release-review-tag-plan.md) · 완료
+- [v0.0.4-alpha 릴리스 노트 작성](tasks/009-v004-alpha-release-notes.md) · 완료
