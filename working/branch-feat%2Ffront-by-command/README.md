@@ -44,3 +44,7 @@
 - [오른쪽 탭 배경 끝선 이동 회귀 수정](tasks/042-tab-right-outline-regression.md) · 구현 및 검증 완료
 - [하강 중 좌상단 반경과 세로 스크롤 제한](tasks/043-tab-top-left-radius-and-scroll.md) · 구현 및 검증 완료
 - [오른쪽 하강 중 좌하단 연결 곡선 조정](tasks/044-tab-lower-left-radius.md) · 구현 및 검증 완료
+
+- [프론트엔드 명령 체계 문서화](tasks/045-document-frontend-commands.md) · 작성 및 검증 완료
+
+- [프론트엔드 문서 배치 및 소스 구조 검토](tasks/046-frontend-docs-and-source-layout.md) · 문서 이동 및 구조 검토 완료
