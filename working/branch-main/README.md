@@ -13,3 +13,5 @@
 - [PR 검증 캐시 적용](tasks/007-implement-pr-verification-cache.md) · 완료
 - [배포 검토 태그 및 릴리스 노트](tasks/008-release-review-tag-plan.md) · 완료
 - [v0.0.4-alpha 릴리스 노트 작성](tasks/009-v004-alpha-release-notes.md) · 완료
+- [디자인 시스템 문서 위치 및 릴리스 노트 문체 정리](tasks/010-design-system-doc-location-and-release-note.md) · 완료
+- [디자인 문서 범위 구분](tasks/011-design-document-scope.md) · 완료

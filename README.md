@@ -58,7 +58,7 @@ public/
 
 백엔드와 프론트엔드 패키지를 각 최상위 디렉터리 아래에 둡니다. 공용 프론트엔드는 `frontend/shared`, 플랫폼 전용 코드는 Desktop/Mobile/Web 하위에 둡니다. 모바일 Capacitor 프로젝트와 설정은 `frontend/mobile`에 있습니다.
 
-상세한 책임 분리는 [아키텍처](ARCHITECTURE.md), 테마와 공용 UI는 [디자인 시스템](frontend/docs/design-system/README.md), 진행 기록은 [브랜치별 작업 기록](working/README.md)을 참고하세요.
+상세한 책임 분리는 [아키텍처](ARCHITECTURE.md), 제품 디자인 원칙은 [공통 디자인 기준](docs/design-system/README.md), 프론트엔드 UI 구현은 [프론트엔드 디자인 시스템](frontend/docs/design-system/README.md), 진행 기록은 [브랜치별 작업 기록](working/README.md)을 참고하세요.
 
 ## 실행 방법
 
