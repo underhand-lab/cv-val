@@ -30,3 +30,4 @@
 - [Windows Actions FFmpeg configure 로그 출력](tasks/023-print-ffmpeg-config-log.md) · 완료
 - [macOS 타깃 빌드 산출물 경로 수정](tasks/024-fix-macos-target-artifact-path.md) · 완료
 - [빌드 중 FFmpeg configure 로그 수집](tasks/025-capture-ffmpeg-config-log-during-build.md) · 완료
+- [Windows 배포 MSVC 환경 수정](tasks/026-windows-deploy-msvc.md) · 완료

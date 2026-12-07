@@ -59,3 +59,5 @@
 - [ ] OS별 통합 배포 job에서 Windows, macOS x64, macOS arm64 산출물 생성과 CLI 검증이 모두 성공하는지 확인한다. 로컬 macOS arm64에서 공통 native 산출물 기반 Electron 번들과 CLI 패키지 분석은 통과했다. [작업 기록](working/branch-main/tasks/014-unified-os-builds.md)
 
 - [ ] GitHub Actions의 Android debug APK 빌드와 태그 릴리스 첨부를 확인한다. 로컬 환경에 Android SDK가 없어 Gradle 빌드를 수행하지 못했다. [작업 기록](working/branch-main/tasks/015-android-release-build.md)
+
+- [ ] Windows 배포에서 MSVC·SDK 사전 검사와 FFmpeg 네이티브 빌드가 통과하는지 확인한다. [작업 기록](working/branch-main/tasks/026-windows-deploy-msvc.md)
