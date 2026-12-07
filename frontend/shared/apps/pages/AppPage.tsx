@@ -122,6 +122,7 @@ const AppPage: React.FC = () => {
 		name: t('pipeline.save'), icon: 'savePipeline', action: () => execute(['Save.Pipeline']),
 	});
 	const searchCommands = [
+		{ id: 'command-help', name: t('commands.helpPreview'), action: () => openPanel(poloPanelTypes.commandHelp) },
 		...settingsSections.map(({ id, label }) => ({
 			id, name: t(label), action: () => execute(['Setting.Open', id]),
 		})),
@@ -205,6 +206,7 @@ const AppPage: React.FC = () => {
 				onFontChange={font => execute(['Setting.Font', font])}
 				onLanguageChange={language => execute(['Setting.Language', language])}
 				favoriteSettings={<PoloFavorites selected={favorites} modules={catalog} models={models.modelFavorites} onToggle={toggle} />}
+				commandSearchRef={searchRef}
 				section={settingsSection} onSectionChange={section => execute(['Setting.Open', section])}
 				moduleSettings={<PoloModuleSettings modules={[...bundledModules.filter(module => module.available), ...installedModules]}
 					catalog={bundledModules} onRestore={id => execute(['Module.Restore', id])}
