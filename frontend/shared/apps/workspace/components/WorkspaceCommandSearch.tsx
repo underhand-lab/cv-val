@@ -31,7 +31,8 @@ export default function WorkspaceCommandSearch({ modules, shortcuts = [], onAdd,
         run: () => args ? ref.current?.open(`${id} `) : onExecute(id),
         input: args ? `${id} ` : id,
     }));
-    const entries = [...actions, ...commands, ...moduleEntries];
+    const entries = [...commands, ...moduleEntries];
+    const quickEntries = [...moduleEntries, ...actions];
     const runPrefix = 'run:';
 
     return <SearchableSelect className="polo-module-search" role="search" searchRef={ref} onDismiss={onDismiss}
@@ -41,7 +42,7 @@ export default function WorkspaceCommandSearch({ modules, shortcuts = [], onAdd,
             const input = query.trimStart();
             const quick = input.startsWith('>');
             const term = (quick ? input.slice(1).trim().replace(/^"/, '').replace(/"$/, '') : input.trim()).toLowerCase();
-            const matches = (quick ? moduleEntries : entries).filter(({ id, label }) =>
+            const matches = (quick ? quickEntries : entries).filter(({ id, label }) =>
                 label.toLowerCase().includes(term) || id.toLowerCase().includes(term));
             const exactModule = quick ? matches.find(option => option.id.toLowerCase() === term) : undefined;
             const options = exactModule ? [exactModule, ...matches.filter(option => option !== exactModule)] : matches;
