@@ -61,3 +61,4 @@
 - [ ] GitHub Actions의 Android debug APK 빌드와 태그 릴리스 첨부를 확인한다. 로컬 환경에 Android SDK가 없어 Gradle 빌드를 수행하지 못했다. [작업 기록](working/branch-main/tasks/015-android-release-build.md)
 
 - [ ] Windows 배포에서 MSVC·SDK 사전 검사와 FFmpeg 네이티브 빌드가 통과하는지 확인한다. [작업 기록](working/branch-main/tasks/026-windows-deploy-msvc.md)
+- [ ] Windows Actions에서 MSVC 링커 경로 검사와 FFmpeg 빌드 통과를 확인한다. [작업 기록](working/branch-main/tasks/027-fix-windows-linker-check.md)
