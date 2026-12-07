@@ -29,6 +29,7 @@ const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTh
   ]);
 
   const languageOptions = [{ label: '한국어', value: 'ko' }, { label: 'English', value: 'en' }];
+  const currentLanguage = i18n.language.split(/[-_]/)[0].toLowerCase();
 
   useEffect(() => {
     const saved = localStorage.getItem(RECENT_FONTS_KEY);
@@ -75,7 +76,7 @@ const AppSettingsPanel: React.FC<AppSettingsPanelProps> = ({ themeMode, toggleTh
         <Div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontWeight: 'bold' }}>{t('settings.language')}</span>
           <SearchableSelect
-            value={i18n.language}
+            value={currentLanguage}
             sections={[{ options: languageOptions }]}
             searchOptions={languageOptions}
             onChange={setLanguage}

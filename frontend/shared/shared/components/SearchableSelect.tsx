@@ -24,13 +24,14 @@ interface Props {
     getSections?(query: string): readonly SelectSection[];
     searchRef?: RefObject<SearchableSelectHandle | null>;
     onDismiss?(): void;
+    onQueryChange?(query: string): void;
     allowCustomValue?: boolean;
 }
 
 export default function SearchableSelect({
     id: inputId, value = '', sections = [], onChange, placeholder = 'Search…', ariaLabel, role,
     renderOption, className, style, inputStyle, searchResultsLabel, searchOptions,
-    getSections, searchRef, onDismiss, allowCustomValue = false,
+    getSections, searchRef, onDismiss, onQueryChange, allowCustomValue = false,
 }: Props) {
     const { t } = useTranslation();
     const id = useId();
@@ -70,6 +71,7 @@ export default function SearchableSelect({
 
     const select = (option: Option) => {
         close();
+        onQueryChange?.('');
         onChange(option.value);
     };
 
@@ -104,7 +106,10 @@ export default function SearchableSelect({
                 value={query ?? activeLabel} onFocus={openSearch} onClick={openSearch}
                 onChange={event => {
                     const input = event.currentTarget;
-                    if (input.ownerDocument.activeElement === input) setSession({ query: input.value, activeIndex: 0 });
+                    if (input.ownerDocument.activeElement === input) {
+                        setSession({ query: input.value, activeIndex: 0 });
+                        onQueryChange?.(input.value);
+                    }
                 }} />
             {open && position && createPortal(
                 <div ref={resultsRef} id={id} className="searchable-select-results"

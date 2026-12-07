@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@shared/utils/error-message';
 import { CANCELLED } from '../../../../../backend/javascript/models/shared/transfer';
@@ -9,8 +9,10 @@ import type { ModelSelection, usePoloModels } from '../hooks/usePoloModels';
 import type { AppLogic } from '../hooks/useAppLogic';
 import AppSettingsPanel from './AppSettingsPanel';
 import WasmPluginsPanel from './WasmPluginsPanel';
+import PoloCommandHelp from './PoloCommandHelp';
 import { poloPanelTypes } from './PoloPanelContent';
 import PoloIcon from './PoloIcon';
+import type { SearchableSelectHandle } from '@shared/components/SearchableSelect';
 
 export const settingsSections = [
     { id: 'appearance', label: 'settings.title' },
@@ -31,18 +33,20 @@ interface Props {
     models: ReturnType<typeof usePoloModels>;
     modelSelection?: ModelSelection;
     moduleSettings: ReactNode;
+    commandSearchRef: RefObject<SearchableSelectHandle | null>;
     section: SettingsSection;
     onSectionChange(section: SettingsSection): void;
     onFontChange(font: string): void;
     onLanguageChange(language: string): void;
 }
 
-export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange, font, onFontChange, onLanguageChange, favoriteSettings, models, modelSelection, moduleSettings, section, onSectionChange }: Props) {
+export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange, font, onFontChange, onLanguageChange, favoriteSettings, models, modelSelection, moduleSettings, commandSearchRef, section, onSectionChange }: Props) {
     const { t } = useTranslation();
     const [modelError, setModelError] = useState<string | null>(null);
     const { installed, storage, refresh, analysisModels } = models;
     const wasmPlugins = (window as Window & { api?: { plugins?: DesktopPlugins } }).api?.plugins;
     const settingsOpen = logic.activeModules.some(module => module.type === poloPanelTypes.settings);
+    const commandHelpOpen = logic.activeModules.some(module => module.type === poloPanelTypes.commandHelp);
     const modelsOpen = settingsOpen && section === 'package';
     const pluginsOpen = settingsOpen && section === 'plugins';
     const [settingsVisited, setSettingsVisited] = useState(settingsOpen);
@@ -140,5 +144,12 @@ export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange,
                 {section === 'module' && moduleSettings}
             </section>
         </>)}
+        {commandHelpOpen && portal(poloPanelTypes.commandHelp, <PoloCommandHelp
+            commandSearchRef={commandSearchRef}
+            isSettingsOpen={false}
+            data={null}
+            currentFrame={logic.currentIdx}
+            settings={null}
+        />)}
     </>;
 }

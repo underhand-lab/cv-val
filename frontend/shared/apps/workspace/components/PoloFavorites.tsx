@@ -7,11 +7,12 @@ import { modelFavoriteId, type ModelFavorite } from '../hooks/usePoloModels';
 import PoloIcon, { type PoloIconName } from './PoloIcon';
 
 const storageKey = 'cvval_workspace_favorites';
+const defaultFavorites = ['settings', 'analysis', 'load', 'save'] as const;
 const actions = [
+    { id: 'settings', label: 'settings.title' },
     { id: 'analysis', label: 'navigation.newAnalysis' },
     { id: 'load', label: 'navigation.load' },
     { id: 'save', label: 'navigation.save' },
-    { id: 'savePipeline', label: 'pipeline.save' },
 ] as const;
 
 export const moduleFavoriteId = (id: string) => `module:${id}`;
@@ -20,9 +21,10 @@ export function usePoloFavorites() {
     const [favorites, setFavorites] = useState<string[]>(() => {
         try {
             const stored = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
-            if (Array.isArray(stored)) return [...new Set(stored.filter(id => typeof id === 'string') as string[])];
+            if (Array.isArray(stored)) return [...new Set((stored.filter(id => typeof id === 'string') as string[])
+                .filter(id => id !== 'savePipeline'))];
         } catch { /* Use defaults if preferences are unavailable. */ }
-        return actions.map(({ id }) => id);
+        return [...defaultFavorites];
     });
 
     useEffect(() => {
