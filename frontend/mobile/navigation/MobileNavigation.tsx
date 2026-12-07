@@ -30,7 +30,7 @@ const MobileNavigation: React.FC<MobileNavigationProps> = ({ fileButtons = [], t
     } as const;
 
     return (
-        <nav style={navStyle}>
+        <nav className={headerControl ? "polo-mobile-navigation" : undefined} style={navStyle}>
             <div style={{
                 padding: '0 15px',
                 width: '100%',

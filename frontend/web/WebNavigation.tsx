@@ -29,7 +29,7 @@ const WebNavigation: React.FC<WebNavigationProps> = ({ fileButtons = [], toolBut
     };
 
     return (
-        <nav style={navStyle}>
+        <nav className={headerControl ? "polo-web-navigation" : undefined} style={navStyle}>
             <div style={{
                 padding: '0 20px',
                 width: '100%',

@@ -12,6 +12,14 @@
     margin-block-start: 4px;
 }
 
+.polo-app:has(> .polo-web-navigation) > .generic-panel-container {
+    margin-block-start: 10px;
+}
+
+.polo-app:has(> .polo-mobile-navigation) > .generic-panel-container {
+    margin-block-start: 24px;
+}
+
 .polo-app [data-panel-tab-list] + .panel-layout-icon-button {
     position: relative;
     z-index: 2;
