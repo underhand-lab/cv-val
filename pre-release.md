@@ -62,3 +62,5 @@
 
 - [ ] Windows 배포에서 MSVC·SDK 사전 검사와 FFmpeg 네이티브 빌드가 통과하는지 확인한다. [작업 기록](working/branch-main/tasks/026-windows-deploy-msvc.md)
 - [ ] Windows Actions에서 MSVC 링커 경로 검사와 FFmpeg 빌드 통과를 확인한다. [작업 기록](working/branch-main/tasks/027-fix-windows-linker-check.md)
+
+- [ ] Windows Actions에서 FFmpeg 헤더 설치가 완료되는지와 네이티브 빌드 실패 시 상세 로그 출력 및 아티팩트 업로드를 확인한다. [작업 기록](working/branch-main/tasks/031-windows-ffmpeg-install-diagnostics.md)

@@ -36,4 +36,8 @@
 
 - [Windows FFmpeg 컴파일러 옵션 오류 분석](tasks/028-windows-ffmpeg-mtune-analysis.md) · 완료
 
-- [Windows FFmpeg native 빌드 옵션 수정](tasks/029-fix-windows-ffmpeg-mtune.md) · 진행 중
+- [Windows FFmpeg native 빌드 옵션 수정](tasks/029-fix-windows-ffmpeg-mtune.md) · 완료
+
+- [Windows FFmpeg 헤더 설치 실패 분석](tasks/030-windows-ffmpeg-install-analysis.md) · 완료
+
+- [Windows FFmpeg 설치 실패 수정 및 로그 수집](tasks/031-windows-ffmpeg-install-diagnostics.md) · 완료
