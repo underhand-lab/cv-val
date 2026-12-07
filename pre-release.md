@@ -53,3 +53,9 @@
 - [ ] 구조 개선 이후 Linux PR의 Electron 실행 검사, Mobile 기기에서의 Capacitor 동기화·실행, macOS·Windows 배포 설치 파일과 업로드 경로를 확인한다. 로컬에서는 Web·Mobile 번들, macOS Electron 실행과 앱 디렉터리 패키징을 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/020-project-structure-followup-plan.md)
 
 - [ ] 브라우저, Electron 및 모바일 WebView에서 활성 탭과 패널 본문의 연결 곡선, 레이아웃 버튼 스타일, 추가 버튼 위치를 확인한다. 웹 번들의 패널 소스와 스타일 포함은 검증했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/022-panel-design-restore.md)
+
+- [ ] Windows 배포에서 `npm run package:electron`과 `npm run dist:cli`가 완료되는지 확인한다. Windows npm 호출 및 MSVC 경로는 모의 검증했고, macOS arm64 Electron 빌드와 CLI 패키징은 성공했다. [작업 기록](working/branch-main/tasks/013-windows-release-fixes.md)
+
+- [ ] OS별 통합 배포 job에서 Windows, macOS x64, macOS arm64 산출물 생성과 CLI 검증이 모두 성공하는지 확인한다. 로컬 macOS arm64에서 공통 native 산출물 기반 Electron 번들과 CLI 패키지 분석은 통과했다. [작업 기록](working/branch-main/tasks/014-unified-os-builds.md)
+
+- [ ] GitHub Actions의 Android debug APK 빌드와 태그 릴리스 첨부를 확인한다. 로컬 환경에 Android SDK가 없어 Gradle 빌드를 수행하지 못했다. [작업 기록](working/branch-main/tasks/015-android-release-build.md)

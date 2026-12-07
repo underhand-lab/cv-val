@@ -15,3 +15,10 @@
 - [v0.0.4-alpha 릴리스 노트 작성](tasks/009-v004-alpha-release-notes.md) · 완료
 - [디자인 시스템 문서 위치 및 릴리스 노트 문체 정리](tasks/010-design-system-doc-location-and-release-note.md) · 완료
 - [디자인 문서 범위 구분](tasks/011-design-document-scope.md) · 완료
+- [Windows 배포 실패 원인 조사](tasks/012-windows-release-failures.md) · 완료
+- [Windows Electron·CLI 배포 빌드 수정](tasks/013-windows-release-fixes.md) · 완료
+- [OS별 공통 네이티브 산출물 배포](tasks/014-unified-os-builds.md) · 완료
+- [Android 배포 빌드 추가](tasks/015-android-release-build.md) · 완료
+- [GitHub Release에서 iOS 개인 기기 설치 검토](tasks/017-ios-release-install-options.md) · 완료
+- [개발 기기용 iOS Release IPA](tasks/018-ios-development-device-release.md) · 완료
+- [변경 커밋 및 alpha 태그 제거](tasks/019-commit-release-tag-removal.md) · 진행 중
