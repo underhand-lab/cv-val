@@ -127,6 +127,9 @@ jobs:
           }
 
       - name: Build shared native runtime
+        env:
+          FFMPEG_MARCH: ''
+          FFMPEG_MTUNE: ''
         run: npm run build:native
 
       - name: Print FFmpeg configure log on Windows build failure
