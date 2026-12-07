@@ -93,7 +93,7 @@ function prepareWindows(env) {
     run('choco', ['install', 'llvm', '--yes', '--no-progress']);
   }
   const buildEnv = msvcEnvironment(env);
-  buildEnv.PATH = [path.join(msysRoot, 'usr', 'bin'), path.join(llvm, 'bin'), buildEnv.PATH].filter(Boolean).join(path.delimiter);
+  buildEnv.PATH = [path.join(llvm, 'bin'), buildEnv.PATH, path.join(msysRoot, 'usr', 'bin')].filter(Boolean).join(path.delimiter);
   buildEnv.LIBCLANG_PATH ??= path.join(llvm, 'bin');
   return buildEnv;
 }

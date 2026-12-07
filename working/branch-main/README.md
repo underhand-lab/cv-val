@@ -23,3 +23,4 @@
 - [개발 기기용 iOS Release IPA](tasks/018-ios-development-device-release.md) · 완료
 - [변경 커밋 및 alpha 태그 제거](tasks/019-commit-release-tag-removal.md) · 완료
 - [Android 지원 릴리스 노트 반영](tasks/020-android-release-note.md) · 완료
+- [Android·Windows 배포 빌드 실패 분석](tasks/021-android-windows-build-failure-analysis.md) · 완료
