@@ -127,25 +127,56 @@ jobs:
           }
 
       - name: Build shared native runtime
+        id: build_native
+        shell: pwsh
         env:
           FFMPEG_MARCH: ''
           FFMPEG_MTUNE: ''
-        run: npm run build:native
+          # FFmpeg's quiet install recipe repeats the destination in one shell command for every header.
+          V: '1'
+        run: |
+          New-Item -ItemType Directory -Force out/native-build-logs | Out-Null
+          cmd /d /c 'npm run build:native > out\native-build-logs\build.log 2>&1'
+          $buildExitCode = $LASTEXITCODE
+          if ($buildExitCode -eq 0) {
+            Get-Content out/native-build-logs/build.log -Tail 5
+          }
+          exit $buildExitCode
 
-      - name: Print FFmpeg configure log on Windows build failure
-        if: runner.os == 'Windows' && failure()
+      - name: Print Windows native build log
+        if: failure() && steps.build_native.outcome == 'failure'
+        shell: pwsh
+        run: Get-Content out/native-build-logs/build.log
+
+      - name: Collect FFmpeg configure diagnostics
+        if: failure() && steps.build_native.outcome == 'failure'
         shell: pwsh
         run: |
-          $logs = Get-ChildItem -Path . -Filter config.log -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match 'ffmpeg|ffbuild' }
-          if ($logs) {
-            foreach ($log in $logs) {
-              Write-Host "===== $($log.FullName) ====="
-              Get-Content $log.FullName
-            }
-          } else {
-            Write-Host 'No FFmpeg configure config.log found in the workspace.'
+          $logs = @(Get-ChildItem -Path out/native-build -Filter config.log -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq 'ffbuild' -and $_.Directory.Parent.Name -like 'ffmpeg-*' })
+          if ($logs.Count -eq 0) {
+            Write-Host 'No FFmpeg configure config.log was created.'
           }
+          for ($i = 0; $i -lt $logs.Count; $i++) {
+            $log = $logs[$i]
+            $lines = @(Get-Content -LiteralPath $log.FullName)
+            if ($lines.Count -eq 0) { continue }
+            # FFmpeg writes a shell variable dump before its compiler probes.
+            $probeStart = $lines | Select-String '^(?:WARNING: |(?:check|test)_\w+(?: (?!\(\))|$))' | Select-Object -First 1
+            $diagnostics = @($lines[0])
+            if ($probeStart) {
+              $diagnostics += $lines[($probeStart.LineNumber - 1)..($lines.Count - 1)]
+            }
+            Write-Host "===== $($log.FullName) ====="
+            $diagnostics | Tee-Object -FilePath "out/native-build-logs/ffmpeg-config-$i.log"
+          }
+
+      - name: Upload Windows native build logs
+        if: failure() && steps.build_native.outcome == 'failure'
+        uses: actions/upload-artifact@v5
+        with:
+          name: windows-native-build-logs
+          path: out/native-build-logs/
 
       - name: Package Electron App
         run: npm run build:electron && npx electron-builder --publish never
