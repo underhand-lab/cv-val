@@ -33,3 +33,7 @@
 - [Windows 배포 MSVC 환경 수정](tasks/026-windows-deploy-msvc.md) · 완료
 
 - [Windows 링커 경로 검사 수정](tasks/027-fix-windows-linker-check.md) · 완료
+
+- [Windows FFmpeg 컴파일러 옵션 오류 분석](tasks/028-windows-ffmpeg-mtune-analysis.md) · 완료
+
+- [Windows FFmpeg native 빌드 옵션 수정](tasks/029-fix-windows-ffmpeg-mtune.md) · 진행 중
