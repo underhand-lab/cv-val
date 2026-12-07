@@ -132,7 +132,7 @@ const AppPage: React.FC = () => {
 	];
 
 	const pinnedActions: PoloAction[] = [
-		...fileButtons.filter(({ icon }) => icon === 'settings' || favorites.includes(icon)),
+		...fileButtons.filter(({ icon }) => favorites.includes(icon)),
 		...catalog.filter(({ id }) => favorites.includes(moduleFavoriteId(id))).map(({ id, name, icon, available }) => ({
 			id, name, icon, disabled: !available,
 			hint: available ? undefined : `${name} · ${t('settings.reloadModule')}`,
