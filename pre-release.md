@@ -68,3 +68,5 @@
 - [ ] Windows Actions에서 모델 자산 줄바꿈 변환 방지 적용 후 패키지 CLI의 ball·pose 분석 검증이 통과하는지 확인한다. [작업 기록](working/branch-main/tasks/033-preserve-v3-model-asset-bytes.md)
 
 - [ ] GitHub Actions에서 Windows·macOS arm64·Android 매트릭스가 각 플랫폼 산출물을 업로드하고 태그 릴리스가 모두 첨부하는지 확인한다. [작업 기록](working/branch-main/tasks/034-unify-platform-build-matrix.md)
+
+- [ ] 태그 릴리스에서 해당 태그의 `docs/release-note/latest.md`가 본문으로 게시되는지 확인한다. [작업 기록](working/branch-main/tasks/036-checkout-release-notes.md)

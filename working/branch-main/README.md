@@ -47,3 +47,7 @@
 - [v3 모델 자산 줄바꿈 변환 방지](tasks/033-preserve-v3-model-asset-bytes.md) · 완료
 
 - [macOS·Windows·Android 배포 빌드 매트릭스 통합](tasks/034-unify-platform-build-matrix.md) · 완료
+
+- [태그 릴리스 본문 누락 분석](tasks/035-release-note-checkout-analysis.md) · 완료
+
+- [릴리스 본문 체크아웃 수정](tasks/036-checkout-release-notes.md) · 완료
