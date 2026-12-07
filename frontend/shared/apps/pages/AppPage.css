@@ -92,7 +92,7 @@
     grid-column: 3;
     justify-self: end;
     min-width: 0;
-    max-width: min(100%, 240px);
+    max-width: min(100%, 320px);
     -webkit-app-region: no-drag;
 }
 
@@ -100,6 +100,30 @@
     overflow-x: auto;
     scrollbar-width: none;
     touch-action: pan-x;
+    box-sizing: border-box;
+    padding-inline: 48px;
+    mask-image: linear-gradient(to right, transparent 0, transparent 32px, rgb(0 0 0 / 0.2) 38px, black 48px, black calc(100% - 48px), rgb(0 0 0 / 0.2) calc(100% - 38px), transparent calc(100% - 32px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 32px, rgb(0 0 0 / 0.2) 38px, black 48px, black calc(100% - 48px), rgb(0 0 0 / 0.2) calc(100% - 38px), transparent calc(100% - 32px), transparent 100%);
+}
+
+@supports (mask-composite: add) {
+    .polo-workspace-actions {
+        mask-image:
+            radial-gradient(ellipse 20px 18px at 48px 50%, black 0 45%, transparent 100%),
+            radial-gradient(ellipse 20px 18px at calc(100% - 48px) 50%, black 0 45%, transparent 100%),
+            linear-gradient(to right, transparent 0, transparent 32px, rgb(0 0 0 / 0.2) 38px, black 48px, black calc(100% - 48px), rgb(0 0 0 / 0.2) calc(100% - 38px), transparent calc(100% - 32px), transparent 100%);
+        mask-composite: add, add;
+    }
+}
+
+@supports (-webkit-mask-composite: source-over) {
+    .polo-workspace-actions {
+        -webkit-mask-image:
+            radial-gradient(ellipse 20px 18px at 48px 50%, black 0 45%, transparent 100%),
+            radial-gradient(ellipse 20px 18px at calc(100% - 48px) 50%, black 0 45%, transparent 100%),
+            linear-gradient(to right, transparent 0, transparent 32px, rgb(0 0 0 / 0.2) 38px, black 48px, black calc(100% - 48px), rgb(0 0 0 / 0.2) calc(100% - 38px), transparent calc(100% - 32px), transparent 100%);
+        -webkit-mask-composite: source-over, source-over;
+    }
 }
 
 .polo-workspace-action-items {
@@ -108,27 +132,39 @@
 
 .polo-workspace-toolbar .polo-toolbar-edge {
     position: absolute;
-    inset-block: 0;
-    z-index: 1;
+    top: 50%;
+    z-index: 2;
     display: grid;
     place-items: center;
-    width: min(20px, 38%);
+    width: 28px;
+    min-height: 0;
+    height: 28px;
     padding: 0;
+    border: 0;
     border-radius: 0;
     color: var(--cv-text);
     font-size: 18px;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: var(--cv-background) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none;
+    opacity: 1 !important;
+    transform: translateY(-50%);
+}
+
+.polo-workspace-toolbar .polo-toolbar-edge span {
+    position: relative;
+    z-index: 1;
+    color: var(--cv-text);
+    opacity: 1;
 }
 
 .polo-workspace-toolbar .is-left {
-    left: 0;
-    background: linear-gradient(to right, var(--cv-background), transparent);
+    left: 2px;
 }
 
 .polo-workspace-toolbar .is-right {
-    right: 0;
-    background: linear-gradient(to left, var(--cv-background), transparent);
+    right: 2px;
 }
 
 .polo-desktop-titlebar {
