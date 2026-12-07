@@ -20,8 +20,21 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        id: rust-cache
         with:
           workspaces: backend/rust/native -> ../../../out/native-build
+      - name: Report runner and Rust environment
+        run: |
+          echo '--- OS and architecture ---'
+          uname -a
+          echo '--- CPU model and instruction flags ---'
+          lscpu | grep -E '^(Architecture|Model name|Flags):' || true
+          echo '--- Rust toolchain ---'
+          rustc -Vv
+          rustup show active-toolchain
+      - name: Report Rust cache status
+        run: |
+          echo "Exact cache hit: ${{ steps.rust-cache.outputs.cache-hit }}"
       - run: npm ci
       - name: Test
         run: npm test
