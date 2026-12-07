@@ -53,59 +53,17 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  build-electron:
-    strategy:
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Set up MSVC
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
-
-      - name: Install Windows build tools
-        if: runner.os == 'Windows'
-        uses: msys2/setup-msys2@v2
-        with:
-          install: make nasm diffutils
-
-      - name: Build and package Electron App
-        run: npm run package:electron
-        env:
-          GH_TOKEN: ${{ secrets.TOKEN }}
-      - name: Upload Desktop Artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: app-artifacts-${{ matrix.os }}
-          path: |
-            dist/desktop/*.exe
-            dist/desktop/*.dmg
-            dist/desktop/*.zip
-            dist/desktop/*.yml
-
-  build-cli:
+  build-desktop:
     strategy:
       matrix:
         include:
           - os: windows-latest
-            platform: windows
+            cli_platform: windows
           - os: macos-latest
-            platform: macos
+            cli_platform: macos
+          - os: macos-latest
+            cli_platform: macos-arm64
+            rust_target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -122,6 +80,13 @@ jobs:
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Set target architecture
+        if: matrix.rust_target != ''
+        shell: bash
+        run: echo "CARGO_BUILD_TARGET=${{ matrix.rust_target }}" >> "$GITHUB_ENV"
 
       - name: Set up MSVC
         if: runner.os == 'Windows'
@@ -133,15 +98,23 @@ jobs:
         with:
           install: make nasm diffutils
 
-      - name: Build and package CLI
-        run: npm run dist:cli
+      - name: Build shared native runtime
+        run: npm run build:native
 
-      - name: Check Windows launcher
+      - name: Package Electron App
+        run: npm run build:electron && npx electron-builder --publish never
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN }}
+
+      - name: Package CLI
+        run: npm run build:cli && npm run package:cli
+
+      - name: Verify Windows launcher
         if: runner.os == 'Windows'
         shell: pwsh
         run: '& ./out/cli-package/cv-val.exe --help; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'
 
-      - name: Check macOS launcher
+      - name: Verify macOS launcher
         if: runner.os == 'macOS'
         shell: bash
         run: env PATH=/nonexistent ./out/cli-package/cv-val --help
@@ -149,19 +122,56 @@ jobs:
       - name: Verify packaged CLI analysis
         run: node scripts/verify-cli-package.mjs
 
-      - name: Archive packaged CLI
+      - name: Archive CLI artifact
         shell: bash
-        run: |
-          tar -czf "cv-val-cli-${{ matrix.platform }}.tar.gz" -C out/cli-package .
+        run: tar -czf "cv-val-cli-${{ matrix.cli_platform }}.tar.gz" -C out/cli-package .
 
-      - name: Upload CLI Artifacts
+      - name: Upload OS Artifacts
         uses: actions/upload-artifact@v5
         with:
-          name: cli-artifacts-${{ matrix.platform }}
-          path: cv-val-cli-${{ matrix.platform }}.tar.gz
+          name: app-artifacts-${{ matrix.cli_platform }}
+          path: |
+            dist/desktop/*.exe
+            dist/desktop/*.dmg
+            dist/desktop/*.zip
+            dist/desktop/*.yml
+            cv-val-cli-${{ matrix.cli_platform }}.tar.gz
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Android debug APK
+        run: npm run build:mobile && npx cap sync android && cd frontend/mobile/android && ./gradlew assembleDebug
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-artifacts-android
+          path: frontend/mobile/android/app/build/outputs/apk/debug/*.apk
 
   create-release:
-    needs: [build-electron, build-cli]
+    needs: [build-desktop, build-android]
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -179,6 +189,7 @@ jobs:
             release-files/*.dmg
             release-files/*.zip
             release-files/*.yml
+            release-files/*.apk
             release-files/cv-val-cli-*.tar.gz
           body_path: docs/release-note/latest.md
           generate_release_notes: ${{ hashFiles('docs/release-note/latest.md') == '' }}

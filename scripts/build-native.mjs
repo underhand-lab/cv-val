@@ -22,8 +22,17 @@ function run(program, args, options = {}) {
 try {
   let source = process.env.CV_VAL_ORT_LIBRARY;
   if (!source) {
-    run(platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--prefix', temporary, '--no-save', '--no-package-lock',
-      '--no-audit', '--no-fund', '--ignore-scripts', 'onnxruntime-node@1.31.1']);
+    const args = ['install', '--prefix', temporary, '--no-save', '--no-package-lock',
+      '--no-audit', '--no-fund', '--ignore-scripts', 'onnxruntime-node@1.31.1'];
+    if (platform === 'win32') {
+      const npmExecPath = process.env.npm_execpath;
+      const npmCli = path.basename(npmExecPath ?? '') === 'npm-cli.js'
+        ? npmExecPath
+        : path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+      run(process.execPath, [npmCli, ...args]);
+    } else {
+      run('npm', args);
+    }
     source = path.join(temporary, 'node_modules/onnxruntime-node/bin/napi-v6', platform, arch, sourceLibrary);
   }
   await access(source);

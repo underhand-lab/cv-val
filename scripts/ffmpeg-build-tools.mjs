@@ -7,8 +7,8 @@ function run(program, args, env = process.env) {
   if (result.error || result.status !== 0) throw result.error ?? new Error(`${program} failed (${result.status})`);
 }
 
-function available(program, args = ['--version']) {
-  return spawnSync(program, args, { stdio: 'ignore' }).status === 0;
+function available(program, args = ['--version'], env = process.env) {
+  return spawnSync(program, args, { stdio: 'ignore', env }).status === 0;
 }
 
 function findLibclang(directories) {
@@ -55,7 +55,7 @@ function prepareLinux(env) {
 }
 
 function msvcEnvironment(env) {
-  if (available('where.exe', ['cl.exe'])) return env;
+  if (available('where.exe', ['cl.exe'], env)) return env;
   const vswhere = 'C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe';
   if (!existsSync(vswhere)) throw new Error('Visual Studio C++ Build Tools are required (install the Desktop development with C++ workload)');
   const found = spawnSync(vswhere, ['-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'], { encoding: 'utf8' });
@@ -63,14 +63,21 @@ function msvcEnvironment(env) {
   const devcmd = path.join(installation, 'Common7', 'Tools', 'VsDevCmd.bat');
   if (!installation || !existsSync(devcmd)) throw new Error('Visual Studio C++ Build Tools are required (install the Desktop development with C++ workload)');
   const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
-  const command = `call "${devcmd}" -arch=${arch} >nul && set`;
-  const result = spawnSync('cmd.exe', ['/d', '/s', '/c', command], { encoding: 'utf8', env });
-  if (result.status !== 0) throw new Error('Could not load the Visual Studio C++ build environment');
+  // cmd.exe strips the outer quotes after /s /c and parses the inner batch path.
+  const command = `"call "${devcmd}" -arch=${arch} 1>&2 && set"`;
+  const result = spawnSync('cmd.exe', ['/d', '/s', '/c', command], {
+    encoding: 'utf8', env, windowsVerbatimArguments: true,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`Could not load the Visual Studio C++ build environment (${result.status}): ${result.stderr.trim()}`);
+  }
+  const initialized = {};
   for (const line of result.stdout.split(/\r?\n/)) {
     const separator = line.indexOf('=');
-    if (separator > 0) env[line.slice(0, separator)] = line.slice(separator + 1);
+    if (separator > 0) initialized[line.slice(0, separator).toUpperCase()] = line.slice(separator + 1);
   }
-  return env;
+  return initialized;
 }
 
 function prepareWindows(env) {
@@ -85,16 +92,21 @@ function prepareWindows(env) {
     if (!available('choco', ['--version'])) throw new Error('Chocolatey or LLVM is required to install libclang');
     run('choco', ['install', 'llvm', '--yes', '--no-progress']);
   }
-  env.PATH = [path.join(msysRoot, 'usr', 'bin'), path.join(llvm, 'bin'), env.PATH].filter(Boolean).join(path.delimiter);
-  env.LIBCLANG_PATH ??= path.join(llvm, 'bin');
-  return msvcEnvironment(env);
+  const buildEnv = msvcEnvironment(env);
+  buildEnv.PATH = [path.join(msysRoot, 'usr', 'bin'), path.join(llvm, 'bin'), buildEnv.PATH].filter(Boolean).join(path.delimiter);
+  buildEnv.LIBCLANG_PATH ??= path.join(llvm, 'bin');
+  return buildEnv;
 }
 
 export function prepareFFmpegBuildTools() {
+  if (process.platform === 'win32') {
+    // Windows treats environment variable names as case-insensitive.
+    const env = Object.fromEntries(Object.entries(process.env).map(([key, value]) => [key.toUpperCase(), value]));
+    return prepareWindows(env);
+  }
   const env = { ...process.env };
   if (process.platform === 'darwin') prepareMacOS(env);
   else if (process.platform === 'linux') prepareLinux(env);
-  else if (process.platform === 'win32') prepareWindows(env);
   else throw new Error(`Unsupported FFmpeg build platform: ${process.platform}`);
   return env;
 }
