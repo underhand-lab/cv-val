@@ -45,3 +45,5 @@
 - [Windows 패키지 CLI 모델 파일 크기 오류 분석](tasks/032-windows-cli-asset-size-analysis.md) · 완료
 
 - [v3 모델 자산 줄바꿈 변환 방지](tasks/033-preserve-v3-model-asset-bytes.md) · 완료
+
+- [macOS·Windows·Android 배포 빌드 매트릭스 통합](tasks/034-unify-platform-build-matrix.md) · 완료

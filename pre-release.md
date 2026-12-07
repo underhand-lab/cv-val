@@ -66,3 +66,5 @@
 - [ ] Windows Actions에서 FFmpeg 헤더 설치가 완료되는지와 네이티브 빌드 실패 시 상세 로그 출력 및 아티팩트 업로드를 확인한다. [작업 기록](working/branch-main/tasks/031-windows-ffmpeg-install-diagnostics.md)
 
 - [ ] Windows Actions에서 모델 자산 줄바꿈 변환 방지 적용 후 패키지 CLI의 ball·pose 분석 검증이 통과하는지 확인한다. [작업 기록](working/branch-main/tasks/033-preserve-v3-model-asset-bytes.md)
+
+- [ ] GitHub Actions에서 Windows·macOS arm64·Android 매트릭스가 각 플랫폼 산출물을 업로드하고 태그 릴리스가 모두 첨부하는지 확인한다. [작업 기록](working/branch-main/tasks/034-unify-platform-build-matrix.md)
