@@ -93,7 +93,9 @@ function prepareWindows(env) {
     run('choco', ['install', 'llvm', '--yes', '--no-progress']);
   }
   const buildEnv = msvcEnvironment(env);
-  buildEnv.PATH = [path.join(llvm, 'bin'), buildEnv.PATH, path.join(msysRoot, 'usr', 'bin')].filter(Boolean).join(path.delimiter);
+  const gitUsrBin = env.PROGRAMFILES ? path.join(env.PROGRAMFILES, 'Git', 'usr', 'bin') : undefined;
+  const pathEntries = buildEnv.PATH.split(path.delimiter).filter(entry => !gitUsrBin || path.resolve(entry).toLowerCase() !== path.resolve(gitUsrBin).toLowerCase());
+  buildEnv.PATH = [path.join(llvm, 'bin'), ...pathEntries, path.join(msysRoot, 'usr', 'bin')].filter(Boolean).join(path.delimiter);
   buildEnv.LIBCLANG_PATH ??= path.join(llvm, 'bin');
   return buildEnv;
 }

@@ -109,9 +109,10 @@ jobs:
         shell: pwsh
         run: |
           $compiler = (Get-Command cl.exe -CommandType Application).Source
-          $linker = (Get-Command link.exe -CommandType Application).Source
-          if ((Split-Path $compiler) -ne (Split-Path $linker)) {
-            throw "Expected the MSVC linker alongside cl.exe, found $linker"
+          $compilerDirectory = Split-Path $compiler
+          $linkers = @(Get-Command link.exe -CommandType Application | ForEach-Object Source)
+          if ($linkers -notcontains (Join-Path $compilerDirectory 'link.exe')) {
+            throw "Expected the MSVC linker in $compilerDirectory, found $($linkers -join '; ')"
           }
           Push-Location $env:RUNNER_TEMP
           try {
