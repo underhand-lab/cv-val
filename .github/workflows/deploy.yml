@@ -84,22 +84,46 @@ jobs:
         shell: bash
         run: echo "CARGO_BUILD_TARGET=${{ matrix.rust_target }}" >> "$GITHUB_ENV"
 
-      - name: Set up MSVC
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
-
       - name: Install Windows build tools
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
           install: make nasm diffutils
 
-      - name: Check Windows linker resolution
+      - name: Remove MSYS2 linker name collision
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          if [ -f /usr/bin/link.exe ]; then
+            mv /usr/bin/link.exe /usr/bin/link-coreutils.exe
+          fi
+
+      - name: Set up MSVC and Windows SDK
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Verify Windows compiler and SDK
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $linker = (Get-Command link.exe).Source
-          if ($linker -like '*msys64*') { throw "MSYS2 link.exe shadows the MSVC linker: $linker" }
+          $compiler = (Get-Command cl.exe -CommandType Application).Source
+          $linker = (Get-Command link.exe -CommandType Application).Source
+          if ((Split-Path $compiler) -ne (Split-Path $linker)) {
+            throw "Expected the MSVC linker alongside cl.exe, found $linker"
+          }
+          Push-Location $env:RUNNER_TEMP
+          try {
+            @'
+          #include <windows.h>
+          int main(void) { return GetCurrentProcessId() == 0; }
+          '@ | Set-Content -LiteralPath msvc-sdk-check.c -Encoding ascii
+            & $compiler /nologo msvc-sdk-check.c kernel32.lib
+            if ($LASTEXITCODE -ne 0) { throw "MSVC Windows SDK check failed ($LASTEXITCODE)" }
+          } finally {
+            Pop-Location
+          }
 
       - name: Build shared native runtime
         run: npm run build:native
