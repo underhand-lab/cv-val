@@ -104,6 +104,21 @@ jobs:
       - name: Build shared native runtime
         run: npm run build:native
 
+      - name: Print FFmpeg configure log on Windows build failure
+        if: runner.os == 'Windows' && failure()
+        shell: pwsh
+        run: |
+          $logs = Get-ChildItem -Path . -Filter config.log -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'ffmpeg|ffbuild' }
+          if ($logs) {
+            foreach ($log in $logs) {
+              Write-Host "===== $($log.FullName) ====="
+              Get-Content $log.FullName
+            }
+          } else {
+            Write-Host 'No FFmpeg configure config.log found in the workspace.'
+          }
+
       - name: Package Electron App
         run: npm run build:electron && npx electron-builder --publish never
         env:
@@ -163,9 +178,8 @@ jobs:
       - name: Build and package macOS architectures
         shell: bash
         run: |
-          for target in x86_64-apple-darwin aarch64-apple-darwin; do
-            platform=macos
-            if [ "$target" = aarch64-apple-darwin ]; then platform=macos-arm64; fi
+          for target in aarch64-apple-darwin; do
+            platform=macos-arm64
             CARGO_BUILD_TARGET="$target" npm run build:native
             npm run build:electron
             npx electron-builder --publish never
