@@ -24,3 +24,7 @@
 - [변경 커밋 및 alpha 태그 제거](tasks/019-commit-release-tag-removal.md) · 완료
 - [Android 지원 릴리스 노트 반영](tasks/020-android-release-note.md) · 완료
 - [Android·Windows 배포 빌드 실패 분석](tasks/021-android-windows-build-failure-analysis.md) · 완료
+
+- [macOS·Windows 배포 빌드 실패 분석](tasks/022-macos-windows-build-failure-analysis.md) · 완료
+
+- [Windows Actions FFmpeg configure 로그 출력](tasks/023-print-ffmpeg-config-log.md) · 완료
