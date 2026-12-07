@@ -53,13 +53,21 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  build-desktop:
+  build-matrix:
+    name: Build ${{ matrix.platform }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
+          - platform: windows
+            os: windows-latest
             cli_platform: windows
+          - platform: macos
+            os: macos-latest
+            cli_platform: macos-arm64
+            rust_target: aarch64-apple-darwin
+          - platform: android
+            os: ubuntu-latest
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -75,12 +83,13 @@ jobs:
         run: npm install
 
       - name: Set up Rust
+        if: matrix.platform != 'android'
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust_target }}
 
       - name: Set target architecture
-        if: matrix.rust_target != ''
+        if: matrix.platform == 'macos'
         shell: bash
         run: echo "CARGO_BUILD_TARGET=${{ matrix.rust_target }}" >> "$GITHUB_ENV"
 
@@ -126,7 +135,12 @@ jobs:
             Pop-Location
           }
 
-      - name: Build shared native runtime
+      - name: Build macOS native runtime
+        if: matrix.platform == 'macos'
+        run: npm run build:native
+
+      - name: Build Windows native runtime
+        if: matrix.platform == 'windows'
         id: build_native
         shell: pwsh
         env:
@@ -179,11 +193,13 @@ jobs:
           path: out/native-build-logs/
 
       - name: Package Electron App
+        if: matrix.platform != 'android'
         run: npm run build:electron && npx electron-builder --publish never
         env:
           GH_TOKEN: ${{ secrets.TOKEN }}
 
       - name: Package CLI
+        if: matrix.platform != 'android'
         run: npm run build:cli && npm run package:cli
 
       - name: Verify Windows launcher
@@ -197,16 +213,19 @@ jobs:
         run: env PATH=/nonexistent ./out/cli-package/cv-val --help
 
       - name: Verify packaged CLI analysis
+        if: matrix.platform != 'android'
         run: node scripts/verify-cli-package.mjs
 
       - name: Archive CLI artifact
+        if: matrix.platform != 'android'
         shell: bash
         run: tar -czf "cv-val-cli-${{ matrix.cli_platform }}.tar.gz" -C out/cli-package .
 
       - name: Upload OS Artifacts
+        if: matrix.platform != 'android'
         uses: actions/upload-artifact@v5
         with:
-          name: app-artifacts-${{ matrix.cli_platform }}
+          name: app-artifacts-${{ matrix.platform }}
           path: |
             dist/desktop/*.exe
             dist/desktop/*.dmg
@@ -214,95 +233,39 @@ jobs:
             dist/desktop/*.yml
             cv-val-cli-${{ matrix.cli_platform }}.tar.gz
 
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin
-
-      - name: Build and package macOS architectures
-        shell: bash
-        run: |
-          for target in aarch64-apple-darwin; do
-            platform=macos-arm64
-            CARGO_BUILD_TARGET="$target" npm run build:native
-            npm run build:electron
-            npx electron-builder --publish never
-            npm run build:cli
-            npm run package:cli
-            node scripts/verify-cli-package.mjs
-            tar -czf "cv-val-cli-${platform}.tar.gz" -C out/cli-package .
-            mkdir -p "artifacts/${platform}"
-            cp dist/desktop/*.dmg dist/desktop/*.zip dist/desktop/*.yml "artifacts/${platform}/" 2>/dev/null || true
-            cp "cv-val-cli-${platform}.tar.gz" "artifacts/${platform}/"
-          done
-
-      - name: Verify packaged CLI analysis
-        run: node scripts/verify-cli-package.mjs
-
-      - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v5
-        with:
-          name: app-artifacts-macos
-          path: artifacts/*/*
-
-  build-android:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm install
-
       - name: Set up Java
+        if: matrix.platform == 'android'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
       - name: Set up Android SDK
+        if: matrix.platform == 'android'
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
 
       - name: Build Android debug APK
+        if: matrix.platform == 'android'
         run: npm run build:mobile && npx cap sync android && cd frontend/mobile/android && ./gradlew assembleDebug
 
       - name: Upload Android APK
+        if: matrix.platform == 'android'
         uses: actions/upload-artifact@v5
         with:
           name: app-artifacts-android
           path: frontend/mobile/android/app/build/outputs/apk/debug/*.apk
 
   create-release:
-    needs: [build-desktop, build-macos, build-android]
+    needs: build-matrix
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Download all artifacts
+      - name: Download app artifacts
         uses: actions/download-artifact@v5
         with:
+          pattern: app-artifacts-*
           path: ./release-files
           merge-multiple: true
 
