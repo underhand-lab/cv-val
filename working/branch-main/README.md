@@ -41,3 +41,7 @@
 - [Windows FFmpeg 헤더 설치 실패 분석](tasks/030-windows-ffmpeg-install-analysis.md) · 완료
 
 - [Windows FFmpeg 설치 실패 수정 및 로그 수집](tasks/031-windows-ffmpeg-install-diagnostics.md) · 완료
+
+- [Windows 패키지 CLI 모델 파일 크기 오류 분석](tasks/032-windows-cli-asset-size-analysis.md) · 완료
+
+- [v3 모델 자산 줄바꿈 변환 방지](tasks/033-preserve-v3-model-asset-bytes.md) · 완료
