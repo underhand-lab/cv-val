@@ -13,11 +13,11 @@
 }
 
 .polo-app:has(> .polo-web-navigation) > .generic-panel-container {
-    margin-block-start: 10px;
+    margin-block-start: 0;
 }
 
 .polo-app:has(> .polo-mobile-navigation) > .generic-panel-container {
-    margin-block-start: 24px;
+    margin-block-start: 0;
 }
 
 .polo-app [data-panel-tab-list] + .panel-layout-icon-button {
