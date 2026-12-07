@@ -20,3 +20,4 @@
 - [명령 검색 결과 목록 복원](tasks/016-command-search-results.md) · 완료
 - [명령 예시 입력 스타일 일치](tasks/017-command-example-input-style.md) · 완료
 - [명령 검색 초기값 복원](tasks/018-command-search-reset.md) · 완료
+- [언어 설정 표시값 정규화](tasks/019-language-label-normalization.md) · 완료
