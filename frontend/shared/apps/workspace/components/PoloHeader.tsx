@@ -22,13 +22,16 @@ export default function PoloHeader({ modules, commands, onAdd, onExecute, onDism
     const { t } = useTranslation();
     const viewport = useRef<HTMLElement>(null);
     const items = useRef<HTMLDivElement>(null);
+    const scrollFrame = useRef<number | null>(null);
     const [edges, setEdges] = useState({ left: false, right: false });
     const measure = useCallback(() => {
         const bar = viewport.current;
         if (!bar) return;
-        const left = bar.scrollLeft > 1;
-        const right = bar.scrollWidth - bar.clientWidth - bar.scrollLeft > 1;
-        setEdges(previous => previous.left === left && previous.right === right ? previous : { left, right });
+        const next = {
+            left: bar.scrollLeft > 1,
+            right: bar.scrollWidth - bar.clientWidth - bar.scrollLeft > 1,
+        };
+        setEdges(previous => previous.left === next.left && previous.right === next.right ? previous : next);
     }, []);
 
     useEffect(() => {
@@ -39,14 +42,36 @@ export default function PoloHeader({ modules, commands, onAdd, onExecute, onDism
         observer.observe(bar);
         observer.observe(content);
         measure();
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+        };
     }, [measure]);
 
     const scroll = (direction: -1 | 1) => {
         const bar = viewport.current;
         if (!bar) return;
+        const firstItem = items.current?.firstElementChild as HTMLElement | null;
+        const gap = items.current ? parseFloat(getComputedStyle(items.current).columnGap) || 0 : 0;
+        const step = (firstItem?.getBoundingClientRect().width ?? 36) + gap;
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        bar.scrollBy({ left: direction * Math.max(bar.clientWidth - 36, 36), behavior: reduceMotion ? 'auto' : 'smooth' });
+        const start = bar.scrollLeft;
+        const target = Math.max(0, Math.min(bar.scrollWidth - bar.clientWidth, start + direction * step));
+        if (reduceMotion) {
+            bar.scrollLeft = target;
+            return;
+        }
+
+        if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+        const startedAt = performance.now();
+        const animate = (now: number) => {
+            const progress = Math.min((now - startedAt) / 320, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            bar.scrollLeft = start + (target - start) * eased;
+            if (progress < 1) scrollFrame.current = requestAnimationFrame(animate);
+            else scrollFrame.current = null;
+        };
+        scrollFrame.current = requestAnimationFrame(animate);
     };
 
     return (

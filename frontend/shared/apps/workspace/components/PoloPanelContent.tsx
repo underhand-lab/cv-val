@@ -1,10 +1,12 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AnalysisModule } from '@modules/types/analysis-module';
+import PoloCommandHelp from './PoloCommandHelp';
 
 export const poloPanelTypes = {
     analysis: 'polo-analysis',
     settings: 'polo-settings',
+    commandHelp: 'polo-command-help',
 } as const;
 
 function panel(type: string, title: string): AnalysisModule {
@@ -16,6 +18,10 @@ export type PoloPanelType = (typeof poloPanelTypes)[keyof typeof poloPanelTypes]
 export const poloPanelRegistry = {
     [poloPanelTypes.analysis]: panel(poloPanelTypes.analysis, 'navigation.newAnalysis'),
     [poloPanelTypes.settings]: panel(poloPanelTypes.settings, 'settings.title'),
+    [poloPanelTypes.commandHelp]: {
+        ...panel(poloPanelTypes.commandHelp, 'commands.helpTitle'),
+        View: PoloCommandHelp,
+    },
 };
 
 export function usePoloPanelContent() {
