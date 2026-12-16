@@ -59,7 +59,6 @@ frontend/
   shared/src/                        # React bootstrap and app routing
   shared/apps/                       # Product routes, workspace and model adapters
   shared/packages/cv-val-ui/gui/        # Analysis UI modules and browser adapters
-  shared/packages/panel-layout/      # Reusable panel layout
   shared/shared/                     # Shared UI, services and utilities
   desktop/electron/                  # Electron main/preload and IPC
   desktop/navigation/                # Desktop-specific navigation

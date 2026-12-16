@@ -5,7 +5,7 @@ import {
   SerializedPanelLayout, 
   PanelLayout, 
   LayoutItem 
-} from '@packages/panel-layout/index';
+} from '@underhand-lab/panel-layout';
 
 const LAYOUT_STORAGE_KEY = 'cv-val-panel-layout-v1';
 

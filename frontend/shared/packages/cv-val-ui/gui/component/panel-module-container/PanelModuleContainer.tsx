@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import i18n from '@shared/utils/i18n';
 import { Button, Div, vars, uiTokens } from "@shared/bridges/UIBridge";
 import { AnalysisModule } from '@modules/types/analysis-module';
-import { GenericPanelLayout, GenericPanelLayoutHandle } from '@packages/panel-layout/index';
+import { GenericPanelLayout, GenericPanelLayoutHandle } from '@underhand-lab/panel-layout';
+import '@underhand-lab/panel-layout/style.css';
 import ModuleContainerItem, { registeredModuleTypes } from '@cv-val-ui/gui/component/panel-module-container/PanelModuleContainerItem';
 import { usePanelStorage } from '../../hooks/usePanelStorage';
 
