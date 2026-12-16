@@ -32,6 +32,8 @@
 
 ## 배포 전 품질·성능 확인
 
+- [ ] iOS Safari와 Android Chrome 실기기에서 패널 탭을 스와이프해 가로 스크롤하고, 길게 눌러 탭을 이동할 수 있는지 확인한다. [작업 기록](working/branch-fix%252Fmobile-scroll-issue/tasks/001-mobile-tab-scroll.md)
+
 - [ ] 후속 GitHub Actions 로그에서 Ubuntu 24.04 x64의 CLI 검사를 지나 Electron 검사가 실행된 것을 확인했다. Xvfb에서 Rust service 내부 CPU 재시도와 Desktop smoke test 통과를 확인하고, Ubuntu 26.04에서 첫 ball 분석 워커를 종료시킨 SIGILL의 위치와 원인을 확인한다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/031-verify-pr-smoke-test.md)
 
 - [ ] Apple A18 Pro WebGPU에서 YOLO11L 및 YOLO11n의 추론 시 저장 버퍼 11개가 장치 제한 10개를 초과하는 문제를 확인한다. ONNX Runtime 초기화는 성공하며 현재 WebGL도 `int64` 미지원으로 CPU WASM에 폴백한다.
