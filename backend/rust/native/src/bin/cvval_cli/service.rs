@@ -316,6 +316,7 @@ fn execute(
         "run-missing-plugins" => super::plugins::run_missing(
             request.store_root.as_deref().ok_or("Missing model store")?,
             request.source.as_deref().ok_or("Missing saved pipeline result")?,
+            request.plugins.as_deref().unwrap_or_default(),
             request.disabled_plugins.as_deref().unwrap_or_default(),
             request.fps,
             cancelled,

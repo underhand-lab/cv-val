@@ -105,7 +105,8 @@ export interface PluginResultsUpdate {
 }
 
 export interface DesktopPlugins {
-    runMissing?(result: string, fps: number, disabled: string[]): Promise<PluginResultsUpdate>;
+    /** `requested`를 지정하면 그 플러그인만 실행한다. `disabled`와 함께 쓸 수 없다. */
+    runMissing?(result: string, fps: number, disabled: string[], requested?: readonly string[]): Promise<PluginResultsUpdate>;
     list(): Promise<InstalledPlugin[]>;
     importPackage(sessionId?: string): Promise<{ plugin: InstalledPlugin } & PluginResultsUpdate | null>;
     remove(id: string, sessionId?: string): Promise<PluginResultsUpdate>;

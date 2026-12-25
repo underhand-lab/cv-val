@@ -43,6 +43,13 @@ try {
     assert.deepEqual((await request(fill)).analysisTools, {});
     await writeFile(source, JSON.stringify(pipeline));
     assert.deepEqual((await request({ ...fill, disabledPlugins: ['ball-speed-angle'] })).analysisTools, {});
+    const requested = { ...fill, plugins: ['ball-speed-angle'] };
+    assert.deepEqual(Object.keys((await request(requested)).analysisTools), ['ball-speed-angle']);
+    await assert.rejects(request({ ...fill, plugins: ['pose-grf'] }), /incompatible/);
+    await assert.rejects(request({ ...fill, plugins: ['unknown-plugin'] }), /not installed/);
+    await assert.rejects(request({ ...requested, disabledPlugins: ['bat-bbox-series'] }), /cannot be combined/);
+    await writeFile(source, JSON.stringify({ ...pipeline, analysisTools: calculated.analysisTools }));
+    assert.deepEqual((await request(requested)).analysisTools, {});
     console.log('Native saved-result plugin backfill verified');
 } finally {
     service.stdin.end();

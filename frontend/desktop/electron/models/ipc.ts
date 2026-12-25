@@ -135,10 +135,10 @@ export function registerModelStorage(): void {
         activeLeases.delete(token);
     }));
 
-    ipcMain.handle(modelChannels.pluginsRunMissing, async ({ sender }, input: string, fps: number, disabledPlugins: string[]) => {
+    ipcMain.handle(modelChannels.pluginsRunMissing, async ({ sender }, input: string, fps: number, disabledPlugins: string[], plugins: string[] = []) => {
         if (!native) throw new Error('Native plugin service is unavailable');
-        if (typeof input !== 'string' || !Array.isArray(disabledPlugins) ||
-            disabledPlugins.some(id => typeof id !== 'string')) throw new Error('Invalid saved plugin request');
+        if (typeof input !== 'string' || !Array.isArray(disabledPlugins) || !Array.isArray(plugins) ||
+            [...disabledPlugins, ...plugins].some(id => typeof id !== 'string')) throw new Error('Invalid saved plugin request');
         const result = await readPipelineResult(input);
         const controller = new AbortController();
         const abort = () => controller.abort();
@@ -151,7 +151,7 @@ export function registerModelStorage(): void {
             return await cli.sequence(async () => {
                 controller.signal.throwIfAborted();
                 await ensurePlugins();
-                return native.request({ op: 'run-missing-plugins', storeRoot: root, source, fps, disabledPlugins },
+                return native.request({ op: 'run-missing-plugins', storeRoot: root, source, fps, plugins, disabledPlugins },
                     controller.signal, undefined, undefined, (id, state) => {
                         if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state });
                     });

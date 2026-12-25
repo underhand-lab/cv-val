@@ -3,7 +3,7 @@ import type { PipelineResult } from '@backend/pipeline/result';
 import { bundledPluginIds, bundledPluginRoot } from './bundled-plugins';
 import { disabledBundledItems } from '@apps/workspace/hooks/useBundledItems';
 
-export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: number, signal: AbortSignal) {
+export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: number, signal: AbortSignal, requested?: readonly string[]) {
     signal.throwIfAborted();
     const worker = new Worker(new URL('./analysis-plugin-worker.ts', import.meta.url), { type: 'module' });
     try {
@@ -24,16 +24,38 @@ export async function runBrowserAnalysisPlugins(result: PipelineResult, fps: num
                 resolve(data.analysisTools);
             };
             const pluginRoot = bundledPluginRoot().href;
-            const disabled = disabledBundledItems('plugins');
-            worker.postMessage({ result, fps, pluginRoot, ids: bundledPluginIds.filter(id => !disabled.includes(id) && !Object.hasOwn(result.analysisTools ?? {}, id)) });
+            const disabled = requested ? [] : disabledBundledItems('plugins');
+            const ids = (requested ?? bundledPluginIds).filter(id => !disabled.includes(id) && !Object.hasOwn(result.analysisTools ?? {}, id));
+            worker.postMessage({ result, fps, pluginRoot, ids });
         });
     } finally {
         worker.terminate();
     }
 }
 
+function desktopPlugins() {
+    return (window as Window & { api?: { plugins?: import('../../../../backend/javascript/models/shared/contract').DesktopPlugins } }).api?.plugins;
+}
+
+/** 지정한 플러그인만 실행한다. 사용자가 직접 요청한 실행이므로 꺼 둔 기본 플러그인도 실행한다. */
+export async function runRequestedPlugins(result: PipelineResult, fps: number, ids: readonly string[], signal: AbortSignal) {
+    const input = { ...result, analysisTools: undefined, pluginErrors: undefined };
+    const api = desktopPlugins();
+    if (!api?.runMissing) {
+        const unknown = ids.filter(id => !bundledPluginIds.includes(id));
+        if (unknown.length) throw new Error(`Plugin is not installed: ${unknown.join(', ')}`);
+    }
+    const { analysisTools, pluginErrors } = api?.runMissing
+        ? await api.runMissing(JSON.stringify(input), fps, [], ids)
+        : { analysisTools: await runBrowserAnalysisPlugins(input, fps, signal, ids), pluginErrors: undefined };
+    if (pluginErrors?.length) throw new Error(pluginErrors.map(({ id, error }) => `${id}: ${error}`).join('\n'));
+    const incompatible = ids.filter(id => !Object.hasOwn(analysisTools, id));
+    if (incompatible.length) throw new Error(`Plugin is incompatible with this result: ${incompatible.join(', ')}`);
+    return analysisTools;
+}
+
 export async function completeSavedAnalysis(result: PipelineResult, fps: number, signal: AbortSignal) {
-    const api = (window as Window & { api?: { plugins?: import('../../../../backend/javascript/models/shared/contract').DesktopPlugins } }).api?.plugins;
+    const api = desktopPlugins();
     const missing = api?.runMissing
         ? await api.runMissing(JSON.stringify(result), fps, disabledBundledItems('plugins'))
         : { analysisTools: await runBrowserAnalysisPlugins(result, fps, signal), pluginErrors: undefined };

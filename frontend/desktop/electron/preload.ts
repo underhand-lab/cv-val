@@ -27,7 +27,7 @@ const models: DesktopModels = {
 };
 const plugins: DesktopPlugins = {
   list: () => ipcRenderer.invoke(modelChannels.pluginsList),
-  runMissing: (result, fps, disabled) => ipcRenderer.invoke(modelChannels.pluginsRunMissing, result, fps, disabled),
+  runMissing: (result, fps, disabled, requested) => ipcRenderer.invoke(modelChannels.pluginsRunMissing, result, fps, disabled, requested),
   importPackage: sessionId => ipcRenderer.invoke(modelChannels.pluginsImport, sessionId),
   remove: (id, sessionId) => ipcRenderer.invoke(modelChannels.pluginsRemove, id, sessionId),
 };

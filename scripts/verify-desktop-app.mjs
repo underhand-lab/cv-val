@@ -67,8 +67,10 @@ async function verify() {
       const retry = analyze();
       for (let i = 0; i < 5; i++) lists.push(window.api.models.list());
       const [analysis] = await Promise.all([retry, ...lists]);
+      const { analysisTools, ...primary } = analysis.pipeline;
+      const requested = await window.api.plugins.runMissing(JSON.stringify(primary), 30, [], ['ball-speed-angle']);
       output = {
-        failed,
+        failed, requested: Object.keys(requested.analysisTools),
         backend: ready.backend, savedFrames: ready.savedFrames, error: ready.error, frameCount: ready.frameCount,
         frames: analysis.pipeline?.frames.length, model: analysis.pipeline?.packageId,
       };
@@ -79,6 +81,7 @@ async function verify() {
     return { ...output, closed };
   })()`);
   assert.equal(result.failed, true, 'Expected the first analysis to fail');
+  assert.deepEqual(result.requested, ['ball-speed-angle']);
   assert.equal(result.backend, 'ffmpeg');
   assert.equal(result.model, 'yolo11n-ball');
   assert.ok(result.frameCount > 0);
