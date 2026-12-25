@@ -14,3 +14,4 @@
 - [데스크톱 자세 분석 ONNX 전환](tasks/010-pose-onnx-engine.md) · 완료
 - [Rust 테스트의 옛 경로 수정](tasks/011-stale-rust-test-paths.md) · 완료
 - [데스크톱 재생을 프레임 버퍼에 연결](tasks/012-playback-frame-buffer-plan.md) · 완료
+- [1080p 60fps 재생 끊김 수정](tasks/013-smooth-playback.md) · 완료
