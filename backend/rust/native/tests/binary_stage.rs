@@ -8,7 +8,7 @@ use cvval_native::{
 #[test]
 fn runs_shared_binary_stage_fixture() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let bytes = std::fs::read(root.join("../contracts/fixtures/binary-stage.wasm")).unwrap();
+    let bytes = std::fs::read(root.join("../../contracts/fixtures/binary-stage.wasm")).unwrap();
     let mut stage = BinaryStage::new(&bytes).unwrap();
     let frame = Frame {
         index: 0,
@@ -43,7 +43,7 @@ fn compare_package_preprocess_with_previous_implementation() {
     use std::time::Instant;
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let bytes = std::fs::read(
-        root.join("../../public/external/models/v3/yolo11n-ball/assets/prepare.wasm"),
+        root.join("../../../public/external/models/v3/yolo11n-ball/assets/prepare.wasm"),
     )
     .unwrap();
     let frame = Frame {

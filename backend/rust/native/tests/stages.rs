@@ -3,7 +3,7 @@ use cvval_native::stages::validate_stages;
 
 #[test]
 fn accepts_real_pipeline_and_rejects_invalid_connections() {
-    let source = include_str!("../../contracts/fixtures/ball-manifest.json");
+    let source = include_str!("../../../contracts/fixtures/ball-manifest.json");
     let manifest: PipelineManifest = serde_json::from_str(source).unwrap();
     validate_stages(&manifest).unwrap();
 
