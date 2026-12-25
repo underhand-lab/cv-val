@@ -8,6 +8,8 @@ import { useProcessor } from '@cv-val-ui/gui/hooks/useProcessor';
 import { useWorkspaceFiles } from './useWorkspaceFiles';
 import { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import type { PipelineResult } from '@backend/pipeline/result';
+import { useWorkspacePluginRunner } from './useWorkspacePluginRunner';
+import type { PluginRunner } from '@modules/types/plugin-runner';
 import { useWorkspaceVideoSession } from './useWorkspaceVideoSession';
 import { ALL_AVAILABLE_MODULES } from '@modules/ModuleRegistry';
 import { createBrowserCore } from '@apps/browser-analysis/browser-core';
@@ -58,6 +60,7 @@ export interface AppLogic {
   removeModule: (item: AnalysisModule<any>) => void;
   applyPluginResults: (results: Record<string, Record<string, unknown>>) => void;
   removePluginResult: (id: string) => void;
+  pluginRunner: PluginRunner;
 }
 
 export const useAppLogic = (): AppLogic => {
@@ -177,12 +180,23 @@ export const useAppLogic = (): AppLogic => {
 
   // 객체 참조를 비교하여 삭제 수행
   const removeModule = (item: AnalysisModule<any>) => setActiveModules(prev => prev.filter(m => m !== item));
-  const applyPluginResults = useCallback((results: Record<string, Record<string, unknown>>) => {
-    const analysisTools = enabledPluginResults(results) ?? {};
+  const mergePluginResults = useCallback((results: Record<string, Record<string, unknown>>) => {
+    const analysisTools = { ...processedData.getPluginResults(), ...results };
     processedData.setPluginResults(analysisTools);
     setPipelineResult(current => current && { ...current, analysisTools });
     setProcessedData(current => Object.assign(Object.create(Object.getPrototypeOf(current)), current));
   }, [processedData]);
+  // 직접 실행한 플러그인 결과는 엔진 세션에 없으므로 갱신 결과를 기존 결과에 합칩니다.
+  const applyPluginResults = useCallback((results: Record<string, Record<string, unknown>>) => {
+    mergePluginResults(enabledPluginResults(results) ?? {});
+  }, [mergePluginResults]);
+  const pluginRunner = useWorkspacePluginRunner({
+    data: processedData, pipeline: pipelineResult, isProcessing,
+    onResults: results => {
+      mergePluginResults(results);
+      setPluginErrors(current => current.filter(({ id }) => !Object.hasOwn(results, id)));
+    },
+  });
   const removePluginResult = useCallback((id: string) => {
     processedData.removePluginResult(id);
     setPipelineResult(current => current && { ...current, analysisTools: processedData.getPluginResults() });
@@ -268,6 +282,7 @@ export const useAppLogic = (): AppLogic => {
     handleEditorCandidateSelect,
     removeModule,
     applyPluginResults,
-    removePluginResult
+    removePluginResult,
+    pluginRunner
   };
 };

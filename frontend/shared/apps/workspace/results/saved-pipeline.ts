@@ -9,16 +9,20 @@ export function encodePrimaryResult(result: PipelineResult | null): string | und
     return text;
 }
 
+export function pipelineFps(pipeline: PipelineResult, fps?: number): number {
+    if (fps && fps > 0 && Number.isFinite(fps)) return fps;
+    const first = pipeline.frames[0]?.timestampUs;
+    const last = pipeline.frames.at(-1)?.timestampUs;
+    return first !== undefined && last !== undefined && last > first
+        ? ((pipeline.frames.length - 1) * 1_000_000) / (last - first) : 30;
+}
+
 export async function restoreSavedPipeline(source: string, saved: PipelineResult['analysisTools'],
     fps: number | undefined, signal: AbortSignal): Promise<PipelineResult> {
     const pipeline = await readPipelineResult(source);
     pipeline.analysisTools = { ...pipeline.analysisTools, ...saved };
-    const first = pipeline.frames[0]?.timestampUs;
-    const last = pipeline.frames.at(-1)?.timestampUs;
-    const estimated = first !== undefined && last !== undefined && last > first
-        ? ((pipeline.frames.length - 1) * 1_000_000) / (last - first) : 30;
     try {
-        return await completeSavedAnalysis(pipeline, fps && fps > 0 && Number.isFinite(fps) ? fps : estimated, signal);
+        return await completeSavedAnalysis(pipeline, pipelineFps(pipeline, fps), signal);
     } catch (error) {
         signal.throwIfAborted();
         return { ...pipeline, pluginErrors: [
