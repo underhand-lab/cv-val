@@ -5,6 +5,16 @@ import type { FrameCache } from '../../../backend/javascript/packages/cv-val/cli
 import { entryLimit, reserveFrameCache } from './frame-cache-store';
 import type { DesktopCli } from './desktop-cli';
 import type { NativeAnalysis } from './native-analysis';
+import type { ServiceVideo } from './frame-service';
+
+export function fitsFrameCache({ width, height, frameCount }: ServiceVideo) {
+  return frameCount * (width * height * 3 + 8) <= entryLimit;
+}
+
+/** Covers videos whose length was not known before saving. */
+export function isCacheLimitError(error: unknown) {
+  return error instanceof Error && error.message.endsWith('Decoded video exceeds frame cache limit');
+}
 
 /** Saves every frame to the disk cache, which stays reserved until `signal` aborts. */
 export async function saveVideo(

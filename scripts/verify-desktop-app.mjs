@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
-import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { app, ipcMain } from 'electron';
@@ -69,7 +69,7 @@ async function verify() {
       const [analysis] = await Promise.all([retry, ...lists]);
       output = {
         failed,
-        backend: ready.backend, frameCount: ready.frameCount,
+        backend: ready.backend, savedFrames: ready.savedFrames, error: ready.error, frameCount: ready.frameCount,
         frames: analysis.pipeline?.frames.length, model: analysis.pipeline?.packageId,
       };
     } finally {
@@ -84,7 +84,12 @@ async function verify() {
   assert.ok(result.frameCount > 0);
   assert.equal(result.frames, result.frameCount);
   assert.equal(result.closed, true);
-  console.log('Desktop renderer, preload, JS worker and native analysis passed');
+  assert.equal(result.error, undefined);
+  const unsaved = !!process.env.CVVAL_FRAME_CACHE_LIMIT;
+  assert.equal(result.savedFrames, unsaved ? 0 : result.frameCount);
+  const cached = await readdir(join(profile, 'frame-cache/v1')).catch(() => []);
+  assert.equal(cached.length, unsaved ? 0 : 1);
+  console.log(`Desktop renderer, preload, JS worker and native analysis passed${unsaved ? ' without saved frames' : ''}`);
 }
 
 void verify().then(() => app.quit(), error => {

@@ -7,7 +7,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { registerFrameProtocol, type FrameOwner } from './frame-protocol';
-import { saveVideo } from './save-video';
+import { fitsFrameCache, isCacheLimitError, saveVideo } from './save-video';
 import { SessionFrames } from './session-frames';
 import type { DesktopCli } from './desktop-cli';
 import type { FrameService } from './frame-service';
@@ -16,6 +16,8 @@ import type { NativeAnalysis } from './native-analysis';
 interface Session extends FrameOwner {
   id: string;
   token: string;
+  /** Path of the original video. */
+  input: string;
   completion: Promise<void>;
 }
 
@@ -84,7 +86,7 @@ export function registerVideoSessions(cli: DesktopCli, native?: NativeVideo) {
       let session: Session | undefined;
       const publish = () => {
         if (signal.aborted || session) return;
-        session = { id: randomUUID(), token: randomUUID(), partition, frames, completion, controller, requests: new Map() };
+        session = { id: randomUUID(), token: randomUUID(), input, partition, frames, completion, controller, requests: new Map() };
         sessions.set(owner, session);
         tokens.set(session.token, session);
         first.resolve(info(session));
@@ -99,15 +101,19 @@ export function registerVideoSessions(cli: DesktopCli, native?: NativeVideo) {
         notify();
         return opened;
       }).catch(() => undefined);
-      const saving = saveVideo(cli, native?.createDecoder(), input, signal,
-        count => { frames.progress(count); notify(); },
-        cache => { frames.publish(cache); publish(); });
-      const completion = saving.then(cache => {
-        frames.finish(cache);
+      const save = async () => {
+        const opened = await service;
+        if (opened && !fitsFrameCache(opened.video)) return frames.skipSaving();
+        frames.finish(await saveVideo(cli, native?.createDecoder(), input, signal,
+          count => { frames.progress(count); notify(); },
+          cache => { frames.publish(cache); publish(); }));
+      };
+      const completion = save().then(() => {
         publish();
         notify();
       }).catch(async error => {
-        frames.fail(error);
+        if (isCacheLimitError(error) && await service) frames.skipSaving();
+        else frames.fail(error);
         if (!session) await service;
         if (!session) first.reject(error);
         else notify();
@@ -116,6 +122,11 @@ export function registerVideoSessions(cli: DesktopCli, native?: NativeVideo) {
       temporary = undefined;
       if (scratch) void completion.then(async () => {
         await (await service)?.exited;
+        if (frames.unsaved) {
+          // An analysis reads the original video, so it has to end first.
+          if (!signal.aborted) await new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }));
+          await cli.sequence(async () => {});
+        }
         await rm(scratch, { recursive: true, force: true });
       }).catch(console.error);
       return await first.promise;

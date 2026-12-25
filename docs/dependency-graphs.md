@@ -57,7 +57,7 @@ flowchart TD
 flowchart TD
     CLI["독립 CLI · cv-val"] --> Native["Rust · cvval-native"]
     Main["Electron main"] -.->|service 모드| Native
-    Main -.->|frame-service 모드 · 저장 전 프레임| Native
+    Main -.->|frame-service 모드 · 저장되지 않은 프레임| Native
     Main -.->|Node.js 워커 실행| Adapter["JS CLI 어댑터 · desktop-worker"]
 
     Native --> FFmpeg["ffmpeg-next · 영상 디코딩"]
@@ -89,7 +89,7 @@ flowchart TD
 | Web, Desktop, Mobile 진입점과 모듈 별칭 | [index.html](../index.html), [vite.config.ts](../vite.config.ts), [electron.vite.config.ts](../electron.vite.config.ts), [Capacitor 설정](../frontend/mobile/capacitor.config.ts) |
 | 독립 CLI 및 Desktop 워커 빌드 | [build-cli.mjs](../scripts/build-cli.mjs) |
 
-Web과 Desktop은 [컨테이너 섹션 검사](../backend/javascript/packages/cv-val/compat/sections.ts)를 공유합니다. Desktop의 호환 파일 캐시는 단일 `.cvval`, `.cvp`, `.cvbl`, `.cvbt`의 영상과 분석 영역을 나눠 관리합니다. 영상 처리는 기존 프레임 캐시 경로를 사용합니다. 아직 저장되지 않은 프레임은 [Desktop 프레임 선택부](../frontend/desktop/electron/session-frames.ts)가 Rust `frame-service`에서 읽습니다. [Desktop 세션](../frontend/desktop/electron/compat-sessions.ts) · [백엔드 캐시](../backend/javascript/packages/cv-val/compat/session.ts) · [브라우저 파일 어댑터](../frontend/shared/packages/cv-val-ui/compat/analysis-file-converters.ts)
+Web과 Desktop은 [컨테이너 섹션 검사](../backend/javascript/packages/cv-val/compat/sections.ts)를 공유합니다. Desktop의 호환 파일 캐시는 단일 `.cvval`, `.cvp`, `.cvbl`, `.cvbt`의 영상과 분석 영역을 나눠 관리합니다. 영상 처리는 기존 프레임 캐시 경로를 사용합니다. 아직 저장되지 않은 프레임은 [Desktop 프레임 선택부](../frontend/desktop/electron/session-frames.ts)가 Rust `frame-service`에서 읽습니다. 캐시 한도를 넘는 영상은 저장하지 않으며, 분석은 [Rust 순차 디코더](../backend/rust/native/src/frame_stream.rs)에서 프레임을 받습니다. [Desktop 세션](../frontend/desktop/electron/compat-sessions.ts) · [백엔드 캐시](../backend/javascript/packages/cv-val/compat/session.ts) · [브라우저 파일 어댑터](../frontend/shared/packages/cv-val-ui/compat/analysis-file-converters.ts)
 
 TypeScript의 경로 매핑은 [Vite와 Electron Vite의 공통 별칭](../scripts/source-aliases.ts)의 기준입니다. [PR 검증](../.github/workflows/verify-pr.yml)은 분석 import 경계, Node 어댑터·브라우저·Web Worker 타입, JS·Rust의 동일 입력 검증, Web 번들과 Electron 대표 실행을 확인합니다. Electron 실행 검증은 [영상·분석 IPC 계약](../frontend/desktop/electron/video-ipc.ts)을 통해 영상 세션을 열고 분석한 뒤 닫습니다.
 

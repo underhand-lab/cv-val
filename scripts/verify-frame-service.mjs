@@ -107,6 +107,14 @@ try {
   assert.deepEqual(await failed.read(4, signal), filled(4));
   assert.equal(failed.video.frameCount, 100);
   assert.throws(() => failed.savedCache, /cache limit/);
+  const unsaved = new SessionFrames();
+  unsaved.publish(cache(5));
+  unsaved.attach(await open());
+  unsaved.skipSaving();
+  assert.equal(unsaved.error, undefined);
+  assert.equal(unsaved.saved, 0);
+  assert.equal(unsaved.video.frameCount, 100);
+  assert.deepEqual(await unsaved.read(4, signal), filled(4));
   controller.abort();
   await rest.exited;
   console.log('Frame service replies, cancellation, disk handover and fallback passed');

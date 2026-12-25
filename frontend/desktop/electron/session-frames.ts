@@ -2,9 +2,13 @@ import { open } from 'node:fs/promises';
 import { readCachedFrame, type FrameCache, type VideoSessionMetadata } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
 import type { FrameService } from './frame-service';
 
-/** Frames of one open video: from the disk cache once saved, otherwise decoded on demand. */
+/**
+ * Frames of one open video: from the disk cache once saved, otherwise decoded on demand.
+ * `complete` means that saving has ended, `unsaved` that the video is too long to be saved at all.
+ */
 export class SessionFrames {
   complete = false;
+  unsaved = false;
   error?: string;
   private cache?: FrameCache;
   private service?: FrameService;
@@ -19,11 +23,14 @@ export class SessionFrames {
 
   get video(): VideoSessionMetadata {
     const live = this.live;
-    const finished = this.complete && !(this.error && live);
+    const finished = this.complete && !(this.serviceOnly && live);
     const video = this.cache?.video ?? { ...this.service!.video,
       backend: 'ffmpeg' as const, decodingDevice: 'cpu' as const, decodingOutput: 'rgb24-cache' as const };
     return { ...video, frameCount: finished ? this.saved : Math.max(this.saved, this.service?.video.frameCount ?? 0) };
   }
+
+  /** No saved frames can be relied on any more. */
+  private get serviceOnly() { return this.unsaved || this.error !== undefined; }
 
   private get live() { return this.service && !this.service.closed ? this.service : undefined; }
 
@@ -34,9 +41,9 @@ export class SessionFrames {
 
   /** Ignored when every frame is on disk already. */
   attach(service: FrameService) {
-    if (this.complete && !this.error) { service.close(); return; }
+    if (this.complete && !this.serviceOnly) { service.close(); return; }
     this.service = service;
-    if (this.error) this.cache = undefined;
+    if (this.serviceOnly) this.cache = undefined;
     this.notify();
   }
 
@@ -57,6 +64,14 @@ export class SessionFrames {
     this.notify();
   }
 
+  /** The service keeps providing every frame. */
+  skipSaving() {
+    this.unsaved = true;
+    this.complete = true;
+    this.cache = undefined;
+    this.notify();
+  }
+
   fail(error: unknown) {
     this.error = error instanceof Error ? error.message : String(error);
     this.complete = true;
@@ -72,7 +87,7 @@ export class SessionFrames {
       if (index < this.saved) {
         const { width, height } = this.cache!.video;
         try { return (await this.readDisk('', [index], width * height * 3))[0]; }
-        catch (error) { if (!this.error || !this.live) throw error; }
+        catch (error) { if (!this.serviceOnly || !this.live) throw error; }
       } else if (live) {
         try {
           const pixels = await this.decode(live, index, signal);
