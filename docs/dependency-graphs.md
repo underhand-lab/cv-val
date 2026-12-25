@@ -23,7 +23,7 @@ flowchart TD
     Modules --> Plugins["영상 및 편집 확장 · assets/modules"]
     Modules --> GUI
     App --> GUI["분석 UI와 패널 레이아웃 · shared/packages"]
-    GUI --> PanelLayout["패널 레이아웃 소스 · panel-layout/index.ts"]
+    GUI --> PanelLayout["@underhand-lab/panel-layout"]
     App --> Common["공유 UI와 계약 · shared/shared"]
     App --> Nav["플랫폼별 내비게이션 · web / desktop / mobile"]
     App --> Core["JS 분석 데이터와 계약 · cv-val/core"]
@@ -47,7 +47,7 @@ flowchart TD
 
 공유 React 진입점은 [main.tsx](../frontend/shared/src/main.tsx)입니다. Web과 Mobile의 [Vite 설정](../vite.config.ts)과 Desktop의 [Electron 빌드 설정](../electron.vite.config.ts)이 같은 렌더러를 구성합니다. 플랫폼별 비디오 실행 경로는 [useAppLogic](../frontend/shared/apps/workspace/hooks/useAppLogic.ts)에서 선택합니다.
 
-공유 렌더러는 `@packages/panel-layout/index`로 [패널 레이아웃 소스](../frontend/shared/packages/panel-layout/index.ts)와 그 스타일을 번들링합니다. 패널 레이아웃을 독립 패키지로 설치한 앱은 [패키지 배포 진입점](../frontend/shared/packages/panel-layout/package.json)의 `dist` 산출물을 사용합니다.
+공유 렌더러는 `@underhand-lab/panel-layout`과 `@underhand-lab/panel-layout/style.css`를 번들링합니다. CV-Val은 공개 릴리스의 npm 배포 파일을 설치합니다. [panel-layout 릴리스](https://github.com/underhand-lab/panel-layout/releases)
 
 워크스페이스의 헤더 및 설정 검색, 기존 작업 버튼은 공유 명령 실행기를 호출합니다. Electron의 경로 지정 불러오기는 preload의 파일 계약으로 경로를 확인하고 기존 분석 파일 및 비디오 세션을 엽니다. Web과 Mobile은 파일 선택기를 사용합니다.
 

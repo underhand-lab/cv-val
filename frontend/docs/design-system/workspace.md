@@ -2,7 +2,7 @@
 
 ## 구조와 탭
 
-[패널 레이아웃](../../shared/packages/panel-layout/components/GenericPanelLayout.tsx)은 모듈을 그룹과 분할로 배치합니다. [패널 그룹](../../shared/packages/panel-layout/components/PanelGroup.tsx)은 탭 선택, 닫기, 추가와 활성 콘텐츠를 담당합니다. 실제 동작을 변경할 때는 탭의 선택·이동·병합·분할과 기존 저장 레이아웃을 함께 확인합니다.
+[패널 레이아웃](https://github.com/underhand-lab/panel-layout/blob/v0.1.1/components/GenericPanelLayout.tsx)은 모듈을 그룹과 분할로 배치합니다. [패널 그룹](https://github.com/underhand-lab/panel-layout/blob/v0.1.1/components/PanelGroup.tsx)은 탭 선택, 닫기, 추가와 활성 콘텐츠를 담당합니다. 실제 동작을 변경할 때는 탭의 선택·이동·병합·분할과 기존 저장 레이아웃을 함께 확인합니다.
 
 현재 탭 바는 위쪽 4px 여백, 탭 간 4px 간격과 가로 스크롤을 사용합니다. 탭은 `6px 12px` 안쪽 여백과 위쪽 5px 모서리를 가집니다. 활성 탭은 `box` 배경, 굵은 글자와 불투명도 1을 사용해 콘텐츠와 연결되고 비활성 탭은 `surface`와 0.6 불투명도를 사용합니다. 콘텐츠 우상단 모서리는 10px입니다. 추가·닫기 아이콘은 `currentColor`를 사용합니다.
 
@@ -10,7 +10,7 @@
 
 ## 분할과 오버레이
 
-[분할 손잡이](../../shared/packages/panel-layout/components/ResizeHandle.tsx)의 시각 간격은 4px, 입력 영역은 12px입니다. 강조선은 primary 색상과 10px 반경을 사용하며 호버 진입·이탈에 300ms 불투명도 전환을 적용합니다. 동작 줄이기 설정에서는 전환하지 않습니다. 탭 드롭 미리보기는 primary를 0.2 불투명도로 해당 영역에 표시합니다.
+[분할 손잡이](https://github.com/underhand-lab/panel-layout/blob/v0.1.1/components/ResizeHandle.tsx)의 시각 간격은 4px, 입력 영역은 12px입니다. 강조선은 primary 색상과 10px 반경을 사용하며 호버 진입·이탈에 300ms 불투명도 전환을 적용합니다. 동작 줄이기 설정에서는 전환하지 않습니다. 탭 드롭 미리보기는 primary를 0.2 불투명도로 해당 영역에 표시합니다.
 
 공용 팝업이 열리면 분할 강조선을 숨기고 좌우 분할 조정을 잠급니다. 팝업, 프레임 및 드래그 입력이 겹치는 부분은 플랫폼별로 실제 입력을 검증해야 합니다. 호버에만 의존하는 표시가 터치와 키보드에서 충분한지 별도 검토가 필요합니다.
 

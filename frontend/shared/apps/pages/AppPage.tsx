@@ -27,7 +27,7 @@ import { useWorkspaceCommands } from '@apps/workspace/commands/useWorkspaceComma
 import PoloHeader, { type PoloAction } from '@apps/workspace/components/PoloHeader';
 import PoloFavorites, { moduleFavoriteId, usePoloFavorites } from '@apps/workspace/components/PoloFavorites';
 import { poloPanelRegistry, poloPanelTypes, usePoloPanelContent, type PoloPanelType } from '@apps/workspace/components/PoloPanelContent';
-import type { GenericPanelLayoutHandle } from '@packages/panel-layout/index';
+import type { GenericPanelLayoutHandle } from '@underhand-lab/panel-layout';
 import type { AnalysisModule } from '@modules/types/analysis-module';
 
 import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/workspace/hooks/useAppLogic';

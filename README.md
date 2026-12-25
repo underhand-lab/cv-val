@@ -39,7 +39,6 @@ frontend/
   shared/src/                             # React 시작점과 앱 라우팅
   shared/apps/                            # 기능·화면·모델 UI·공용 브리지
   shared/packages/cv-val-ui/gui/            # 분석 UI와 브라우저 어댑터
-  shared/packages/panel-layout/           # 재사용 패널 레이아웃
   shared/shared/                          # 공용 UI·서비스·유틸리티
   desktop/electron/                       # Electron main/preload·IPC
   desktop/navigation/                     # Desktop 전용 UI

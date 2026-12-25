@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AnalysisModule } from '@modules/types/analysis-module';
-import type { GenericPanelLayoutHandle } from '@packages/panel-layout/index';
+import type { GenericPanelLayoutHandle } from '@underhand-lab/panel-layout';
 import { setGlobalFont, setThemeMode } from '@shared/bridges/UIBridge';
 import { saveBlobWithResult } from '@shared/utils/save-blob';
 import { desktopWorkspaceFiles } from '@shared/workspace-files';
