@@ -12,3 +12,4 @@
 - [자세 패키지 전·후처리 분리 검토](tasks/008-pose-stage-separation.md) · 검토 완료, 구현 전
 - [자세 모델 ONNX 변환 측정](tasks/009-pose-onnx-measurement.md) · 측정 완료, 적용 전
 - [데스크톱 자세 분석 ONNX 전환](tasks/010-pose-onnx-engine.md) · 완료
+- [Rust 테스트의 옛 경로 수정](tasks/011-stale-rust-test-paths.md) · 완료
