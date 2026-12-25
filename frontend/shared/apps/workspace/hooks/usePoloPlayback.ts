@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FramePlayer } from '../playback/frame-player';
 import type { AppLogic } from './useAppLogic';
 
 const playbackRates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -9,23 +10,37 @@ export function usePoloPlayback({ processedData, pipelineResult, currentIdx, set
     const [rateIndex, setRateIndex] = useState(normalRateIndex);
     const rate = playbackRates[rateIndex];
     const currentIdxRef = useRef(currentIdx);
-    useEffect(() => { currentIdxRef.current = currentIdx; }, [currentIdx]);
+    const dataRef = useRef(processedData);
+    const playerRef = useRef<FramePlayer | undefined>(undefined);
+    useEffect(() => { dataRef.current = processedData; }, [processedData]);
+    useEffect(() => {
+        currentIdxRef.current = currentIdx;
+        playerRef.current?.moved(currentIdx);
+    }, [currentIdx]);
 
     const frames = processedData.getRawImgList(0);
     const metadata = processedData.getVideoMetadata(0);
     const frameCount = pipelineResult?.frames.length ?? processedData.getFrameCnt();
     useEffect(() => {
         if (!playing || !frames?.length) return;
-        const interval = setInterval(() => {
-            const next = currentIdxRef.current + 1;
-            if (next < frames.length) {
-                currentIdxRef.current = next;
-                setCurrentIdx(next);
-            } else if (!metadata?.decoding) {
-                setPlaying(false);
-            }
-        }, 1000 / ((metadata?.fps || 30) * rate));
-        return () => clearInterval(interval);
+        const player = playerRef.current = new FramePlayer({
+            index: currentIdxRef.current,
+            rate: (metadata?.fps || 30) * rate,
+            frameCount: () => frames.length,
+            growing: () => !!metadata?.decoding,
+            acquire: (index, signal) => dataRef.current.acquireVideoFrame(index, signal),
+            show: setCurrentIdx,
+            ended: () => setPlaying(false),
+        });
+        let request = requestAnimationFrame(function tick(now) {
+            request = requestAnimationFrame(tick);
+            player.tick(now);
+        });
+        return () => {
+            cancelAnimationFrame(request);
+            player.stop();
+            playerRef.current = undefined;
+        };
     }, [playing, frames, metadata, rate, setCurrentIdx]);
 
     const seek = (index: number) => {

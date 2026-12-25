@@ -6,6 +6,9 @@ export function getDesktopVideo() {
     return api?.video && api.analysis ? api as VideoCore : undefined;
 }
 
+/** Room for the frames playback loads ahead and the ones on screen. */
+const maxEntries = 8;
+
 export function createDesktopFrameReader(api: VideoCore['video'], session: VideoSessionInfo) {
     const { width, height, frameCount, id, frameToken } = session;
     const images: ImageBitmap[] = new Array(frameCount);
@@ -35,18 +38,17 @@ export function createDesktopFrameReader(api: VideoCore['video'], session: Video
         if (frame instanceof ImageBitmap) return frame;
         if (frame.length !== width * height * 3) throw new Error('Invalid RGB frame length');
         const image = new ImageData(width, height);
-        for (let from = 0, to = 0; from < frame.length; from += 3, to += 4) {
-            image.data[to] = frame[from];
-            image.data[to + 1] = frame[from + 1];
-            image.data[to + 2] = frame[from + 2];
-            image.data[to + 3] = 255;
+        // Writing whole little-endian RGBA pixels is faster than writing each channel.
+        const pixels = new Uint32Array(image.data.buffer);
+        for (let from = 0, to = 0; to < pixels.length; from += 3, to++) {
+            pixels[to] = 0xff000000 | frame[from + 2] << 16 | frame[from + 1] << 8 | frame[from];
         }
         return createImageBitmap(image);
     }
 
     async function read(index: number, signal?: AbortSignal): Promise<VideoFrameLease> {
         if (!Number.isSafeInteger(index) || index < 0 || index >= images.length) throw new Error('Video frame is unavailable');
-        while (!entries.has(index) && entries.size >= 5) {
+        while (!entries.has(index) && entries.size >= maxEntries) {
             controller.signal.throwIfAborted();
             const evict = [...entries].find(([, entry]) => entry.refs === 0);
             if (evict) {
