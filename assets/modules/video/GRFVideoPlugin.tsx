@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useGRFFrame, GRFSettings } from "./pose/hooks/useGRFFrame";
+import { grfRequirements, useGRFFrame, GRFSettings } from "./pose/hooks/useGRFFrame";
 
 import { Div, InputNumber, InputCheckbox }
     from '@shared/bridges/UIBridge.ts';
@@ -17,6 +17,7 @@ export class GRFVideoPlugin extends VideoModulePlugin<GRFSettings> {
     type = 'grf-video';
     title = 'grf-video'; // Use ID as title for translation key lookup
     defaultSettings = defaultSettings;
+    requires = grfRequirements;
 
     locales = {
         en: {

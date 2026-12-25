@@ -29,6 +29,7 @@ import PoloFavorites, { moduleFavoriteId, usePoloFavorites } from '@apps/workspa
 import { poloPanelRegistry, poloPanelTypes, usePoloPanelContent, type PoloPanelType } from '@apps/workspace/components/PoloPanelContent';
 import type { GenericPanelLayoutHandle } from '@underhand-lab/panel-layout';
 import type { AnalysisModule } from '@modules/types/analysis-module';
+import { PluginRunnerContext } from '@modules/types/plugin-runner';
 
 import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/workspace/hooks/useAppLogic';
 import { usePoloModuleCatalog } from '@apps/workspace/hooks/usePoloModuleCatalog';
@@ -166,6 +167,7 @@ const AppPage: React.FC = () => {
 					onAdd={addToPanel} onExecute={execute} onDismissSearch={finishModuleRequest} />}
 				toolButtons={searchModules.map(({ id, name }) => ({ name: `${name} ${t('common.add', '추가')}`, action: () => execute(['Module.Add', id]) }))}
 			/>
+			<PluginRunnerContext.Provider value={logic.pluginRunner}>
 			<PanelModuleContainer
 				modules={logic.activeModules}
 				moduleRegistry={moduleRegistry}
@@ -184,6 +186,7 @@ const AppPage: React.FC = () => {
 				onReorderModules={logic.setActiveModules}
 				onAddModule={requestModule}
 			/>
+			</PluginRunnerContext.Provider>
 			<PoloPlayback data={logic.processedData} index={logic.currentIdx} playing={playback.playing} speed={playback.speed}
 				onPrevious={playback.previous} onTogglePlay={playback.toggle} onNext={playback.next}
 				frameCount={playback.frameCount} onSeek={playback.seek}

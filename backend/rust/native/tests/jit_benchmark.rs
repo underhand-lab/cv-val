@@ -22,7 +22,7 @@ fn compare_compiled_package_wasm() {
     }
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let bytes = std::fs::read(
-        root.join("../../public/external/models/v3/yolo11n-ball/assets/prepare.wasm"),
+        root.join("../../../public/external/models/v3/yolo11n-ball/assets/prepare.wasm"),
     )
     .unwrap();
     let frame = Frame {

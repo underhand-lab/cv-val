@@ -23,6 +23,7 @@ export class TrackBallVideoPlugin extends VideoModulePlugin<TrackBallSettings> {
     type = 'track-ball-video';
     title = 'track-ball-video'; // Use ID as title for translation key lookup
     defaultSettings = defaultSettings;
+    requires = { targets: ['ball'] };
 
     locales = {
         en: {

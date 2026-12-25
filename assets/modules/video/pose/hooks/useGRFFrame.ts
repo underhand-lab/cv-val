@@ -5,6 +5,10 @@ import { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import featureName from '@cv-val-ui/compat/pose/constant';
 import { PoseData } from '@cv-val-ui/compat/pose/core/pose-data';
 
+const grfPlugin = { id: 'pose-grf', legacyTool: { type: 'pose', name: 'grf' } };
+
+export const grfRequirements = { targets: [featureName], plugins: [grfPlugin] };
+
 export interface GRFSettings {
     showGRF: boolean;
     grfScale: number;
@@ -45,9 +49,9 @@ export function drawGRF(
     poseData: PoseData,
     options: GRFSettings
 ) {
-    const wasm = data.getPluginResult('pose-grf');
+    const wasm = data.getPluginResult(grfPlugin.id);
     const values = wasm?.values as Record<string, (number | null)[]> | undefined;
-    const legacy = values ? undefined : data.getAnalysisTool('pose', 'grf')?.getResult(idx);
+    const legacy = values ? undefined : data.getAnalysisTool(grfPlugin.legacyTool.type, grfPlugin.legacyTool.name)?.getResult(idx);
     const leftGRF = values ? values.Left_GRF_N?.[idx] : legacy?.Left_GRF_N;
     const rightGRF = values ? values.Right_GRF_N?.[idx] : legacy?.Right_GRF_N;
     const landmarks2d = poseData.getLandmarks2dList(0)[idx];

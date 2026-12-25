@@ -258,7 +258,7 @@ export function createBrowserCore(): VideoCore {
                     const pipeline = await runBrowserPipeline(model,
                         index => waitForFrame(current, index, controller.signal),
                         (count, provider) => progresses.forEach(report => report(count, provider)), controller.signal);
-                    return { results: pipeline.frames, pipeline, sessionId: id };
+                    return { results: pipeline.frames, pipeline, pluginErrors: pipeline.pluginErrors, sessionId: id };
                 } catch (error) {
                     if (error instanceof Event) throw new Error(errorMessage(error, `Analysis failed for model ${model}`), { cause: error });
                     throw error;

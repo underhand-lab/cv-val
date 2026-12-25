@@ -1,7 +1,7 @@
 import type { VideoReply } from './video-ipc';
 import { handleVideoRequest, sendVideoEvent } from './video-ipc-main';
 import { videoIpc } from './video-ipc';
-import { registerVideoSessions } from './video-sessions';
+import { registerVideoSessions, type NativeVideo } from './video-sessions';
 import { app, ipcMain } from 'electron';
 import { openFrameDirectory } from '../../../backend/javascript/packages/cv-val/cli/native/frame-manifest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -11,8 +11,8 @@ import type { DesktopCli } from './desktop-cli';
 import type { NativeAnalysis } from './native-analysis';
 import { publishCacheEnd, type FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
 
-export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown>; legacy?: boolean }) {
-  const getVideo = registerVideoSessions(cli, native?.legacy ? undefined : native?.createDecoder);
+export function registerAnalysis(cli: DesktopCli, native?: NativeVideo & { client: NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown>; legacy?: boolean }) {
+  const getVideo = registerVideoSessions(cli, native?.legacy ? undefined : native);
   const jobs = new Map<number, AbortController>();
   ipcMain.on(videoIpc.cancelAnalysis, event => jobs.get(event.sender.id)?.abort());
   handleVideoRequest(videoIpc.run, async (event, input, type, model, disabledPlugins: unknown = []) => {
@@ -43,12 +43,12 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
           void session.completion.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
         });
         getVideo(sender.id, session.id);
-        if (session.error) throw new Error(session.error);
-        cache = native?.legacy ? (await openFrameDirectory(path.dirname(session.cache.file), signal)).cache : session.cache;
+        const saved = session.frames.unsaved ? undefined : session.frames.savedCache;
+        cache = saved && native?.legacy ? (await openFrameDirectory(path.dirname(saved.file), signal)).cache : saved;
       }
       let inputPath: string;
       if (session) {
-        inputPath = cache!.file;
+        inputPath = cache?.file ?? session.input;
       } else if (typeof input === 'string') {
         if (!path.isAbsolute(input)) throw new Error('Expected an absolute video path');
         inputPath = input;
@@ -62,9 +62,7 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
         : path.join(app.getAppPath(), 'public/external/models');
       const progress = (current: number) => { if (!sender.isDestroyed()) sendVideoEvent(sender, videoIpc.progress, current); };
       if (native) {
-        await native.ensurePlugins();
-
-        if (!cache) {
+        if (!cache && !session) {
           temporary ??= await mkdtemp(path.join(tmpdir(), 'cv-val-video-'));
           const decoder = native.createDecoder();
           try { cache = await decoder.request<FrameCache>({ op: 'open-video', input: inputPath, cachePath: path.join(temporary, 'frames.rgb') }, controller.signal); }
@@ -73,11 +71,13 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
         const source = cache;
         return await cli.sequence(async () => {
           controller.signal.throwIfAborted();
-          const marker = native.legacy && source.complete ? source.file + '.end' : undefined;
-          if (marker) await publishCacheEnd(source.file);
+          await native.ensurePlugins();
+          const marker = native.legacy && source?.complete ? source.file + '.end' : undefined;
+          if (marker) await publishCacheEnd(source!.file);
           try {
             return await native.client.request({ op: 'analyze-cache', model, modelRoot: native.modelRoot,
-              storeRoot: native.storeRoot, disabledPlugins, cache: source, sessionId: session?.id }, controller.signal, progress, undefined,
+              storeRoot: native.storeRoot, disabledPlugins, sessionId: session?.id,
+              ...(source ? { cache: source } : { input: inputPath, frameCount: session!.frames.video.frameCount }) }, controller.signal, progress, undefined,
               (id, state) => { if (!sender.isDestroyed()) sendVideoEvent(sender, videoIpc.pluginStatus, { id, state }); });
           } finally {
             if (marker) await rm(marker, { force: true });

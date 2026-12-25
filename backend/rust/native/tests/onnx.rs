@@ -15,7 +15,7 @@ fn runs_builtin_ball_model_on_cpu() {
     OnnxSession::initialize_runtime(&PathBuf::from(library)).unwrap();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let model =
-        fs::read(root.join("../../public/external/models/v3/yolo11n-ball/assets/model.onnx"))
+        fs::read(root.join("../../../public/external/models/v3/yolo11n-ball/assets/model.onnx"))
             .unwrap();
     let mut session = OnnxSession::open(&model).unwrap();
     assert_eq!(session.inputs(), ["x:0"]);
@@ -80,7 +80,7 @@ fn runs_builtin_ball_model_on_cpu() {
         &output.values[..4]
     );
     let mut mapper = cvval_native::mapper::Mapper::new(
-        &fs::read(root.join("../../public/external/models/v3/yolo11n-ball/assets/map.wasm"))
+        &fs::read(root.join("../../../public/external/models/v3/yolo11n-ball/assets/map.wasm"))
             .unwrap(),
     )
     .unwrap();
@@ -100,7 +100,7 @@ fn runs_builtin_ball_model_on_cpu() {
     ));
     drop(cache);
     let mut pipeline = cvval_native::onnx_pipeline::OnnxPipeline::open(
-        &root.join("../../public/external/models/v3/yolo11n-ball"),
+        &root.join("../../../public/external/models/v3/yolo11n-ball"),
     )
     .unwrap();
     let mut cache = FrameCache::new(
@@ -145,7 +145,7 @@ fn runs_builtin_ball_model_on_cpu() {
         )
         .unwrap();
     let verified = cvval_native::package::open_package(
-        &root.join("../../public/external/models/v3/yolo11n-ball"),
+        &root.join("../../../public/external/models/v3/yolo11n-ball"),
         &std::collections::BTreeMap::new(),
     )
     .unwrap();
@@ -215,7 +215,7 @@ fn runs_builtin_ball_model_on_cpu() {
     fs::write(path.join("timestamps"), 12.5_f64.to_le_bytes()).unwrap();
     fs::write(path.join("frames"), vec![64; 4 * 2 * 3]).unwrap();
     let mut bat = cvval_native::onnx_pipeline::OnnxPipeline::open(
-        &root.join("../../public/external/models/v3/yolo11n-bat"),
+        &root.join("../../../public/external/models/v3/yolo11n-bat"),
     )
     .unwrap();
     let mut cache = FrameCache::new(
@@ -242,7 +242,7 @@ fn runs_builtin_ball_model_on_cpu() {
     assert_eq!(bat_frames[0].1, "bat");
     drop(cache);
     let mut medium = cvval_native::onnx_pipeline::OnnxPipeline::open(
-        &root.join("../../public/external/models/v3/yolo11m-ball"),
+        &root.join("../../../public/external/models/v3/yolo11m-ball"),
     )
     .unwrap();
     let mut cache = FrameCache::new(
@@ -271,7 +271,7 @@ fn runs_builtin_ball_model_on_cpu() {
     drop(cache);
     let package_root = path.join("package");
     fs::create_dir_all(package_root.join("assets")).unwrap();
-    let source = root.join("../../public/external/models/v3/yolo11n-ball");
+    let source = root.join("../../../public/external/models/v3/yolo11n-ball");
     fs::copy(
         source.join("manifest.json"),
         package_root.join("manifest.json"),

@@ -1,4 +1,6 @@
 import { useVideoFrame } from './video/hooks/useVideoFrame';
+import { OverlayRequirementNotice, overlayRequirementLocales } from './video/OverlayRequirementNotice';
+import type { OverlayRequirements } from './video/overlay-requirements';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import CanvasRenderer, { CanvasRendererHandle }
     from "@shared/components/ui-brick/react-web/custom/CanvasRenderer";
@@ -17,6 +19,8 @@ export abstract class VideoModulePlugin<TSettings, TContext = any> {
     abstract title: string;
     abstract defaultSettings: TSettings;
     locales?: Record<string, any>;
+    /** 오버레이를 그리는 데 필요한 분석 결과 */
+    requires?: OverlayRequirements;
 
     /**
      * 오버레이 그리기에 필요한 상태나 훅을 관리합니다.
@@ -181,6 +185,7 @@ export function createVideoModule(
                 {plugins.map(p => (
                     <React.Fragment key={p.type}> 
                         <Toggle title={t(`analysisTools.${p.type}`, p.title) as string}>
+                            <OverlayRequirementNotice data={data} requires={p.requires} />
                             {p.getSettingComponent({
                                 ...props,
                                 settings: settings[p.type] ?? p.defaultSettings,
@@ -204,10 +209,12 @@ export function createVideoModule(
     // 플러그인들의 로케일 정보를 하나로 통합
     const aggregatedLocales: Record<string, any> = {
         en: {
+            ...overlayRequirementLocales.en,
             analysisTools: { "common-video": "Video" },
             settings: { showBackground: "Show Background Image" }
         },
         ko: {
+            ...overlayRequirementLocales.ko,
             analysisTools: { "common-video": "동영상" },
             settings: { showBackground: "배경 이미지 표시" }
         }

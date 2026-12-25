@@ -1,3 +1,4 @@
+use crate::frame_stream::FrameStream;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
@@ -19,6 +20,27 @@ pub struct Frame {
     pub index: u64,
     pub timestamp_ms: f64,
     pub pixels: Vec<u8>,
+}
+
+/// Frames read once in order, from the disk cache or straight from a decoder.
+pub trait FrameSource {
+    /// `end_marker` only applies to a cache that is still being written.
+    fn wait_next(&mut self, end_marker: &Path, cancelled: &AtomicBool) -> io::Result<CacheEvent>;
+}
+
+impl FrameSource for FrameCache {
+    fn wait_next(&mut self, end_marker: &Path, cancelled: &AtomicBool) -> io::Result<CacheEvent> {
+        FrameCache::wait_next(self, end_marker, cancelled)
+    }
+}
+
+impl FrameSource for FrameStream {
+    fn wait_next(&mut self, _: &Path, cancelled: &AtomicBool) -> io::Result<CacheEvent> {
+        Ok(match self.next(cancelled)? {
+            Some(frame) => CacheEvent::Frame(frame),
+            None => CacheEvent::End,
+        })
+    }
 }
 
 pub struct FrameCache {

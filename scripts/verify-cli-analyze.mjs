@@ -11,8 +11,8 @@ const env = { ...process.env, CV_VAL_MODEL_STORE: modelStore, PATH: '' };
 const executable = path.join(root, 'out/cli', process.platform === 'win32' ? 'cv-val.exe' : 'cv-val');
 const input = path.join(root, 'scripts/fixtures/cli-video.webm');
 
-function run(args, success = true) {
-  const result = spawnSync(executable, [...args, '--json'], { cwd: temp, env, encoding: 'utf8' });
+function run(args, success = true, settings = {}) {
+  const result = spawnSync(executable, [...args, '--json'], { cwd: temp, env: { ...env, ...settings }, encoding: 'utf8' });
   if (result.error) throw result.error;
   assert.equal(result.signal, null, `CLI ${args[0]} terminated by ${result.signal}\n${result.stderr}`);
   assert.equal(result.status === 0, success,
@@ -62,6 +62,15 @@ async function verifyFrameDirectories() {
   assert.deepEqual(directory.frames, video.frames);
   assert.equal(directory.frames.length, frameCount);
   assert.equal(run(['analyze', '--input', explicit, '--type', 'ball', '--frames-dir', 'unused'], false).error.code, 'INVALID_FRAMES_DIR');
+
+  // A video over the cache limit is analyzed without saving its frames, unless they were asked for.
+  const limited = { CVVAL_FRAME_CACHE_LIMIT: '1000' };
+  await cp(input, path.join(temp, 'long.webm'));
+  const long = ['analyze', '--input', 'long.webm', '--type', 'ball'];
+  const longResult = run(long, true, limited);
+  assert.deepEqual(JSON.parse(await readFile(longResult.outputs[0], 'utf8')).frames, video.frames);
+  await assert.rejects(readFile(path.join(temp, 'long.webm.frames/manifest.json')), { code: 'ENOENT' });
+  assert.match(run([...long, '--frames-dir', 'long.frames'], false, limited).error.message, /exceeds frame cache limit/);
 
   const corrupt = path.join(temp, 'corrupt.frames');
   await cp(explicit, corrupt, { recursive: true });

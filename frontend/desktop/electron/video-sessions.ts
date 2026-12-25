@@ -2,29 +2,31 @@ import { handleVideoRequest, sendVideoEvent } from './video-ipc-main';
 import { videoIpc } from './video-ipc';
 import { registerCompatibilitySessions } from './compat-sessions';
 import { app, ipcMain, session as electronSession, type Session as ElectronSession, type WebContents } from 'electron';
-import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { sourceHash } from '../../../backend/javascript/packages/cv-val/cli/native/frame-directory';
-import { decoderProfile } from '../../../backend/javascript/packages/cv-val/cli/native/frame-manifest';
-import { readCachedFrame, type FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
-import { entryLimit, reserveFrameCache } from './frame-cache-store';
+import { registerFrameProtocol, type FrameOwner } from './frame-protocol';
+import { fitsFrameCache, isCacheLimitError, saveVideo } from './save-video';
+import { SessionFrames } from './session-frames';
 import type { DesktopCli } from './desktop-cli';
+import type { FrameService } from './frame-service';
 import type { NativeAnalysis } from './native-analysis';
 
-interface Session {
+interface Session extends FrameOwner {
   id: string;
   token: string;
-  partition: ElectronSession;
-  cache: FrameCache;
-  controller: AbortController;
+  /** Path of the original video. */
+  input: string;
   completion: Promise<void>;
-  complete: boolean;
-  error?: string;
 }
 
-export function registerVideoSessions(cli: DesktopCli, createNative?: () => NativeAnalysis) {
+export interface NativeVideo {
+  createDecoder: () => NativeAnalysis;
+  openFrames: (input: string, signal: AbortSignal) => Promise<FrameService>;
+}
+
+export function registerVideoSessions(cli: DesktopCli, native?: NativeVideo) {
   const sessions = new Map<number, Session>();
   const tokens = new Map<string, Session>();
   const opening = new Map<number, AbortController>();
@@ -42,41 +44,14 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
     if (!session || session.id !== id) throw new Error('The video session is closed');
     return session;
   }
-  function info(session: Session) {
-    return { id: session.id, frameToken: session.token, ...session.cache.video, complete: session.complete, error: session.error };
+  function info({ id, token, frames }: Session) {
+    return { id, frameToken: token, ...frames.video, savedFrames: frames.saved, complete: frames.complete, error: frames.error };
   }
 
   function registerProtocol(partition: ElectronSession) {
     if (partitions.has(partition)) return;
     partitions.add(partition);
-    const headers = { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' };
-    partition.protocol.handle('cvval-frame', async request => {
-      const url = new URL(request.url);
-      const match = /^\/([0-9a-f-]+)\/(0|[1-9]\d*)$/.exec(url.pathname);
-      const session = match && tokens.get(match[1]);
-      if (request.method !== 'GET' || url.host !== 'cache' || !session || session.partition !== partition) {
-        return new Response(null, { status: 404, headers });
-      }
-      const index = Number(match[2]);
-      if (!Number.isSafeInteger(index) || index >= session.cache.video.frameCount) return new Response(null, { status: 404, headers });
-      try {
-        const pixels = new Uint8Array(session.cache.video.width * session.cache.video.height * 3);
-        const file = session.cache.file;
-        const handle = await open(file, 'r').catch(async error => {
-          if (error.code !== 'ENOENT' || (file === session.cache.file && session.complete)) throw error;
-          await session.completion;
-          if (session.error) throw new Error(session.error);
-          return open(session.cache.file, 'r');
-        });
-        try { await readCachedFrame(handle, pixels, index); } finally { await handle.close(); }
-        session.controller.signal.throwIfAborted();
-        return new Response(pixels, { headers: {
-          ...headers, 'Content-Type': 'application/octet-stream',
-        } });
-      } catch {
-        return new Response(null, { status: 404, headers });
-      }
-    });
+    registerFrameProtocol(partition, token => tokens.get(token));
   }
 
   registerProtocol(electronSession.defaultSession);
@@ -87,6 +62,7 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
     const owner = sender.id;
     if (opening.has(owner)) throw new Error('Video is already opening');
     const controller = new AbortController();
+    const { signal } = controller;
     opening.set(owner, controller);
     const partition = sender.session;
     registerProtocol(partition);
@@ -99,71 +75,66 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
     }
     close(owner);
     let temporary: string | undefined;
-    let release: (() => void) | undefined;
-    const first = Promise.withResolvers<ReturnType<typeof info>>();
-    let session: Session | undefined;
     try {
       if (typeof source !== 'string') temporary = await mkdtemp(path.join(tmpdir(), 'cvval-video-'));
       const input = typeof source === 'string' ? source : path.join(temporary!, 'video');
-      if (typeof source !== 'string') await writeFile(input, source, { signal: controller.signal });
-      const decoder = createNative?.();
-      const engine = decoder ? 'ffmpeg' : 'mediabunny';
-      const hash = await sourceHash(input, controller.signal);
-      const profile = decoder?.profile ?? decoderProfile;
-      const key = engine + '-' + createHash('sha256').update(hash).update(profile).digest('hex');
-      const reservation = await reserveFrameCache(key);
-      release = reservation.release;
-      controller.signal.throwIfAborted();
+      if (typeof source !== 'string') await writeFile(input, source, { signal });
+      signal.throwIfAborted();
+
+      const frames = new SessionFrames();
+      const first = Promise.withResolvers<ReturnType<typeof info>>();
+      let session: Session | undefined;
+      const publish = () => {
+        if (signal.aborted || session) return;
+        session = { id: randomUUID(), token: randomUUID(), input, partition, frames, completion, controller, requests: new Map() };
+        sessions.set(owner, session);
+        tokens.set(session.token, session);
+        first.resolve(info(session));
+      };
       const notify = () => {
         if (session && !sender.isDestroyed() && sessions.get(owner) === session) sendVideoEvent(sender, videoIpc.update, info(session));
       };
-      const progress = (count: number) => {
-        if (!session) return;
-        session.cache.video.frameCount = count;
+      // The saved frames alone are enough, so a video the service cannot index still opens.
+      const service = native?.openFrames(input, signal).then(opened => {
+        frames.attach(opened);
+        publish();
         notify();
+        return opened;
+      }).catch(() => undefined);
+      const save = async () => {
+        const opened = await service;
+        if (opened && !fitsFrameCache(opened.video)) return frames.skipSaving();
+        frames.finish(await saveVideo(cli, native?.createDecoder(), input, signal,
+          count => { frames.progress(count); notify(); },
+          cache => { frames.publish(cache); publish(); }));
       };
-      const ready = (cache: FrameCache) => {
-        if (controller.signal.aborted || session) return;
-        session = { id: randomUUID(), token: randomUUID(), partition, cache, completion, controller, complete: !!cache.complete };
-        sessions.set(owner, session);
-        tokens.set(session.token, session);
-        const retained = release;
-        release = undefined;
-        controller.signal.addEventListener('abort', () => {
-          void cli.sequence(async () => { await completion; retained?.(); }).catch(console.error);
-        }, { once: true });
-        first.resolve(info(session));
-      };
-      const request = { op: 'save-video' as const, input, cachePath: reservation.directory, maxBytes: entryLimit, sourceSha256: hash };
-      const work = decoder
-        ? decoder.request<FrameCache>(request, controller.signal, progress, ready)
-        : cli.run<FrameCache>(request, { signal: controller.signal }, progress, ready);
+      const completion = save().then(() => {
+        publish();
+        notify();
+      }).catch(async error => {
+        if (isCacheLimitError(error) && await service) frames.skipSaving();
+        else frames.fail(error);
+        if (!session) await service;
+        if (!session) first.reject(error);
+        else notify();
+      });
       const scratch = temporary;
       temporary = undefined;
-      const completion = work.then(async cache => {
-        controller.signal.throwIfAborted();
-        await reservation.complete(cache.video.frameCount * (cache.video.width * cache.video.height * 3 + 8));
-        controller.signal.throwIfAborted();
-        ready(cache);
-        if (!session) throw new Error('No video frame was published');
-        session.cache = cache;
-        session.complete = true;
-        notify();
-      }).catch(error => {
-        if (!session) first.reject(error);
-        else {
-          session.error = error instanceof Error ? error.message : String(error);
-          session.complete = true;
-          notify();
+      if (scratch) void completion.then(async () => {
+        await (await service)?.exited;
+        if (frames.unsaved) {
+          // An analysis reads the original video, so it has to end first.
+          if (!signal.aborted) await new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }));
+          await cli.sequence(async () => {});
         }
-      }).finally(async () => {
-        decoder?.close();
-        if (scratch) await rm(scratch, { recursive: true, force: true }).catch(console.error);
-      });
+        await rm(scratch, { recursive: true, force: true });
+      }).catch(console.error);
       return await first.promise;
+    } catch (error) {
+      controller.abort(error);
+      throw error;
     } finally {
       opening.delete(owner);
-      release?.();
       if (temporary) await rm(temporary, { recursive: true, force: true });
     }
   }
@@ -171,31 +142,25 @@ export function registerVideoSessions(cli: DesktopCli, createNative?: () => Nati
     const session = get(owner, id);
     await session.completion;
     get(owner, id);
-    if (session.error) throw new Error(session.error);
+    if (session.frames.error) throw new Error(session.frames.error);
     return info(session);
   }
   registerCompatibilitySessions(openVideo, waitVideo, close);
   handleVideoRequest(videoIpc.open, ({ sender }, source) => openVideo(sender, source));
   ipcMain.on(videoIpc.cancel, ({ sender }) => opening.get(sender.id)?.abort());
   ipcMain.on(videoIpc.close, ({ sender }, id: string) => close(sender.id, id));
+  ipcMain.on(videoIpc.cancelFrame, ({ sender }, id: string, request: string) => {
+    const session = sessions.get(sender.id);
+    if (session?.id === id) session.requests.get(request)?.abort();
+  });
   handleVideoRequest(videoIpc.wait, ({ sender }, id: string) => waitVideo(sender.id, id));
   handleVideoRequest(videoIpc.info, ({ sender }, id: string) => info(get(sender.id, id)));
   handleVideoRequest(videoIpc.frameTime, async ({ sender }, id: string, index: number) => {
-    const session = get(sender.id, id);
-    if (!Number.isSafeInteger(index) || index < 0 || index >= session.cache.video.frameCount) throw new Error('Invalid frame index');
-    if (index === 0) return 0;
-    const cacheFile = session.cache.file;
-    await using file = await open(cacheFile + '.pts', 'r').catch(async error => {
-      if (error.code !== 'ENOENT' || (cacheFile === session.cache.file && session.complete)) throw error;
-      await session.completion;
-      if (session.error) throw new Error(session.error);
-      return open(session.cache.file + '.pts', 'r');
-    });
-    const first = Buffer.alloc(8);
-    const current = Buffer.alloc(8);
-    await Promise.all([readCachedFrame(file, first, 0), readCachedFrame(file, current, index)]);
-    session.controller.signal.throwIfAborted();
-    return (current.readDoubleLE() - first.readDoubleLE()) / 1000;
+    const { frames, controller } = get(sender.id, id);
+    if (!Number.isSafeInteger(index) || index < 0 || index >= frames.video.frameCount) throw new Error('Invalid frame index');
+    const seconds = await frames.time(index, controller.signal);
+    controller.signal.throwIfAborted();
+    return seconds;
   });
   return get;
 }

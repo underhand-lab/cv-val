@@ -1,6 +1,6 @@
 use crate::{
     contract::{Observation, PipelineResult, ResultFrame, TargetSchema},
-    frame_cache::{CacheEvent, FrameCache},
+    frame_cache::{CacheEvent, FrameSource},
     generic_stage::{Data, Stage},
     package::VerifiedPackage,
 };
@@ -55,6 +55,9 @@ impl GenericPipeline {
             validators,
         })
     }
+    pub fn suits(&self) -> bool {
+        self.stages.iter().all(Stage::suits)
+    }
     pub fn reset(&mut self) -> Result<(), String> {
         for stage in &mut self.stages {
             stage.reset()?;
@@ -63,7 +66,7 @@ impl GenericPipeline {
     }
     pub fn analyze_cache(
         &mut self,
-        cache: &mut FrameCache,
+        cache: &mut dyn FrameSource,
         end: &Path,
         cancelled: &AtomicBool,
         width: u32,

@@ -3,7 +3,8 @@ import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = () => path.join(app.getPath('userData'), 'frame-cache', 'v1');
-export const entryLimit = 8 * 1024 ** 3;
+/** Tests lower the limit, which the native decoder reads as well. */
+export const entryLimit = Number(process.env.CVVAL_FRAME_CACHE_LIMIT) || 8 * 1024 ** 3;
 const totalLimit = 2 * entryLimit;
 const expiration = 7 * 24 * 60 * 60 * 1000;
 const entries = new Map<string, { users: number; bytes: number }>();

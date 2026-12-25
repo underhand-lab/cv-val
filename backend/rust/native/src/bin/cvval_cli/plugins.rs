@@ -135,6 +135,7 @@ pub fn run(
 pub fn run_missing(
     store: &Path,
     source: &Path,
+    requested: &[String],
     disabled: &[String],
     fps: Option<f64>,
     cancelled: &AtomicBool,
@@ -158,11 +159,16 @@ pub fn run_missing(
         return Err("Invalid saved pipeline result".into());
     }
     let targets = result.targets.iter().map(|(id, schema)| (id.clone(), schema.id.clone())).collect();
+    let include = requested.iter().filter(|id| !stored.contains_key(*id)).cloned().collect::<Vec<_>>();
+    // An empty include list selects every plugin, so a fully stored request ends here.
+    if !requested.is_empty() && include.is_empty() {
+        return Ok(json!({"analysisTools": {}, "pluginErrors": []}));
+    }
     let installed = cvval_native::plugin_store::list(store).map_err(|error| error.to_string())?;
     let excluded = installed.iter().filter_map(|entry| entry["id"].as_str())
-        .filter(|id| stored.contains_key(*id) || disabled.iter().any(|item| item == id))
+        .filter(|id| (include.is_empty() && stored.contains_key(*id)) || disabled.iter().any(|item| item == id))
         .map(str::to_owned).collect::<Vec<_>>();
-    let selected = select(store, &targets, &[], &excluded)?;
+    let selected = select(store, &targets, &include, &excluded)?;
     let options = json!({
         "fps": fps.filter(|rate| rate.is_finite() && *rate > 0.0).unwrap_or(30.0),
         "userWeightKg": 70.0,
@@ -218,9 +224,9 @@ pub fn run_with_status_and_options(
             }
         }
     }
-    if errors.is_empty() {
-        (Value::Object(outputs), errors)
-    } else {
-        (Value::Object(Default::default()), errors)
+    // A failed plugin only loses its own result. A cancelled run keeps none.
+    if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+        outputs.clear();
     }
+    (Value::Object(outputs), errors)
 }

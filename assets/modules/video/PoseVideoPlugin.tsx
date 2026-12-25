@@ -40,6 +40,7 @@ export class PoseVideoPlugin extends VideoModulePlugin<SkeletonSettings> {
     type = 'pose-video'; // Keep the ID
     title = 'pose-video'; // Use ID as title for translation key lookup
     defaultSettings = defaultSettings; // Update defaultSettings to match SkeletonSettings
+    requires = { targets: ['pose'] };
 
     locales = {
         en: {

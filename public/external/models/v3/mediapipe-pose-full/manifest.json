@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "id": "mediapipe-pose-full",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "label": "MediaPipe Pose Full",
   "targets": {
     "pose": {
@@ -226,11 +226,6 @@
       "sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad"
     },
     {
-      "path": "assets/pose/manifest.json",
-      "size": 7017,
-      "sha256": "0a5a443f459218e76edd3c6f7720e204cd3b128cb5fd0ddaf31ed0bd11f176ed"
-    },
-    {
       "path": "assets/result.json",
       "size": 1198,
       "sha256": "6cdbeaff31e31ff72478887025cf3515ed62b93c7e65c4c07aeda3d7e6540024"
@@ -239,6 +234,26 @@
       "path": "assets/icon.svg",
       "size": 237,
       "sha256": "64475b81bc49557a63150b488fb3ded2fee3aaf4bc3d0d8fa0ebed8f8dee6c9e"
+    },
+    {
+      "path": "assets/pose/assets/pose-onnx-engine.wasm",
+      "size": 33443,
+      "sha256": "1d53f6365283e4db7c2c3030ad66505e44317b338efbb77498a9758a174bded6"
+    },
+    {
+      "path": "assets/pose/assets/pose-detector.onnx",
+      "size": 6028532,
+      "sha256": "21a96eb701e1f78e90082370e8927a221638a73c70b97fdb4103050f58df5d62"
+    },
+    {
+      "path": "assets/pose/assets/pose-landmarks-detector.onnx",
+      "size": 6447341,
+      "sha256": "25ced519811d100b79aedf8340c09dbaa824f5d79fd6d2075debee17e09a00e6"
+    },
+    {
+      "path": "assets/pose/manifest.json",
+      "size": 7811,
+      "sha256": "a77dad038f55d37e9e1e5e253ef8fa5fd5a61f31b9b872b59547c4a8a6ab27ce"
     }
   ],
   "icon": "assets/icon.svg"

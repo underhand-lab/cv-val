@@ -29,6 +29,7 @@ export class TrackBatVideoPlugin extends VideoModulePlugin<TrackBatSettings> {
     type = 'track-bat-video';
     title = 'track-bat-video'; // Use ID as title for translation key lookup
     defaultSettings = defaultSettings;
+    requires = { targets: ['bat'] };
 
     locales = {
         en: {

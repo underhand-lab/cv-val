@@ -92,8 +92,14 @@ impl Stage {
                         paths.push(part.as_str().ok_or("Invalid model part")?);
                     }
                 }
-                let session = OnnxSession::open(
-                    &read_model(root, &package.manifest, &paths)
+                let digest: Vec<_> = paths
+                    .iter()
+                    .filter_map(|path| package.manifest.files.iter().find(|f| f.path == *path))
+                    .map(|file| file.sha256.as_str())
+                    .collect();
+                let session = OnnxSession::open_tuned(
+                    &digest.join(" "),
+                    read_model(root, &package.manifest, &paths)
                         .map_err(|error| error.to_string())?,
                 )?;
                 let expected_inputs = session.inputs();
@@ -136,6 +142,13 @@ impl Stage {
             outputs,
             engine,
         })
+    }
+    pub fn suits(&self) -> bool {
+        match &self.engine {
+            Engine::Onnx(session) => session.suits(),
+            Engine::Wasm(backend) => backend.suits(),
+            Engine::Binary(..) | Engine::Mapper(..) => true,
+        }
     }
     pub fn reset(&mut self) -> Result<(), String> {
         match &mut self.engine {

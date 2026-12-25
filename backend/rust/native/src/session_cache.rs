@@ -21,6 +21,15 @@ pub enum Pipeline {
 }
 
 impl Pipeline {
+    /// Whether the loaded devices still fit the number of frames about to be analyzed.
+    fn suits(&self) -> bool {
+        match self {
+            Self::Generic(pipeline) => pipeline.suits(),
+            Self::Wasm(pipeline) => pipeline.suits(),
+            Self::Onnx(_) => true,
+        }
+    }
+
     fn reset(&mut self) -> Result<(), String> {
         match self {
             Self::Onnx(pipeline) => pipeline.reset_mapper(),
@@ -31,7 +40,7 @@ impl Pipeline {
 
     pub fn analyze_cache(
         &mut self,
-        cache: &mut crate::frame_cache::FrameCache,
+        cache: &mut dyn crate::frame_cache::FrameSource,
         end: &Path,
         cancelled: &std::sync::atomic::AtomicBool,
         width: u32,
@@ -109,7 +118,9 @@ impl SessionCache {
             }
         };
         let reuse = self.entry.as_ref().is_some_and(|entry| {
-            entry.root == canonical && entry.fingerprint == package.fingerprint
+            entry.root == canonical
+                && entry.fingerprint == package.fingerprint
+                && entry.pipeline.suits()
         });
         if reuse {
             if let Err(error) = self.entry.as_mut().unwrap().pipeline.reset() {

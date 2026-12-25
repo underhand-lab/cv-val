@@ -1,10 +1,8 @@
-use cvval_native::{
-    frame_cache::FrameCache, frame_directory, onnx::OnnxSession, session_cache::SessionCache,
-};
+use super::analysis_input::AnalysisInput;
+use cvval_native::{frame_directory, onnx::OnnxSession, session_cache::SessionCache};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
-    fs::File,
     io::{self, BufRead, Write},
     path::PathBuf,
     sync::{
@@ -27,6 +25,8 @@ struct Request {
     input: Option<PathBuf>,
     cache_path: Option<PathBuf>,
     max_bytes: Option<u64>,
+    /// Known length of an `input` video that is analyzed without a cache.
+    frame_count: Option<u64>,
     source_sha256: Option<String>,
     source: Option<PathBuf>,
     id: Option<String>,
@@ -96,6 +96,23 @@ pub(super) fn read_request(reader: &mut impl BufRead) -> io::Result<Option<Resul
     }
 }
 
+fn cached_input(input: &Cache, cancelled: &AtomicBool) -> Result<AnalysisInput, String> {
+    let mut frame_count = None;
+    if input.complete {
+        let directory = input.file.parent().ok_or("Missing frame directory")?;
+        let manifest = frame_directory::read(directory, cancelled).map_err(|e| e.to_string())?;
+        if input.file != directory.join("frames.rgb")
+            || input.video.width != manifest.width
+            || input.video.height != manifest.height
+        {
+            return Err("Frame cache metadata mismatch".into());
+        }
+        frame_count = Some(manifest.frame_count);
+    }
+    let size = (input.video.width, input.video.height);
+    AnalysisInput::cache(&input.file, size, input.video.fps, frame_count)
+}
+
 fn analyze(
     request: Request,
     cache: &mut SessionCache,
@@ -126,7 +143,6 @@ fn analyze(
             .join(model),
         (None, _) => request.package.ok_or("Missing package path")?,
     };
-    let input = request.cache.ok_or("Missing frame cache")?;
     let manifest = match &lease {
         Some(lease) => Some(lease.manifest.clone()),
         None => request
@@ -169,36 +185,24 @@ fn analyze(
         None if request.plugins.as_ref().is_none_or(Vec::is_empty) => Vec::new(),
         None => return Err("Missing model store".into()),
     };
-    let (pipeline, _) = cache.acquire_with_manifest(&package, Some(&manifest_bytes))?;
-    let suffix = |name: &str| {
-        let mut path = input.file.as_os_str().to_os_string();
-        path.push(name);
-        PathBuf::from(path)
+    let mut input = match (&request.cache, &request.input) {
+        (Some(cache), None) => cached_input(cache, cancelled)?,
+        (None, Some(video)) => AnalysisInput::video(video, None, request.frame_count)?,
+        _ => return Err("Expected a frame cache or a video".into()),
     };
-    let pixels = File::open(&input.file).map_err(|error| error.to_string())?;
-    let timestamps = File::open(suffix(".pts")).map_err(|error| error.to_string())?;
-    let mut frames = FrameCache::new(pixels, timestamps, input.video.width, input.video.height)
-        .map_err(|error| error.to_string())?;
-    if input.complete {
-        let directory = input.file.parent().ok_or("Missing frame directory")?;
-        let manifest = frame_directory::read(directory, cancelled).map_err(|e| e.to_string())?;
-        if input.file != directory.join("frames.rgb")
-            || input.video.width != manifest.width
-            || input.video.height != manifest.height
-        {
-            return Err("Frame cache metadata mismatch".into());
-        }
-        frames = frames.with_end_index(manifest.frame_count);
+    if let Some(root) = request.store_root.as_deref() {
+        cvval_native::onnx_device::configure(root, input.frame_count);
     }
+    let (pipeline, _) = cache.acquire_with_manifest(&package, Some(&manifest_bytes))?;
     let result = pipeline.analyze_cache(
-        &mut frames,
-        &suffix(".end"),
+        input.frames.as_mut(),
+        &input.end_marker,
         cancelled,
-        input.video.width,
-        input.video.height,
+        input.width,
+        input.height,
         |current| send(output, json!({"kind":"progress", "current":current})),
     )?;
-    let options = json!({"fps": input.video.fps.filter(|fps| fps.is_finite() && *fps > 0.0).unwrap_or(30.0), "userWeightKg":70.0});
+    let options = json!({"fps": input.fps.filter(|fps| fps.is_finite() && *fps > 0.0).unwrap_or(30.0), "userWeightKg":70.0});
     let (tools, errors) = super::plugins::run_with_status_and_options(
         &selected,
         &result,
@@ -312,6 +316,7 @@ fn execute(
         "run-missing-plugins" => super::plugins::run_missing(
             request.store_root.as_deref().ok_or("Missing model store")?,
             request.source.as_deref().ok_or("Missing saved pipeline result")?,
+            request.plugins.as_deref().unwrap_or_default(),
             request.disabled_plugins.as_deref().unwrap_or_default(),
             request.fps,
             cancelled,

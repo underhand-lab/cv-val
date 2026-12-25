@@ -6,7 +6,7 @@ use std::path::PathBuf;
 #[test]
 fn verifies_packaged_assets_and_rejects_corruption() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../public/external/models/v3/yolo11n-ball");
+        .join("../../../public/external/models/v3/yolo11n-ball");
     let manifest: PipelineManifest =
         serde_json::from_slice(&fs::read(root.join("manifest.json")).unwrap()).unwrap();
     verify_assets(&root, &manifest).unwrap();

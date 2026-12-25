@@ -51,15 +51,13 @@ async function runPlugin(id: string, result: Record<string, unknown>, fps: numbe
 }
 
 self.onmessage = async ({ data }: MessageEvent<PluginRequest>) => {
-    try {
-        const result = data.result as Record<string, unknown>;
-        const analysisTools: Record<string, Record<string, unknown>> = {};
-        for (const id of data.ids) {
-            const output = await runPlugin(id, result, data.fps, data.pluginRoot);
-            if (output) analysisTools[id] = output;
+    const result = data.result as Record<string, unknown>;
+    for (const id of data.ids) {
+        try {
+            self.postMessage({ id, output: await runPlugin(id, result, data.fps, data.pluginRoot) });
+        } catch (error) {
+            self.postMessage({ id, error: error instanceof Error ? error.message : 'Wasm plugin execution failed' });
         }
-        self.postMessage({ analysisTools });
-    } catch (error) {
-        self.postMessage({ error: error instanceof Error ? error.message : 'Wasm plugin execution failed' });
     }
+    self.postMessage({ done: true });
 };

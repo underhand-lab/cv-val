@@ -24,51 +24,46 @@ const ElectronNavigation: React.FC<ElectronNavigationProps> = ({ fileButtons = [
     const dragDistance = useRef(0); // 드래그인지 단순 클릭인지 구분하기 위한 누적 거리
     const [cursor, setCursor] = useState<'pointer' | 'grabbing'>('pointer');
 
+    const buttons = useRef({ fileButtons, toolButtons });
+    useEffect(() => { buttons.current = { fileButtons, toolButtons }; }, [fileButtons, toolButtons]);
+
+    // 버튼 배열은 렌더링마다 새로 만들어지므로, 이름이 바뀔 때만 네이티브 메뉴를 다시 만듭니다.
+    const menuLabels = JSON.stringify([fileButtons, toolButtons].map(list => list.map(button => button.name)));
     useEffect(() => {
-        const menuData = {
-            // FEATURES 배열을 기반으로 네이티브 메뉴 데이터 생성
-            currentPath: location.pathname,
-            fileActions: fileButtons.map((btn, index) => ({ label: btn.name, index })),
-            toolActions: toolButtons.map((btn, index) => ({ label: btn.name, index }))
-        };
+        const [fileActions, toolActions] = (JSON.parse(menuLabels) as string[][])
+            .map(names => names.map((label, index) => ({ label, index })));
+        (window as any).electron?.ipcRenderer?.send('update-native-menu', { currentPath: location.pathname, fileActions, toolActions });
+    }, [menuLabels, location.pathname]);
 
+    useEffect(() => {
         const electron = (window as any).electron;
+        if (!electron?.ipcRenderer) return;
+        const handleMenuCommand = (_event: any, type: string, payload: any) => {
+            if (type === 'navigate') navigate(payload);
+            else if (type === 'fileAction') buttons.current.fileButtons[payload]?.action?.();
+            else if (type === 'toolAction') buttons.current.toolButtons[payload]?.action?.();
+        };
+        electron.ipcRenderer.on('menu-command', handleMenuCommand);
+        return () => { electron.ipcRenderer.removeAllListeners('menu-command'); };
+    }, [navigate]);
 
-        if (electron?.ipcRenderer) {
-            electron.ipcRenderer.send('update-native-menu', menuData);
+    useEffect(() => {
+        const electron = (window as any).electron;
+        if (!electron?.ipcRenderer) return;
+        // 메인 프로세스로부터 현재 전체 화면 상태를 요청하고, 변경 이벤트를 수신합니다.
+        electron.ipcRenderer.invoke('get-fullscreen-status').then((status: boolean) => {
+            setIsFullScreen(status);
+        });
+        electron.ipcRenderer.on('fullscreen-status-changed', (_event: any, status: boolean) => setIsFullScreen(status));
+        electron.ipcRenderer.on('update-available', () => setUpdateAvailable(true));
+        // 앱 시작 시 업데이트 체크 요청 (메인 프로세스에서 처리)
+        electron.ipcRenderer.send('check-for-updates');
 
-            const handleMenuCommand = (_event: any, type: string, payload: any) => {
-                if (type === 'navigate') navigate(payload);
-                else if (type === 'fileAction') fileButtons[payload]?.action?.();
-                else if (type === 'toolAction') toolButtons[payload]?.action?.();
-            };
-
-            electron.ipcRenderer.on('menu-command', handleMenuCommand);
-
-            // 메인 프로세스로부터 현재 전체 화면 상태를 요청하고, 변경 이벤트를 수신합니다.
-            electron.ipcRenderer.invoke('get-fullscreen-status').then((status: boolean) => {
-                setIsFullScreen(status);
-            });
-
-            const handleFullscreenChange = (_event: any, status: boolean) => {
-                setIsFullScreen(status);
-            };
-            electron.ipcRenderer.on('fullscreen-status-changed', handleFullscreenChange);
-
-            // 업데이트 확인 이벤트 리스너
-            const handleUpdateAvailable = () => setUpdateAvailable(true);
-            electron.ipcRenderer.on('update-available', handleUpdateAvailable);
-            
-            // 앱 시작 시 혹은 주기적으로 업데이트 체크 요청 (메인 프로세스에서 처리)
-            electron.ipcRenderer.send('check-for-updates');
-
-            return () => {
-                electron.ipcRenderer.removeAllListeners('menu-command');
-                electron.ipcRenderer.removeAllListeners('fullscreen-status-changed'); // 이벤트 리스너 정리
-                electron.ipcRenderer.removeAllListeners('update-available');
-            };
-        }
-    }, [fileButtons, toolButtons, navigate, location.pathname]);
+        return () => {
+            electron.ipcRenderer.removeAllListeners('fullscreen-status-changed');
+            electron.ipcRenderer.removeAllListeners('update-available');
+        };
+    }, []);
 
     // 마우스 드래그 핸들러
     const handleMouseDown = (e: React.MouseEvent) => {

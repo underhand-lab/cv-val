@@ -1,16 +1,19 @@
 use cvval_native::{
-    frame_cache::FrameCache, frame_directory, onnx::OnnxSession, session_cache::SessionCache,
+    frame_directory, frame_stream, onnx::OnnxSession, session_cache::SessionCache, video_ffmpeg,
 };
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
-    env,
-    fs::{self, File},
+    env, fs,
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
     time::Instant,
 };
 
+#[path = "cvval_cli/analysis_input.rs"]
+mod analysis_input;
+#[path = "cvval_cli/frame_service.rs"]
+mod frame_service;
 #[path = "cvval_cli/gpu_fallback.rs"]
 mod gpu_fallback;
 #[path = "cvval_cli/plugins.rs"]
@@ -19,6 +22,8 @@ mod plugins;
 mod service;
 #[path = "cvval_cli/service_worker.rs"]
 mod service_worker;
+
+use analysis_input::AnalysisInput;
 
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 #[cfg(unix)]
@@ -261,6 +266,50 @@ fn frames_path(options: &BTreeMap<String, String>, input: &Path) -> Result<PathB
         .map_err(|e| e.to_string())
 }
 
+fn saved_frames(
+    directory: &Path,
+    video: &frame_directory::Manifest,
+    limit: Option<u64>,
+) -> Result<AnalysisInput, String> {
+    let count = limit.map_or(video.frame_count, |limit| limit.min(video.frame_count));
+    let size = (video.width, video.height);
+    AnalysisInput::cache(
+        &directory.join("frames.rgb"),
+        size,
+        Some(video.fps),
+        Some(count),
+    )
+}
+
+/// Saves the frames before the analysis. A video that is too long for that is decoded during the
+/// analysis instead, unless `--frames-dir` asks for the saved frames.
+fn video_frames(
+    options: &BTreeMap<String, String>,
+    input: &Path,
+    limit: Option<u64>,
+) -> Result<AnalysisInput, String> {
+    let required = options.contains_key("--frames-dir");
+    let directory = frames_path(options, input)?;
+    // Errors are left to the decoder, which reports them with their code.
+    let too_long = if required {
+        None
+    } else {
+        frame_stream::uncacheable_frames(input).ok().flatten()
+    };
+    if too_long.is_none() {
+        match save_frames(options, input, &directory, true) {
+            Ok(video) => return saved_frames(&directory, &video, limit),
+            Err(error) if !required && video_ffmpeg::is_cache_limit_error(&error) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    if !options.contains_key("--quiet") {
+        eprintln!("Video is too long to save its frames; decoding it during the analysis");
+    }
+    let count = too_long.map(|count| limit.map_or(count, |limit| limit.min(count)));
+    AnalysisInput::video(input, limit, count.or(limit))
+}
+
 fn save_frames(
     options: &BTreeMap<String, String>,
     input: &Path,
@@ -410,7 +459,7 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
     OnnxSession::initialize_runtime(&runtime).map_err(|error| error.to_string())?;
     let unique = frame_directory::nonce().map_err(|error| error.to_string())?;
     let is_directory = input_path.is_dir() || pending_directory;
-    let (directory, video) = if is_directory {
+    let (directory, mut frames) = if is_directory {
         if options.contains_key("--frames-dir") {
             return Err("INVALID_FRAMES_DIR|--frames-dir requires video input".into());
         }
@@ -425,32 +474,25 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
                 }
             })?;
         let directory = fs::canonicalize(directory).map_err(|error| error.to_string())?;
-        (directory, video)
+        let frames = saved_frames(&directory, &video, limit)?;
+        (Some(directory), frames)
     } else {
-        let directory = frames_path(options, &input_path)?;
-        let video = save_frames(options, &input_path, &directory, true)?;
-        (directory, video)
+        (None, video_frames(options, &input_path, limit)?)
     };
-    let cache = directory.join("frames.rgb");
+    if let Ok(store) = store_root() {
+        cvval_native::onnx_device::configure(&store, frames.frame_count);
+    }
     let mut sessions = SessionCache::new(512 * 1024 * 1024);
     let (pipeline, _) = sessions.acquire_with_manifest(
         &package,
         lease.as_ref().map(|lease| lease.manifest.as_slice()),
     )?;
-    let mut frames = FrameCache::new(
-        File::open(&cache).map_err(|e| e.to_string())?,
-        File::open(frame_directory::suffix(&cache, ".pts")).map_err(|e| e.to_string())?,
-        video.width,
-        video.height,
-    )
-    .map_err(|e| e.to_string())?
-    .with_end_index(limit.unwrap_or(video.frame_count).min(video.frame_count));
     let result = pipeline.analyze_cache(
-        &mut frames,
-        &frame_directory::suffix(&cache, ".end"),
+        frames.frames.as_mut(),
+        &frames.end_marker,
         &CANCELLED,
-        video.width,
-        video.height,
+        frames.width,
+        frames.height,
         |_| {},
     )?;
     if CANCELLED.load(Ordering::Acquire) {
@@ -461,8 +503,8 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
         .get("--output")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            if is_directory {
-                frame_directory::suffix(&directory, ".pipeline.json")
+            if let Some(directory) = &directory {
+                frame_directory::suffix(directory, ".pipeline.json")
             } else {
                 Path::new(input).with_extension("pipeline.json")
             }
@@ -504,6 +546,13 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
 }
 
 fn main() {
+    if env::args().nth(1).as_deref() == Some("frame-service") {
+        if let Err(error) = frame_service::run() {
+            eprintln!("Error: {error:?}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if env::args().nth(1).as_deref() == Some("service") {
         let result = if env::var_os("CVVAL_INTERNAL_ORT_WORKER").is_some()
             || env::var_os("CVVAL_INTERNAL_ORT_CPU").is_some()

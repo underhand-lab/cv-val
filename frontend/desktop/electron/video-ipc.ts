@@ -8,6 +8,7 @@ export const videoIpc = {
   frameTime: 'video:frame-time',
   close: 'video:close',
   cancel: 'video:cancel',
+  cancelFrame: 'video:cancel-frame',
   run: 'analysis:run',
   cancelAnalysis: 'analysis:cancel',
   progress: 'analysis:progress',

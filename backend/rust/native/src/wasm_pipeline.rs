@@ -1,6 +1,6 @@
 use crate::{
     contract::{Observation, PipelineResult, ResultFrame, TargetSchema},
-    frame_cache::{CacheEvent, FrameCache},
+    frame_cache::{CacheEvent, FrameSource},
     package::VerifiedPackage,
     wasm_backend::WasmBackend,
     wasm_package::open_backend,
@@ -58,13 +58,17 @@ impl WasmPipeline {
         })
     }
 
+    pub fn suits(&self) -> bool {
+        self.backend.suits()
+    }
+
     pub fn reset(&mut self) -> Result<(), String> {
         self.backend.reset()
     }
 
     pub fn analyze_cache(
         &mut self,
-        cache: &mut FrameCache,
+        cache: &mut dyn FrameSource,
         end: &Path,
         cancelled: &AtomicBool,
         width: u32,

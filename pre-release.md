@@ -6,7 +6,7 @@
 
 - [ ] 프론트 명령의 실제 저장 대화상자와 Windows·Linux 상대 경로, 모바일 파일 선택기를 확인한다. macOS Web·Electron 자동화는 임시 저장 대상과 실제 파일 왕복을 사용했다. [작업 기록](working/branch-feat%252Ffront-by-command/tasks/001-frontend-commands.md)
 
-- [ ] Desktop 영상 분석 중 모델 목록을 요청했을 때 `Analysis is already running` 오류가 발생한 CI 로그를 확인한다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/032-desktop-smoke-test.md)
+- [x] Desktop 영상 분석 중 모델 목록을 요청했을 때 `Analysis is already running` 오류가 발생하는 문제를 확인한다. CI 로그 대신 로컬에서 같은 오류를 재현해 고쳤다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/014-plugin-preparation-failure.md)
 
 - [ ] Electron GUI에서 호환 분석 파일 열기, 포함 영상 재생, 저장 대화상자, 취소 후 세션 정리를 확인한다. 캐시와 파일 왕복은 로컬 자동 검증에서 확인했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/006-feature-plugin-module-plan.md)
 
@@ -43,6 +43,20 @@
 - [ ] 대상 환경에서 GPU 가속과 CPU 폴백을 비교하고 FPS·메모리·디코딩·모델 준비·첫 결과 시간을 측정한다. 개발 단계에서는 GPU/CPU 성능 비교를 수행하지 않았다.
 
 - [ ] Linux x64에서 Vulkan 어댑터가 없는 환경의 기본 CLI ball 분석 및 CPU 재시도를 확인한다. Windows에서 GPU 초기화 비정상 종료의 CPU 재시도도 확인한다. [작업 기록](working/branch-refactor%252Farchitecture/tasks/137-rust-cli-gpu-fallback-plan.md)
+- [ ] ONNX로 전환한 자세 분석을 Windows·Linux에서 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/010-pose-onnx-engine.md)
+- [ ] `engine.onnx`가 없는 외부 설치 Pose Heavy 패키지는 1080x1920 영상에서 Wasm 실행량 제한으로 실패한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/010-pose-onnx-engine.md)
+- [ ] 모바일 앱이 사용하지 않는 Pose Lite의 ONNX 파일(약 9MB)을 번들에서 제외할지 정한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/010-pose-onnx-engine.md)
+- [ ] ONNX 장치를 처음 비교하는 동안(최대 약 10초) 취소가 늦게 반영되는 문제를 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/007-device-selection.md)
+- [ ] Windows·Linux에서 ONNX 장치 자동 선택의 속도와 좌표 차이를 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/007-device-selection.md)
+- [x] 1080p 60fps 재생에서 한 프레임 시간 안에 받지 못한 프레임이 표시되지 않아 끊기는 문제를 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/013-smooth-playback.md)
+- [ ] 1080p 60fps 재생을 Windows·Linux에서 확인하고, 4K 영상 재생 중 메모리 사용량을 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/013-smooth-playback.md)
+- [x] 캐시 한도(8GiB)를 넘는 영상을 데스크톱에서 끝까지 재생할 수 있는지 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/015-long-video-analysis-plan.md)
+- [ ] 캐시 한도를 넘는 영상의 재생·분석과 임시 원본 정리를 Windows·Linux에서 확인하고, 4K 영상의 메모리와 속도를 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/015-long-video-analysis-plan.md)
+- [ ] 최소·권장 사양에 가까운 Windows PC와 Mac에서 재생·분석 속도와 메모리를 측정해 README의 잠정 사양을 확정한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/016-provisional-requirements.md)
+- [ ] `Measure performance` 작업을 GitHub Actions에서 실행해 Windows·macOS의 분석 시간과 메모리를 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/017-measure-performance-workflow.md)
+- [ ] 자세 분석 결과가 128MB 한도(60fps 약 8분)를 넘는 영상의 처리 방법을 정한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/015-long-video-analysis-plan.md)
+- [ ] 저장 전 구간 재생과 창을 닫은 뒤 임시 파일 정리를 Windows·Linux에서 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/012-playback-frame-buffer-plan.md)
+- [x] 이전 폴더 구조의 경로를 참조해 실패하는 Rust 테스트 `binary_stage`, `onnx`, `manifest`를 고친다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/011-stale-rust-test-paths.md)
 
 - [ ] Windows와 Linux에서 프레임 디렉터리 게시·잠금 회수·프로세스 취소 시 정리와 Electron 재시작 후 캐시 재사용을 확인한다. Safari와 모바일 WebView의 OPFS 지원 및 메모리 경로 전환도 확인한다. macOS와 Chrome 로컬 결과는 [구현 작업 기록](working/branch-feat%252Fdecoding-improve/tasks/007-cli-frame-directory-implementation.md)에 있다.
 
@@ -72,3 +86,5 @@
 - [ ] GitHub Actions에서 Windows·macOS arm64·Android 매트릭스가 각 플랫폼 산출물을 업로드하고 태그 릴리스가 모두 첨부하는지 확인한다. [작업 기록](working/branch-main/tasks/034-unify-platform-build-matrix.md)
 
 - [ ] 태그 릴리스에서 해당 태그의 `docs/release-note/latest.md`가 본문으로 게시되는지 확인한다. [작업 기록](working/branch-main/tasks/036-checkout-release-notes.md)
+
+- [x] 분석 플러그인 하나가 실패할 때 함께 실행한 다른 플러그인 결과까지 버려지는 동작을 계약에 맞게 고친다. 네이티브와 브라우저 Worker 모두 해당한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/019-plugin-failure-isolation.md)

@@ -9,6 +9,7 @@ import type { InstalledModel, ModelTransfer } from '../../../../backend/javascri
 import { ModelStore } from '../../../../backend/javascript/models/node/store';
 import { DesktopTransfers } from './transfers';
 import { NativeAnalysis } from '../native-analysis';
+import { FrameService } from '../frame-service';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -42,8 +43,11 @@ export function registerModelStorage(): void {
     app.once('will-quit', () => { cli.discardAnalysisWorker(); native?.close(); });
     const pluginBundle = app.isPackaged ? join(process.resourcesPath, 'plugins') : join(app.getAppPath(), 'public/external/plugins');
     let pluginsReady: Promise<unknown> | undefined;
-    const ensurePlugins = () => pluginsReady ??= native!.request({ op: 'sync-default-plugins', storeRoot: root, pluginRoot: pluginBundle });
-    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs), modelRoot: bundledRoot, storeRoot: root, ensurePlugins, legacy: !!legacyService } : undefined);
+    // Call inside cli.sequence: the native service takes one request at a time.
+    const ensurePlugins = () => pluginsReady ??= native!.request({ op: 'sync-default-plugins', storeRoot: root, pluginRoot: pluginBundle })
+        .catch(error => { pluginsReady = undefined; throw error; });
+    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs),
+        openFrames: (input, signal) => FrameService.open(nativeExe!, ['frame-service'], input, signal), modelRoot: bundledRoot, storeRoot: root, ensurePlugins, legacy: !!legacyService } : undefined);
     const activeLeases = new Map<string, number>();
     const owners = new Set<number>();
     const transfers = new DesktopTransfers();
@@ -131,10 +135,10 @@ export function registerModelStorage(): void {
         activeLeases.delete(token);
     }));
 
-    ipcMain.handle(modelChannels.pluginsRunMissing, async ({ sender }, input: string, fps: number, disabledPlugins: string[]) => {
+    ipcMain.handle(modelChannels.pluginsRunMissing, async ({ sender }, input: string, fps: number, disabledPlugins: string[], plugins: string[] = []) => {
         if (!native) throw new Error('Native plugin service is unavailable');
-        if (typeof input !== 'string' || !Array.isArray(disabledPlugins) ||
-            disabledPlugins.some(id => typeof id !== 'string')) throw new Error('Invalid saved plugin request');
+        if (typeof input !== 'string' || !Array.isArray(disabledPlugins) || !Array.isArray(plugins) ||
+            [...disabledPlugins, ...plugins].some(id => typeof id !== 'string')) throw new Error('Invalid saved plugin request');
         const result = await readPipelineResult(input);
         const controller = new AbortController();
         const abort = () => controller.abort();
@@ -147,7 +151,7 @@ export function registerModelStorage(): void {
             return await cli.sequence(async () => {
                 controller.signal.throwIfAborted();
                 await ensurePlugins();
-                return native.request({ op: 'run-missing-plugins', storeRoot: root, source, fps, disabledPlugins },
+                return native.request({ op: 'run-missing-plugins', storeRoot: root, source, fps, plugins, disabledPlugins },
                     controller.signal, undefined, undefined, (id, state) => {
                         if (!sender.isDestroyed()) sender.send('analysis:plugin-status', { id, state });
                     });
