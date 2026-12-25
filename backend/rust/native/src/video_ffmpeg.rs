@@ -198,8 +198,11 @@ pub fn decode_to_cache_bounded(
     if ![0, 90, -90, -180].contains(&rotation) {
         return Err(invalid("Unsupported video orientation"));
     }
-    let context =
+    let mut context =
         ffmpeg::codec::context::Context::from_parameters(stream.parameters()).map_err(invalid)?;
+    // libavcodec defaults to one thread. Zero picks a count from the available cores and, unlike
+    // `set_threading`, keeps both frame and slice threading enabled.
+    unsafe { (*context.as_mut_ptr()).thread_count = 0 };
     let mut decoder = context.decoder().video().map_err(invalid)?;
     let mut scaler = None;
     let mut cache = CacheWriter {
