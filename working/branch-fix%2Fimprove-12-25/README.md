@@ -13,3 +13,4 @@
 - [자세 모델 ONNX 변환 측정](tasks/009-pose-onnx-measurement.md) · 측정 완료, 적용 전
 - [데스크톱 자세 분석 ONNX 전환](tasks/010-pose-onnx-engine.md) · 완료
 - [Rust 테스트의 옛 경로 수정](tasks/011-stale-rust-test-paths.md) · 완료
+- [데스크톱 재생을 프레임 버퍼에 연결](tasks/012-playback-frame-buffer-plan.md) · 완료
