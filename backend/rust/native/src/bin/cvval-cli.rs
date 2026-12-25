@@ -434,6 +434,10 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
         (directory, video)
     };
     let cache = directory.join("frames.rgb");
+    let frame_count = limit.unwrap_or(video.frame_count).min(video.frame_count);
+    if let Ok(store) = store_root() {
+        cvval_native::onnx_device::configure(&store, Some(frame_count));
+    }
     let mut sessions = SessionCache::new(512 * 1024 * 1024);
     let (pipeline, _) = sessions.acquire_with_manifest(
         &package,
@@ -446,7 +450,7 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
         video.height,
     )
     .map_err(|e| e.to_string())?
-    .with_end_index(limit.unwrap_or(video.frame_count).min(video.frame_count));
+    .with_end_index(frame_count);
     let result = pipeline.analyze_cache(
         &mut frames,
         &frame_directory::suffix(&cache, ".end"),

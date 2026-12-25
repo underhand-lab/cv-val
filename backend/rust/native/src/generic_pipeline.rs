@@ -55,6 +55,9 @@ impl GenericPipeline {
             validators,
         })
     }
+    pub fn suits(&self) -> bool {
+        self.stages.iter().all(Stage::suits)
+    }
     pub fn reset(&mut self) -> Result<(), String> {
         for stage in &mut self.stages {
             stage.reset()?;

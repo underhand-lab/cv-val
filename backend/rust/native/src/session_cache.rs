@@ -21,6 +21,14 @@ pub enum Pipeline {
 }
 
 impl Pipeline {
+    /// Whether the loaded devices still fit the number of frames about to be analyzed.
+    fn suits(&self) -> bool {
+        match self {
+            Self::Generic(pipeline) => pipeline.suits(),
+            Self::Onnx(_) | Self::Wasm(_) => true,
+        }
+    }
+
     fn reset(&mut self) -> Result<(), String> {
         match self {
             Self::Onnx(pipeline) => pipeline.reset_mapper(),
@@ -109,7 +117,9 @@ impl SessionCache {
             }
         };
         let reuse = self.entry.as_ref().is_some_and(|entry| {
-            entry.root == canonical && entry.fingerprint == package.fingerprint
+            entry.root == canonical
+                && entry.fingerprint == package.fingerprint
+                && entry.pipeline.suits()
         });
         if reuse {
             if let Err(error) = self.entry.as_mut().unwrap().pipeline.reset() {

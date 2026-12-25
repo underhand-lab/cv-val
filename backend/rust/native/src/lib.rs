@@ -12,6 +12,8 @@ pub mod generic_stage;
 pub mod manifest;
 pub mod mapper;
 pub mod onnx;
+pub mod onnx_device;
+mod onnx_device_store;
 pub mod onnx_pipeline;
 pub mod package;
 pub mod plugin_contract;

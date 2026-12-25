@@ -169,7 +169,6 @@ fn analyze(
         None if request.plugins.as_ref().is_none_or(Vec::is_empty) => Vec::new(),
         None => return Err("Missing model store".into()),
     };
-    let (pipeline, _) = cache.acquire_with_manifest(&package, Some(&manifest_bytes))?;
     let suffix = |name: &str| {
         let mut path = input.file.as_os_str().to_os_string();
         path.push(name);
@@ -179,6 +178,7 @@ fn analyze(
     let timestamps = File::open(suffix(".pts")).map_err(|error| error.to_string())?;
     let mut frames = FrameCache::new(pixels, timestamps, input.video.width, input.video.height)
         .map_err(|error| error.to_string())?;
+    let mut frame_count = None;
     if input.complete {
         let directory = input.file.parent().ok_or("Missing frame directory")?;
         let manifest = frame_directory::read(directory, cancelled).map_err(|e| e.to_string())?;
@@ -189,7 +189,12 @@ fn analyze(
             return Err("Frame cache metadata mismatch".into());
         }
         frames = frames.with_end_index(manifest.frame_count);
+        frame_count = Some(manifest.frame_count);
     }
+    if let Some(root) = request.store_root.as_deref() {
+        cvval_native::onnx_device::configure(root, frame_count);
+    }
+    let (pipeline, _) = cache.acquire_with_manifest(&package, Some(&manifest_bytes))?;
     let result = pipeline.analyze_cache(
         &mut frames,
         &suffix(".end"),
