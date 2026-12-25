@@ -224,9 +224,9 @@ pub fn run_with_status_and_options(
             }
         }
     }
-    if errors.is_empty() {
-        (Value::Object(outputs), errors)
-    } else {
-        (Value::Object(Default::default()), errors)
+    // A failed plugin only loses its own result. A cancelled run keeps none.
+    if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+        outputs.clear();
     }
+    (Value::Object(outputs), errors)
 }

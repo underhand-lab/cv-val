@@ -27,9 +27,11 @@ export function useWorkspacePluginRunner(options: Options): PluginRunner {
     setRunning(true);
     try {
       const fps = pipelineFps(source, data.getVideoMetadata(0)?.fps);
-      const results = await runRequestedPlugins(source, fps, ids, new AbortController().signal);
+      const { analysisTools, pluginErrors } = await runRequestedPlugins(source, fps, ids, new AbortController().signal);
       // 실행 중에 다른 파일을 열거나 다시 분석했으면 이전 결과를 적용하지 않습니다.
-      if (latest.current.pipeline?.frames === source.frames) latest.current.onResults(results);
+      if (latest.current.pipeline?.frames !== source.frames) return;
+      latest.current.onResults(analysisTools);
+      if (pluginErrors.length) throw new Error(pluginErrors.map(({ id, error }) => `${id}: ${error}`).join('\n'));
     } finally {
       active.current = false;
       setRunning(false);

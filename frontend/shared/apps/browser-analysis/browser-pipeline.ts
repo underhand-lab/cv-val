@@ -150,9 +150,10 @@ async function runPipeline(
         signal.throwIfAborted();
         const deltas = result.frames.slice(1).map((frame, index) => frame.timestampUs - result.frames[index].timestampUs).filter(delta => delta > 0);
         const fps = deltas.length ? 1_000_000 / (deltas.reduce((sum, delta) => sum + delta, 0) / deltas.length) : 30;
-        const analysisTools = await runBrowserAnalysisPlugins(result, fps, signal);
+        const { analysisTools, pluginErrors } = await runBrowserAnalysisPlugins(result, fps, signal);
         signal.throwIfAborted();
         result.analysisTools = analysisTools;
+        result.pluginErrors = pluginErrors;
         return result;
     } finally {
         worker?.terminate();

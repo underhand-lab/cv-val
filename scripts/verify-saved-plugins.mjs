@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import path from 'node:path';
 import os from 'node:os';
@@ -50,6 +50,18 @@ try {
     await assert.rejects(request({ ...requested, disabledPlugins: ['bat-bbox-series'] }), /cannot be combined/);
     await writeFile(source, JSON.stringify({ ...pipeline, analysisTools: calculated.analysisTools }));
     assert.deepEqual((await request(requested)).analysisTools, {});
+    // Runs before ball-speed-angle and fails, because one unit of fuel is not enough.
+    const failing = path.join(directory, 'ball-failing');
+    await cp('public/external/plugins/ball-speed-angle', failing, { recursive: true });
+    const manifest = JSON.parse(await readFile(path.join(failing, 'plugin.json'), 'utf8'));
+    await writeFile(path.join(failing, 'plugin.json'), JSON.stringify({
+        ...manifest, id: 'ball-failing', name: 'ball-failing', limits: { ...manifest.limits, fuel: 1 },
+    }));
+    await request({ op: 'install-plugin', storeRoot, source: failing });
+    await writeFile(source, JSON.stringify(pipeline));
+    const partial = await request(fill);
+    assert.deepEqual(Object.keys(partial.analysisTools), ['ball-speed-angle']);
+    assert.deepEqual(partial.pluginErrors.map(({ id }) => id), ['ball-failing']);
     console.log('Native saved-result plugin backfill verified');
 } finally {
     service.stdin.end();
