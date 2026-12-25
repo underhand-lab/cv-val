@@ -52,6 +52,7 @@
 - [ ] 1080p 60fps 재생을 Windows·Linux에서 확인하고, 4K 영상 재생 중 메모리 사용량을 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/013-smooth-playback.md)
 - [x] 캐시 한도(8GiB)를 넘는 영상을 데스크톱에서 끝까지 재생할 수 있는지 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/015-long-video-analysis-plan.md)
 - [ ] 캐시 한도를 넘는 영상의 재생·분석과 임시 원본 정리를 Windows·Linux에서 확인하고, 4K 영상의 메모리와 속도를 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/015-long-video-analysis-plan.md)
+- [ ] 최소·권장 사양에 가까운 Windows PC와 Mac에서 재생·분석 속도와 메모리를 측정해 README의 잠정 사양을 확정한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/016-provisional-requirements.md)
 - [ ] 자세 분석 결과가 128MB 한도(60fps 약 8분)를 넘는 영상의 처리 방법을 정한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/015-long-video-analysis-plan.md)
 - [ ] 저장 전 구간 재생과 창을 닫은 뒤 임시 파일 정리를 Windows·Linux에서 확인한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/012-playback-frame-buffer-plan.md)
 - [x] 이전 폴더 구조의 경로를 참조해 실패하는 Rust 테스트 `binary_stage`, `onnx`, `manifest`를 고친다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/011-stale-rust-test-paths.md)

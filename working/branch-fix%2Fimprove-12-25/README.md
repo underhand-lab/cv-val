@@ -17,3 +17,4 @@
 - [1080p 60fps 재생 끊김 수정](tasks/013-smooth-playback.md) · 완료
 - [첫 분석 실패 후 분석이 계속 실패하는 문제 수정](tasks/014-plugin-preparation-failure.md) · 완료
 - [긴 영상 분석](tasks/015-long-video-analysis-plan.md) · 완료
+- [README 잠정 사양 추가](tasks/016-provisional-requirements.md) · 완료
