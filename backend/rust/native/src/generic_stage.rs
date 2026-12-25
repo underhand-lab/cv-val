@@ -144,7 +144,11 @@ impl Stage {
         })
     }
     pub fn suits(&self) -> bool {
-        !matches!(&self.engine, Engine::Onnx(session) if !session.suits())
+        match &self.engine {
+            Engine::Onnx(session) => session.suits(),
+            Engine::Wasm(backend) => backend.suits(),
+            Engine::Binary(..) | Engine::Mapper(..) => true,
+        }
     }
     pub fn reset(&mut self) -> Result<(), String> {
         match &mut self.engine {

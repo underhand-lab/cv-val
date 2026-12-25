@@ -6,6 +6,8 @@ import gpuMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import type { PipelineRequest } from './pipeline-worker';
 import { getModelStorage } from '../models/desktop';
 import { PIPELINE_RESULT_LIMIT, validatePipelineResult, type PipelineResult } from '@backend/pipeline/result';
+import { readWasmStagePackage } from '@backend/pipeline/wasm-backend';
+import { nativeOnlyFiles } from '../../../../backend/javascript/models/shared/wasm/package';
 import { runBrowserAnalysisPlugins } from './analysis-plugins';
 
 type AnalysisFrame = { timestampMs: number } & ({ bitmap: ImageBitmap } | { rgb: Uint8Array<ArrayBuffer>; width: number; height: number });
@@ -55,8 +57,14 @@ async function runPipeline(
             }
             if (stage.type === 'wasm') paths.add(stage.module);
             if (stage.type === 'wasm-backend') {
-                const root = stage.package.slice(0, stage.package.lastIndexOf('/') + 1);
-                for (const file of manifest.files) if (file.path.startsWith(root)) paths.add(file.path);
+                const { manifest: nested, root } = await readWasmStagePackage(stage.package, manifest.files, async path => {
+                    const response = await fetch(lease.asset(path), { signal });
+                    if (!response.ok) throw new Error(`Could not read pipeline asset ${path}: HTTP ${response.status}`);
+                    return response.text();
+                });
+                const skipped = nativeOnlyFiles(nested);
+                paths.add(stage.package);
+                for (const file of nested.files) if (!skipped.has(file.path)) paths.add(root + file.path);
             }
         }
         const assets: Record<string, Uint8Array<ArrayBuffer>> = Object.create(null);

@@ -13,6 +13,7 @@ pub struct HostState {
     pub(crate) assets: BTreeMap<String, Vec<u8>>,
     pub(crate) engine_memory: Option<wasmtime::Memory>,
     pub(crate) allow_assets: bool,
+    pub(crate) onnx: Vec<crate::wasm_onnx::OnnxModel>,
 }
 
 fn memory(caller: &mut Caller<'_, HostState>) -> Result<wasmtime::Memory, Error> {
@@ -218,6 +219,7 @@ pub fn instantiate(bytes: &[u8]) -> Result<(Store<HostState>, wasmtime::Instance
             },
         )
         .map_err(|e| e.to_string())?;
+    crate::wasm_onnx::define(&mut linker)?;
     let limits = StoreLimitsBuilder::new()
         .memory_size(512 * 1024 * 1024)
         .memories(2)
@@ -231,6 +233,7 @@ pub fn instantiate(bytes: &[u8]) -> Result<(Store<HostState>, wasmtime::Instance
             assets: BTreeMap::new(),
             engine_memory: None,
             allow_assets: false,
+            onnx: Vec::new(),
         },
     );
     store.limiter(|state| &mut state.limits);

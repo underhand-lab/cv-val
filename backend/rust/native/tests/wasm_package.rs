@@ -41,6 +41,8 @@ fn reports_builtin_pose_engine_runtime_compatibility() {
     assert!(linked.get_func(&mut store, "cv_init").is_some());
     if std::env::var_os("CV_VAL_TEST_WASM_BACKEND").is_some() {
         drop(store);
+        let library = std::env::var("CV_VAL_TEST_ORT_DYLIB").unwrap();
+        cvval_native::onnx::OnnxSession::initialize_runtime(&PathBuf::from(library)).unwrap();
         let mut backend = cvval_native::wasm_package::open_backend(
             &package,
             &verified,

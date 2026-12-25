@@ -205,6 +205,21 @@
       "path": "assets/pose_landmarker.task",
       "size": 9398198,
       "sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad"
+    },
+    {
+      "path": "assets/pose-onnx-engine.wasm",
+      "size": 33443,
+      "sha256": "1d53f6365283e4db7c2c3030ad66505e44317b338efbb77498a9758a174bded6"
+    },
+    {
+      "path": "assets/pose-detector.onnx",
+      "size": 6028532,
+      "sha256": "21a96eb701e1f78e90082370e8927a221638a73c70b97fdb4103050f58df5d62"
+    },
+    {
+      "path": "assets/pose-landmarks-detector.onnx",
+      "size": 6447341,
+      "sha256": "25ced519811d100b79aedf8340c09dbaa824f5d79fd6d2075debee17e09a00e6"
     }
   ],
   "engine": {
@@ -222,6 +237,19 @@
     "gpu": {
       "path": "assets/pose-webgl-engine.wasm",
       "capability": "webgl2-rgba32f-v2"
+    },
+    "onnx": {
+      "path": "assets/pose-onnx-engine.wasm",
+      "models": [
+        {
+          "path": "assets/pose-detector.onnx",
+          "everyFrame": false
+        },
+        {
+          "path": "assets/pose-landmarks-detector.onnx",
+          "everyFrame": true
+        }
+      ]
     }
   }
 }

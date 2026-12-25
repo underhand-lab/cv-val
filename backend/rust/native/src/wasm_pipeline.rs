@@ -58,6 +58,10 @@ impl WasmPipeline {
         })
     }
 
+    pub fn suits(&self) -> bool {
+        self.backend.suits()
+    }
+
     pub fn reset(&mut self) -> Result<(), String> {
         self.backend.reset()
     }

@@ -34,5 +34,6 @@ pub mod wasm_backend;
 pub mod wasm_bridge;
 pub mod wasm_host;
 pub mod wasm_limits;
+pub mod wasm_onnx;
 pub mod wasm_package;
 pub mod wasm_pipeline;

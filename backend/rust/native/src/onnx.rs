@@ -69,6 +69,14 @@ impl OnnxSession {
         })
     }
 
+    /// Opens a model that runs too rarely to repay choosing or loading another device.
+    pub fn open_cpu(model: &[u8]) -> Result<Self, String> {
+        Ok(Self {
+            session: onnx_device::create(Device::Cpu, model)?,
+            tuning: None,
+        })
+    }
+
     /// Opens the model on the device expected to finish first. Without a saved measurement it
     /// starts on the CPU and compares devices on the first real input. `digest` identifies the
     /// model files.
@@ -164,6 +172,12 @@ impl OnnxSession {
             .iter()
             .map(|input| input.name().to_owned())
             .collect()
+    }
+
+    pub fn input_shape(&self, name: &str) -> Option<Vec<i64>> {
+        let inputs = self.session.inputs();
+        let input = inputs.iter().find(|input| input.name() == name)?;
+        input.dtype().tensor_shape().map(|shape| shape.to_vec())
     }
 
     pub fn outputs(&self) -> Vec<String> {

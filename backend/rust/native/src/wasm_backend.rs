@@ -2,6 +2,7 @@ use crate::{
     frame_cache::Frame,
     wasm_bridge,
     wasm_host::{self, HostState},
+    wasm_onnx::OnnxModel,
 };
 use std::collections::BTreeMap;
 use wasmtime::{Instance, Memory, Store, TypedFunc};
@@ -30,6 +31,18 @@ impl WasmBackend {
         assets: BTreeMap<String, Vec<u8>>,
         options: &[u8],
     ) -> Result<Self, String> {
+        Self::with_onnx(engine, bridge, functions, assets, options, Vec::new())
+    }
+
+    /// Opens an engine that runs `models` on the host.
+    pub fn with_onnx(
+        engine: &[u8],
+        bridge: &[u8],
+        functions: &[String],
+        assets: BTreeMap<String, Vec<u8>>,
+        options: &[u8],
+        models: Vec<OnnxModel>,
+    ) -> Result<Self, String> {
         let total = crate::wasm_limits::memory_limit(engine)?
             .checked_add(crate::wasm_limits::memory_limit(bridge)?)
             .ok_or("Wasm memory limit overflow")?;
@@ -37,6 +50,7 @@ impl WasmBackend {
             return Err("Combined Wasm memory exceeds limit".into());
         }
         let (mut store, linked_engine) = wasm_host::instantiate(engine)?;
+        store.data_mut().onnx = models;
         let instance = wasm_bridge::link(&mut store, linked_engine, bridge, functions, assets)?;
         let mut backend = Self::from_instance(store, instance)?;
         backend.invoke(options, None)?;
@@ -82,6 +96,11 @@ impl WasmBackend {
             dispose,
             reset,
         })
+    }
+
+    /// Whether the loaded devices still fit the number of frames about to be analyzed.
+    pub fn suits(&self) -> bool {
+        self.store.data().onnx.iter().all(OnnxModel::suits)
     }
 
     pub fn reset(&mut self) -> Result<(), String> {

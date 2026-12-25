@@ -15,6 +15,8 @@ export interface WasmManifest {
     abiVersion: 1;
     cpu: string;
     gpu?: { path: string; capability: string };
+    /** Used by the native host only. Its ONNX Runtime runs the models for the engine. */
+    onnx?: { path: string; models: { path: string; everyFrame: boolean }[] };
     functions: string[];
   };
   model: string;
@@ -25,6 +27,12 @@ export interface WasmManifest {
 const validate = new Ajv({ ownProperties: true }).compile(schema);
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
+/** Files that JavaScript hosts neither download nor load. */
+export function nativeOnlyFiles(manifest: WasmManifest) {
+  const onnx = manifest.engine?.onnx;
+  return new Set(onnx ? [onnx.path, ...onnx.models.map(model => model.path)] : []);
+}
+
 export function readWasmManifest(data: unknown): WasmManifest {
   if (!validate(data)) throw new Error('Invalid v2 Wasm model manifest');
   const manifest = data as WasmManifest;
@@ -33,6 +41,7 @@ export function readWasmManifest(data: unknown): WasmManifest {
   if (manifest.engine) {
     entrypoints.push(manifest.engine.cpu);
     if (manifest.engine.gpu) entrypoints.push(manifest.engine.gpu.path);
+    entrypoints.push(...nativeOnlyFiles(manifest));
   }
   if (!validPath(`assets/${manifest.id}`) || expected.has('manifest.json') ||
       [...expected].some(path => !validPath(path)) ||

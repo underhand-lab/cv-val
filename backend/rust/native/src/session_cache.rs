@@ -25,7 +25,8 @@ impl Pipeline {
     fn suits(&self) -> bool {
         match self {
             Self::Generic(pipeline) => pipeline.suits(),
-            Self::Onnx(_) | Self::Wasm(_) => true,
+            Self::Wasm(pipeline) => pipeline.suits(),
+            Self::Onnx(_) => true,
         }
     }
 

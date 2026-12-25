@@ -1,7 +1,11 @@
 #include <cstdlib>
 #include <cstring>
 
+// Pre- and post-processing shared by the WebGL and ONNX engines. The matching
+// executor provides the graph_* functions.
+#ifndef CVVAL_POSE_ONNX
 #include "pose-webgl-graph.h"
+#endif
 #include "pose-webgl-detector.h"
 #include "pose-webgl-smoothing.h"
 
@@ -18,6 +22,7 @@ void graph_dispose();
 namespace {
 using namespace cvval::pose_webgl;
 
+#ifndef CVVAL_POSE_ONNX
 constexpr int atlas_bytes(TextureSize size) { return size.width * size.height * 16; }
 constexpr int graph_atlas_bytes(const Graph& graph) {
     int bytes = 0;
@@ -27,6 +32,13 @@ constexpr int graph_atlas_bytes(const Graph& graph) {
 constexpr int detector_bytes = graph_atlas_bytes(detector);
 constexpr int landmark_bytes = graph_atlas_bytes(landmarks);
 static_assert(detector_bytes + landmark_bytes <= 64 * 1024 * 1024);
+constexpr int heatmap_output = 3;
+constexpr int world_output = 4;
+#else
+// The ONNX landmark model omits the unused segmentation output.
+constexpr int heatmap_output = 2;
+constexpr int world_output = 3;
+#endif
 constexpr int landmark_side = 256;
 
 bool initialized;
@@ -46,6 +58,7 @@ bool read_tensor(int graph, int output, float (&target)[Count]) {
     return true;
 }
 
+#ifndef CVVAL_POSE_ONNX
 bool upload_atlases(int index, const Graph& graph, const char* data) {
     for (int slot = 0; slot < graph.atlas_count; ++slot) {
         const int size = atlas_bytes(graph.atlas_sizes[slot]);
@@ -55,6 +68,7 @@ bool upload_atlases(int index, const Graph& graph, const char* data) {
     }
     return true;
 }
+#endif
 
 void reset() {
     next_roi = {};
@@ -79,6 +93,11 @@ EXPORT("pose_dispose") int pose_dispose() {
 }
 
 EXPORT("pose_init") int pose_init(const char* data, size_t length) {
+#ifdef CVVAL_POSE_ONNX
+    // The host has already loaded the ONNX models.
+    if (!data || !length) return -1;
+    pose_dispose();
+#else
     if (!data || length != detector_bytes + landmark_bytes) return -1;
     pose_dispose();
     if (!upload_atlases(0, detector, data) ||
@@ -86,6 +105,7 @@ EXPORT("pose_init") int pose_init(const char* data, size_t length) {
         pose_dispose();
         return -1;
     }
+#endif
     initialized = true;
     return 0;
 }
@@ -125,8 +145,8 @@ EXPORT("pose_process") int pose_process(const uint8_t* rgb, size_t length,
         smoothing.reset();
         return 1;
     }
-    if (!read_tensor(1, 0, coordinates) || !read_tensor(1, 3, heatmap) ||
-        graph_read(1, 4) != 39 * 3) return -1;
+    if (!read_tensor(1, 0, coordinates) || !read_tensor(1, heatmap_output, heatmap) ||
+        graph_read(1, world_output) != 39 * 3) return -1;
     Point alignment[2];
     project_pose(coordinates, heatmap, graph_scratch(), roi, width, height, joints, alignment);
     alignment_to_roi(alignment[0], alignment[1], next_roi);

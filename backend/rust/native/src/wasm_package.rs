@@ -1,4 +1,7 @@
-use crate::{assets::read_verified_asset, package::VerifiedPackage, wasm_backend::WasmBackend};
+use crate::{
+    assets::read_verified_asset, onnx::OnnxSession, package::VerifiedPackage,
+    wasm_backend::WasmBackend, wasm_onnx::OnnxModel,
+};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -42,10 +45,14 @@ pub fn open_backend(
         .get("path")
         .and_then(Value::as_str)
         .ok_or("Missing Wasm backend path")?;
-    let engine_path = engine
-        .get("cpu")
-        .and_then(Value::as_str)
-        .ok_or("Missing Wasm CPU engine")?;
+    let onnx = engine.get("onnx");
+    let engine_path = match onnx {
+        Some(onnx) => onnx.get("path"),
+        None => engine.get("cpu"),
+    }
+    .and_then(Value::as_str)
+    .ok_or("Missing Wasm engine")?;
+    let onnx_models = onnx.map_or(Ok(Vec::new()), onnx_models)?;
     let model_path = manifest
         .get("model")
         .and_then(Value::as_str)
@@ -94,7 +101,16 @@ pub fn open_backend(
         {
             return Err("Nested Wasm asset does not match package".into());
         }
-        if assets.insert(name.to_owned(), read(&outer_path)?).is_some() {
+        // The ONNX engine replaces the much larger engines meant for other hosts.
+        let needed = onnx.is_none()
+            || [backend_path, engine_path, model_path].contains(&name)
+            || onnx_models.iter().any(|(path, _)| *path == name);
+        let bytes = if needed {
+            read(&outer_path)?
+        } else {
+            Vec::new()
+        };
+        if assets.insert(name.to_owned(), bytes).is_some() {
             return Err("Duplicate Wasm asset".into());
         }
     }
@@ -103,15 +119,45 @@ pub fn open_backend(
     }
     let bridge = assets.remove(backend_path).ok_or("Missing backend asset")?;
     let engine = assets.remove(engine_path).ok_or("Missing engine asset")?;
+    let mut models = Vec::new();
+    for (path, every_frame) in onnx_models {
+        let model = assets.remove(path).ok_or("Missing engine model asset")?;
+        let session = if every_frame {
+            let outer = format!("{prefix}/{path}");
+            let digest = package.manifest.files.iter().find(|f| f.path == outer);
+            OnnxSession::open_tuned(&digest.ok_or("Missing engine model asset")?.sha256, model)?
+        } else {
+            OnnxSession::open_cpu(&model)?
+        };
+        models.push(OnnxModel::new(session)?);
+    }
     let mut options = json!({"model":model_path, "resultType":result_type});
     if let Some(config) = manifest.get("config") {
         options["config"] = config.clone();
     }
-    WasmBackend::new(
+    WasmBackend::with_onnx(
         &engine,
         &bridge,
         &functions,
         assets,
         &serde_json::to_vec(&options).map_err(|e| e.to_string())?,
+        models,
     )
+}
+
+/// Reads each engine model's path and whether it runs on every frame.
+fn onnx_models(engine: &Value) -> Result<Vec<(&str, bool)>, String> {
+    engine
+        .get("models")
+        .and_then(Value::as_array)
+        .filter(|models| !models.is_empty() && models.len() <= 8)
+        .ok_or("Invalid engine models")?
+        .iter()
+        .map(|model| {
+            let path = model.get("path").and_then(Value::as_str);
+            let every_frame = model.get("everyFrame").and_then(Value::as_bool);
+            path.zip(every_frame)
+                .ok_or_else(|| "Invalid engine model".to_owned())
+        })
+        .collect()
 }
