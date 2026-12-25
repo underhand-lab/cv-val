@@ -24,10 +24,13 @@ export async function runWorkspaceAnalysis({
 }: WorkspaceAnalysisOptions) {
   const detach = core.analysis.onProgress(report);
   const detachVideo = core.video.onUpdate(latest => {
-    if (session.diskProtocol && latest.id === session.id && !latest.complete) reportSaving(latest.frameCount);
+    if (session.diskProtocol && latest.id === session.id && !latest.complete) reportSaving(latest.savedFrames ?? latest.frameCount);
   });
   try {
-    if (session.diskProtocol && data.getVideoMetadata(0)?.decoding) reportSaving(data.getFrameCnt());
+    const metadata = data.getVideoMetadata(0);
+    if (session.diskProtocol && metadata?.decoding) {
+      reportSaving(typeof metadata.savedFrames === 'number' ? metadata.savedFrames : data.getFrameCnt());
+    }
     const result = await core.analysis.runSession(session.id, 'pipeline', modelKey, disabledBundledItems('plugins'));
     if (result.sessionId !== session.id || currentSessionId() !== session.id) {
       throw new Error('Analysis result belongs to a different video session');

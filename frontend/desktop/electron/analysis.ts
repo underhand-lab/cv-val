@@ -1,7 +1,7 @@
 import type { VideoReply } from './video-ipc';
 import { handleVideoRequest, sendVideoEvent } from './video-ipc-main';
 import { videoIpc } from './video-ipc';
-import { registerVideoSessions } from './video-sessions';
+import { registerVideoSessions, type NativeVideo } from './video-sessions';
 import { app, ipcMain } from 'electron';
 import { openFrameDirectory } from '../../../backend/javascript/packages/cv-val/cli/native/frame-manifest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -11,8 +11,8 @@ import type { DesktopCli } from './desktop-cli';
 import type { NativeAnalysis } from './native-analysis';
 import { publishCacheEnd, type FrameCache } from '../../../backend/javascript/packages/cv-val/cli/native/frame-cache';
 
-export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnalysis; createDecoder: () => NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown>; legacy?: boolean }) {
-  const getVideo = registerVideoSessions(cli, native?.legacy ? undefined : native?.createDecoder);
+export function registerAnalysis(cli: DesktopCli, native?: NativeVideo & { client: NativeAnalysis; modelRoot: string; storeRoot: string; ensurePlugins: () => Promise<unknown>; legacy?: boolean }) {
+  const getVideo = registerVideoSessions(cli, native?.legacy ? undefined : native);
   const jobs = new Map<number, AbortController>();
   ipcMain.on(videoIpc.cancelAnalysis, event => jobs.get(event.sender.id)?.abort());
   handleVideoRequest(videoIpc.run, async (event, input, type, model, disabledPlugins: unknown = []) => {
@@ -43,8 +43,8 @@ export function registerAnalysis(cli: DesktopCli, native?: { client: NativeAnaly
           void session.completion.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
         });
         getVideo(sender.id, session.id);
-        if (session.error) throw new Error(session.error);
-        cache = native?.legacy ? (await openFrameDirectory(path.dirname(session.cache.file), signal)).cache : session.cache;
+        const saved = session.frames.savedCache;
+        cache = native?.legacy ? (await openFrameDirectory(path.dirname(saved.file), signal)).cache : saved;
       }
       let inputPath: string;
       if (session) {

@@ -43,7 +43,7 @@ export function useWorkspaceVideoSession(
       videoSession.current = undefined;
       const info = typeof opened === 'function' ? await opened() : opened ?? await core.video.open(file);
       const { id, width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput } = info;
-      const metadata = { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput, cacheDisabled: info.cacheDisabled, decoding: !info.complete };
+      const metadata = { width, height, fps, duration, frameCount, backend, decodingDevice, decodingOutput, cacheDisabled: info.cacheDisabled, decoding: !info.complete, savedFrames: info.savedFrames };
       const reader = createDesktopFrameReader(core.video, info);
 
       if (file instanceof File) data.setName(file.name);
@@ -54,10 +54,11 @@ export function useWorkspaceVideoSession(
       if (frameTime) data.readFrameTime = index => frameTime(id, index);
       const update = (latest: Awaited<ReturnType<typeof core.video.info>>) => {
         if (latest.id !== id || videoSession.current?.id !== id) return;
-        reader.images.length = Math.max(reader.images.length, latest.frameCount);
+        reader.images.length = latest.complete ? latest.frameCount : Math.max(reader.images.length, latest.frameCount);
         metadata.frameCount = reader.images.length;
         metadata.duration = latest.duration;
         metadata.decoding = !latest.complete;
+        metadata.savedFrames = latest.savedFrames;
         setProcessedData(current => current.getRawImgList(0) === reader.images
           ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : current);
       };

@@ -6,6 +6,8 @@ export type { VideoSessionMetadata } from '@backend/cv-val/core/video-session';
 export interface VideoSessionInfo extends VideoSessionMetadata {
     id: string;
     complete: boolean;
+    /** Frames already on disk, when frameCount covers the whole video before that. */
+    savedFrames?: number;
     frameToken?: string;
     cacheDisabled?: boolean;
     error?: string;
@@ -28,6 +30,8 @@ export interface VideoCore {
         frame?(id: string, index: number): Promise<Uint8Array | ImageBitmap>;
         frameTime?(id: string, index: number): Promise<number>;
         close(id: string): void;
+        /** Cancels a frame request made through the frame protocol. */
+        cancelFrame?(id: string, request: string): void;
         cancel(): void;
     };
     analysis: {

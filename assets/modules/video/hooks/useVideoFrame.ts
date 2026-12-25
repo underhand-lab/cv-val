@@ -6,8 +6,9 @@ export function useVideoFrame(data: CVValData | null | undefined, index: number)
     useEffect(() => {
         if (!data || index < 0 || index >= data.getFrameCnt()) return;
         let active = true;
+        const controller = new AbortController();
         let lease: VideoFrameLease | undefined;
-        void data.acquireVideoFrame(index).then(frame => {
+        void data.acquireVideoFrame(index, controller.signal).then(frame => {
             if (!active) frame?.release();
             else if (frame) {
                 lease = frame;
@@ -16,7 +17,7 @@ export function useVideoFrame(data: CVValData | null | undefined, index: number)
         }).catch(error => {
             if (active) console.error('Failed to read video frame', error);
         });
-        return () => { active = false; lease?.release(); };
+        return () => { active = false; controller.abort(); lease?.release(); };
     }, [data, index]);
     return loaded && loaded.data === data && loaded.index === index ? loaded.image : undefined;
 }

@@ -9,6 +9,7 @@ import type { InstalledModel, ModelTransfer } from '../../../../backend/javascri
 import { ModelStore } from '../../../../backend/javascript/models/node/store';
 import { DesktopTransfers } from './transfers';
 import { NativeAnalysis } from '../native-analysis';
+import { FrameService } from '../frame-service';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -43,7 +44,8 @@ export function registerModelStorage(): void {
     const pluginBundle = app.isPackaged ? join(process.resourcesPath, 'plugins') : join(app.getAppPath(), 'public/external/plugins');
     let pluginsReady: Promise<unknown> | undefined;
     const ensurePlugins = () => pluginsReady ??= native!.request({ op: 'sync-default-plugins', storeRoot: root, pluginRoot: pluginBundle });
-    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs), modelRoot: bundledRoot, storeRoot: root, ensurePlugins, legacy: !!legacyService } : undefined);
+    registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs),
+        openFrames: (input, signal) => FrameService.open(nativeExe!, ['frame-service'], input, signal), modelRoot: bundledRoot, storeRoot: root, ensurePlugins, legacy: !!legacyService } : undefined);
     const activeLeases = new Map<string, number>();
     const owners = new Set<number>();
     const transfers = new DesktopTransfers();

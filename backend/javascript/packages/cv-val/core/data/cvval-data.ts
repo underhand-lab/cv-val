@@ -16,14 +16,14 @@ export class CVValData {
     waitForVideo?: () => Promise<void>;
     readFrameTime?: (index: number) => Promise<number>;
     private frameReader?: (index: number) => Promise<ImageBitmap>;
-    private leaseReader?: (index: number) => Promise<VideoFrameLease>;
+    private leaseReader?: (index: number, signal?: AbortSignal) => Promise<VideoFrameLease>;
 
     setFrameReader(reader: (index: number) => Promise<ImageBitmap>) {
         this.frameReader = reader;
         this.leaseReader = undefined;
     }
 
-    setFrameLeaseReader(reader: (index: number) => Promise<VideoFrameLease>) {
+    setFrameLeaseReader(reader: (index: number, signal?: AbortSignal) => Promise<VideoFrameLease>) {
         this.leaseReader = reader;
     }
 
@@ -35,8 +35,8 @@ export class CVValData {
         return this.frameReader ? this.frameReader(index) : this.getRawImgList(0)?.[index] as ImageBitmap | undefined;
     }
 
-    async acquireVideoFrame(index: number): Promise<VideoFrameLease | undefined> {
-        if (this.leaseReader) return this.leaseReader(index);
+    async acquireVideoFrame(index: number, signal?: AbortSignal): Promise<VideoFrameLease | undefined> {
+        if (this.leaseReader) return this.leaseReader(index, signal);
         const image = await this.readVideoFrame(index);
         return image && { image, release() {} };
     }

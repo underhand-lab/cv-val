@@ -52,6 +52,7 @@ const video = {
   onUpdate: (listener: (info: VideoEvents[typeof videoIpc.update]) => void) => onVideo(videoIpc.update, listener),
   frameTime: (id: string, index: number) => invokeVideo(videoIpc.frameTime, id, index),
   close: (id: string) => ipcRenderer.send(videoIpc.close, id),
+  cancelFrame: (id: string, request: string) => ipcRenderer.send(videoIpc.cancelFrame, id, request),
   cancel: () => ipcRenderer.send(videoIpc.cancel),
 };
 const analysis = {
