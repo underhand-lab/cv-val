@@ -87,4 +87,4 @@
 
 - [ ] 태그 릴리스에서 해당 태그의 `docs/release-note/latest.md`가 본문으로 게시되는지 확인한다. [작업 기록](working/branch-main/tasks/036-checkout-release-notes.md)
 
-- [ ] 분석 플러그인 하나가 실패할 때 함께 실행한 다른 플러그인 결과까지 버려지는 동작을 계약에 맞게 고친다. 네이티브와 브라우저 Worker 모두 해당한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/018-overlay-requirements.md)
+- [x] 분석 플러그인 하나가 실패할 때 함께 실행한 다른 플러그인 결과까지 버려지는 동작을 계약에 맞게 고친다. 네이티브와 브라우저 Worker 모두 해당한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/019-plugin-failure-isolation.md)

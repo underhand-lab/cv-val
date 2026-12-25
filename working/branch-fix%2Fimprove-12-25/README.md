@@ -20,3 +20,4 @@
 - [README 잠정 사양 추가](tasks/016-provisional-requirements.md) · 완료
 - [성능 측정 작업 추가](tasks/017-measure-performance-workflow.md) · 완료
 - [오버레이 의존성 선언과 누락 플러그인 실행](tasks/018-overlay-requirements.md) · 완료
+- [플러그인 실패 시 다른 결과 유지](tasks/019-plugin-failure-isolation.md) · 완료
