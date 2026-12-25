@@ -40,7 +40,7 @@ impl Pipeline {
 
     pub fn analyze_cache(
         &mut self,
-        cache: &mut crate::frame_cache::FrameCache,
+        cache: &mut dyn crate::frame_cache::FrameSource,
         end: &Path,
         cancelled: &std::sync::atomic::AtomicBool,
         width: u32,

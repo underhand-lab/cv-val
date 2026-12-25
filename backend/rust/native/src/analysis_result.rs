@@ -1,6 +1,6 @@
 use crate::{
     contract::{Observation, PipelineResult, ResultFrame},
-    frame_cache::FrameCache,
+    frame_cache::FrameSource,
     onnx_pipeline::OnnxPipeline,
 };
 use std::{collections::BTreeMap, path::Path, sync::atomic::AtomicBool};
@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, path::Path, sync::atomic::AtomicBool};
 impl OnnxPipeline {
     pub fn analyze_cache(
         &mut self,
-        cache: &mut FrameCache,
+        cache: &mut dyn FrameSource,
         end: &Path,
         cancelled: &AtomicBool,
         width: u32,

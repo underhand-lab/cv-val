@@ -2,7 +2,7 @@ use crate::contract::TargetSchema;
 use crate::{
     assets::{read_model, read_verified_asset},
     binary_stage::{decode_tensor, encode_frame, BinaryStage},
-    frame_cache::{CacheEvent, FrameCache},
+    frame_cache::{CacheEvent, FrameSource},
     mapper::Mapper,
     onnx::OnnxSession,
     package::{open_package, VerifiedPackage},
@@ -193,7 +193,7 @@ impl OnnxPipeline {
 
     pub fn run_cache(
         &mut self,
-        cache: &mut FrameCache,
+        cache: &mut dyn FrameSource,
         end: &Path,
         cancelled: &AtomicBool,
         frame_width: u32,
