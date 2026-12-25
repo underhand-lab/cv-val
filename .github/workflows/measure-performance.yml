@@ -1,0 +1,92 @@
+name: Measure performance
+
+# Runs on demand only: shared runners vary too much to judge every pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per model
+        type: choice
+        options: ['3', '5', '1']
+        default: '3'
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Measure ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend/rust/native -> ../../../out/native-build
+
+      - name: Install Windows build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          install: make nasm diffutils
+
+      - name: Remove MSYS2 linker name collision
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          if [ -f /usr/bin/link.exe ]; then
+            mv /usr/bin/link.exe /usr/bin/link-coreutils.exe
+          fi
+
+      - name: Set up MSVC and Windows SDK
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build macOS native runtime
+        if: runner.os == 'macOS'
+        run: npm run build:native
+
+      - name: Build Windows native runtime
+        if: runner.os == 'Windows'
+        run: npm run build:native
+        env:
+          FFMPEG_MARCH: ''
+          FFMPEG_MTUNE: ''
+          # FFmpeg's quiet install recipe repeats the destination in one shell command for every header.
+          V: '1'
+
+      - name: Measure decoding and analysis
+        run: node scripts/measure-performance.mjs --runs ${{ inputs.runs }}
+
+      - name: Upload results
+        uses: actions/upload-artifact@v5
+        with:
+          name: performance-${{ matrix.os }}
+          path: out/performance/
+
+      - name: Build desktop app
+        run: npm run build:electron
+
+      - name: Verify desktop app
+        run: npm run test:desktop
