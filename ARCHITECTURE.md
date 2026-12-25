@@ -11,6 +11,7 @@ See the [frontend and backend dependency graphs](docs/dependency-graphs.md) for 
 ### Rust
 
 * `backend/rust/native` is the native analysis engine and Rust CLI. The same executable provides the long-running service mode used by Electron.
+* Its `frame-service` mode decodes frames on demand and keeps only the ones around the current position in memory. Electron playback does not use it yet and still reads the disk frame cache.
 * It owns FFmpeg video decoding, ONNX inference, model package validation/storage, and the native v3 pipeline.
 
 ### JavaScript / TypeScript

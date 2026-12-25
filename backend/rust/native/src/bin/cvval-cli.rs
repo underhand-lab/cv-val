@@ -11,6 +11,8 @@ use std::{
     time::Instant,
 };
 
+#[path = "cvval_cli/frame_service.rs"]
+mod frame_service;
 #[path = "cvval_cli/gpu_fallback.rs"]
 mod gpu_fallback;
 #[path = "cvval_cli/plugins.rs"]
@@ -504,6 +506,13 @@ fn analyze(options: &BTreeMap<String, String>) -> Result<Value, String> {
 }
 
 fn main() {
+    if env::args().nth(1).as_deref() == Some("frame-service") {
+        if let Err(error) = frame_service::run() {
+            eprintln!("Error: {error:?}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if env::args().nth(1).as_deref() == Some("service") {
         let result = if env::var_os("CVVAL_INTERNAL_ORT_WORKER").is_some()
             || env::var_os("CVVAL_INTERNAL_ORT_CPU").is_some()

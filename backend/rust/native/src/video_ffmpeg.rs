@@ -7,6 +7,7 @@ pub struct DecodedVideo {
     pub fps: f64,
     pub duration: f64,
 }
+use crate::video_source::{invalid, Converter, VideoSource};
 use ffmpeg_next as ffmpeg;
 use std::{
     fs::{self, File},
@@ -18,10 +19,6 @@ use std::{
     },
     thread,
 };
-
-fn invalid(error: impl std::fmt::Display) -> io::Error {
-    io::Error::other(error.to_string())
-}
 
 const MAX_WORKERS: usize = 4;
 
@@ -104,52 +101,6 @@ impl FrameCheck {
     }
 }
 
-/// Copies packed RGB24 rows into `target`, applying the display rotation.
-fn orient(
-    source: &[u8],
-    stride: usize,
-    width: usize,
-    height: usize,
-    rotation: i32,
-    target: &mut [u8],
-) {
-    let row = width * 3;
-    match rotation {
-        90 | -90 => {
-            // Small bands of source rows keep both the reads and the writes in cache.
-            const BAND: usize = 16;
-            for start in (0..height).step_by(BAND) {
-                let end = (start + BAND).min(height);
-                for x in 0..width {
-                    for y in start..end {
-                        let (dx, dy) = if rotation == 90 {
-                            (height - 1 - y, x)
-                        } else {
-                            (y, width - 1 - x)
-                        };
-                        let from = y * stride + x * 3;
-                        let to = (dy * height + dx) * 3;
-                        target[to..to + 3].copy_from_slice(&source[from..from + 3]);
-                    }
-                }
-            }
-        }
-        180 | -180 => {
-            for (y, output) in target.chunks_exact_mut(row).rev().enumerate() {
-                let input = &source[y * stride..y * stride + row];
-                for (to, from) in output.chunks_exact_mut(3).rev().zip(input.chunks_exact(3)) {
-                    to.copy_from_slice(from);
-                }
-            }
-        }
-        _ => {
-            for (y, output) in target.chunks_exact_mut(row).enumerate() {
-                output.copy_from_slice(&source[y * stride..y * stride + row]);
-            }
-        }
-    }
-}
-
 /// Converts frames until the decoder is done or the writer stops listening.
 fn convert_frames(
     jobs: Receiver<io::Result<Job>>,
@@ -157,40 +108,11 @@ fn convert_frames(
     recycled: Receiver<Vec<u8>>,
     rotation: i32,
 ) {
-    let mut scaler = None;
-    let mut scaled = ffmpeg::frame::Video::empty();
+    let mut converter = Converter::new(rotation);
     for job in jobs {
         let result = job.and_then(|job| {
-            let frame = &job.frame;
-            if scaler.is_none() {
-                scaler = Some(
-                    ffmpeg::software::scaling::Context::get(
-                        frame.format(),
-                        frame.width(),
-                        frame.height(),
-                        ffmpeg::format::Pixel::RGB24,
-                        frame.width(),
-                        frame.height(),
-                        ffmpeg::software::scaling::flag::Flags::BILINEAR,
-                    )
-                    .map_err(invalid)?,
-                );
-            }
-            scaler
-                .as_mut()
-                .unwrap()
-                .run(frame, &mut scaled)
-                .map_err(invalid)?;
             let mut rgb = recycled.try_recv().unwrap_or_default();
-            rgb.resize(job.width * job.height * 3, 0);
-            orient(
-                scaled.data(0),
-                scaled.stride(0),
-                frame.width() as usize,
-                frame.height() as usize,
-                rotation,
-                &mut rgb,
-            );
+            converter.convert(&job.frame, &mut rgb)?;
             Ok(Converted {
                 rgb,
                 timestamp: job.timestamp,
@@ -288,61 +210,18 @@ pub fn decode_to_cache_bounded(
     cancelled: &AtomicBool,
     mut on_frame: impl FnMut(&DecodedVideo),
 ) -> io::Result<DecodedVideo> {
-    ffmpeg::init().map_err(invalid)?;
-    let mut input = ffmpeg::format::input(video).map_err(invalid)?;
-    let stream = input
-        .streams()
-        .best(ffmpeg::media::Type::Video)
-        .ok_or_else(|| invalid("Video track not found"))?;
-    let index = stream.index();
-    let time_base = stream.time_base();
-    if time_base.denominator() <= 0 {
-        return Err(invalid("Invalid video time base"));
-    }
-    let rate = stream.avg_frame_rate();
-    let fps = if rate.denominator() > 0 && rate.numerator() > 0 {
-        f64::from(rate.numerator()) / f64::from(rate.denominator())
-    } else {
-        30.0
-    };
-    let duration = if stream.duration() > 0 {
-        stream.duration() as f64 * f64::from(time_base.numerator())
-            / f64::from(time_base.denominator())
-    } else {
-        0.0
-    };
-    let rotation = stream
-        .side_data()
-        .find(|side| side.kind() == ffmpeg::codec::packet::side_data::Type::DisplayMatrix)
-        .and_then(|side| {
-            let bytes = side.data();
-            if bytes.len() < 36 {
-                return None;
-            }
-            let mut matrix = [0_i32; 9];
-            for (index, item) in matrix.iter_mut().enumerate() {
-                *item = i32::from_ne_bytes(bytes[index * 4..index * 4 + 4].try_into().unwrap());
-            }
-            let angle = unsafe { ffmpeg::ffi::av_display_rotation_get(matrix.as_ptr()) };
-            if angle.is_finite() {
-                Some(-(angle.round() as i32))
-            } else {
-                None
-            }
-        })
-        .unwrap_or(0);
-    let rotation = ((rotation + 180).rem_euclid(360)) - 180;
-    if ![0, 90, -90, -180].contains(&rotation) {
-        return Err(invalid("Unsupported video orientation"));
-    }
-    let mut context =
-        ffmpeg::codec::context::Context::from_parameters(stream.parameters()).map_err(invalid)?;
-    // libavcodec defaults to one thread. Zero picks a count from the available cores and, unlike
-    // `set_threading`, keeps both frame and slice threading enabled.
-    unsafe { (*context.as_mut_ptr()).thread_count = 0 };
-    let mut decoder = context.decoder().video().map_err(invalid)?;
+    let source = VideoSource::open(video)?;
+    let mut decoder = source.decoder(0)?;
+    let VideoSource {
+        mut input,
+        index,
+        time_base,
+        fps,
+        duration,
+        rotation,
+    } = source;
     let mut check = FrameCheck {
-        time_base: f64::from(time_base.numerator()) / f64::from(time_base.denominator()),
+        time_base,
         rotation,
         max_bytes,
         count: 0,
@@ -414,42 +293,4 @@ pub fn decode_to_cache_bounded(
         video.duration = (last - first) / 1000.0 + 1.0 / video.fps;
     }
     Ok(video)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::orient;
-
-    #[test]
-    fn orients_padded_rows() {
-        // Larger than one band in both directions, with padding after each row.
-        let (width, height, stride) = (37, 21, 37 * 3 + 5);
-        let source: Vec<u8> = (0..stride * height).map(|i| (i * 31 % 251) as u8).collect();
-        for rotation in [0, 90, -90, 180, -180] {
-            let output_width = if rotation == 90 || rotation == -90 {
-                height
-            } else {
-                width
-            };
-            let mut target = vec![0; width * height * 3];
-            orient(&source, stride, width, height, rotation, &mut target);
-            for y in 0..height {
-                for x in 0..width {
-                    let (dx, dy) = match rotation {
-                        90 => (height - 1 - y, x),
-                        -90 => (y, width - 1 - x),
-                        180 | -180 => (width - 1 - x, height - 1 - y),
-                        _ => (x, y),
-                    };
-                    let to = (dy * output_width + dx) * 3;
-                    let from = y * stride + x * 3;
-                    assert_eq!(
-                        target[to..to + 3],
-                        source[from..from + 3],
-                        "{rotation} {x},{y}"
-                    );
-                }
-            }
-        }
-    }
 }
