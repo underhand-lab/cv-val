@@ -123,6 +123,7 @@ cv-val analyze --input <video> --model <model-id> [--exclude-plugin <id> ...]
 - 플러그인을 추가하면 설치를 검증·확정한 뒤, 활성 데이터에 필요한 입력이 이미 있을 때 해당 플러그인의 2차 분석을 즉시 실행한다. 결과 객체 저장이 끝난 다음 완료 이벤트를 보낸다.
 - 필요한 1차 분석 결과가 아직 없으면 플러그인만 등록하고, 이후 1차 분석 결과가 확정될 때 실행한다.
 - 추가 요청 중 실패하거나 취소되면 설치/결과 갱신을 원자적으로 처리한다. 기존 활성 결과를 부분 객체로 덮어쓰지 않는다.
+- `run-missing-plugins`는 저장된 1차 결과로 누락된 플러그인을 실행한다. `plugins`에 ID를 지정하면 그 플러그인만 실행하며, 설치되지 않았거나 호환되지 않는 ID는 오류로 처리한다. `plugins`와 `disabledPlugins`를 함께 지정할 수 없다.
 - IPC/서비스 이벤트는 `plugin:installed`, `plugin:analysis-started`, `plugin:analysis-completed`, `plugin:analysis-failed`를 사용하고 플러그인 ID와 데이터 세션 ID를 함께 보낸다. UI는 완료 이벤트 뒤 같은 이름 키 결과를 다시 읽는다.
 
 현재 Rust service는 프레임 캐시 분석·모델 저장소를 소유하지만 렌더러의 `CVValData` 객체를 소유하지 않는다. 따라서 “추가 즉시 활성 데이터에 반영”은 서비스가 CVVal 데이터 세션 및 플러그인 결과 저장을 소유하도록 하거나, 렌더러와 서비스 사이에 버전이 지정된 snapshot/result IPC를 추가해야 한다. 두 경계 중 하나를 구현 설계에서 확정해야 한다.

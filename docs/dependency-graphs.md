@@ -21,6 +21,7 @@ flowchart TD
     App --> Compat
     App --> Modules["내장 패널 · assets/modules"]
     Modules --> Plugins["영상 및 편집 확장 · assets/modules"]
+    Plugins -.->|"PluginRunnerContext로 누락 플러그인 실행 요청"| App
     Modules --> GUI
     App --> GUI["분석 UI와 패널 레이아웃 · shared/packages"]
     GUI --> PanelLayout["@underhand-lab/panel-layout"]
