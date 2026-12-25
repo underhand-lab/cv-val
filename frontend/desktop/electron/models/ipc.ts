@@ -43,7 +43,9 @@ export function registerModelStorage(): void {
     app.once('will-quit', () => { cli.discardAnalysisWorker(); native?.close(); });
     const pluginBundle = app.isPackaged ? join(process.resourcesPath, 'plugins') : join(app.getAppPath(), 'public/external/plugins');
     let pluginsReady: Promise<unknown> | undefined;
-    const ensurePlugins = () => pluginsReady ??= native!.request({ op: 'sync-default-plugins', storeRoot: root, pluginRoot: pluginBundle });
+    // Call inside cli.sequence: the native service takes one request at a time.
+    const ensurePlugins = () => pluginsReady ??= native!.request({ op: 'sync-default-plugins', storeRoot: root, pluginRoot: pluginBundle })
+        .catch(error => { pluginsReady = undefined; throw error; });
     registerAnalysis(cli, native ? { client: native, createDecoder: () => new NativeAnalysis(nativeExe!, nativeRuntime!, nativeArgs),
         openFrames: (input, signal) => FrameService.open(nativeExe!, ['frame-service'], input, signal), modelRoot: bundledRoot, storeRoot: root, ensurePlugins, legacy: !!legacyService } : undefined);
     const activeLeases = new Map<string, number>();

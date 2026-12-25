@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
-import { access, readFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { app } from 'electron';
+import { app, ipcMain } from 'electron';
 
 const root = resolve('.');
 const profile = process.env.CVVAL_DESKTOP_TEST_PROFILE;
@@ -48,14 +48,27 @@ async function verify() {
   assert.ok(Array.isArray(await workerModels()), 'Expected a model list from the Desktop worker');
   const window = await windowReady;
   const video = await readFile(join(root, 'scripts/fixtures/cli-video.webm'));
+  // A file in place of the plugin folder makes the first analysis fail while it prepares the plugins.
+  const plugins = join(profile, 'models/plugins');
+  await mkdir(join(profile, 'models'), { recursive: true });
+  await writeFile(plugins, '');
+  ipcMain.handleOnce('test:repair-plugins', () => rm(plugins));
   const result = await window.webContents.executeJavaScript(`(async () => {
     const bytes = Uint8Array.from(atob(${JSON.stringify(video.toString('base64'))}), c => c.charCodeAt(0));
     const session = await window.api.video.open(new Blob([bytes], { type: 'video/webm' }));
     let output;
     try {
       const ready = await window.api.video.wait(session.id);
-      const analysis = await window.api.analysis.runSession(session.id, 'pipeline', 'yolo11n-ball');
+      const analyze = () => window.api.analysis.runSession(session.id, 'pipeline', 'yolo11n-ball');
+      const failed = await analyze().then(() => false, () => true);
+      await window.electron.ipcRenderer.invoke('test:repair-plugins');
+      // Model lists requested around the retry must not collide with preparing the plugins.
+      const lists = [window.api.models.list()];
+      const retry = analyze();
+      for (let i = 0; i < 5; i++) lists.push(window.api.models.list());
+      const [analysis] = await Promise.all([retry, ...lists]);
       output = {
+        failed,
         backend: ready.backend, frameCount: ready.frameCount,
         frames: analysis.pipeline?.frames.length, model: analysis.pipeline?.packageId,
       };
@@ -65,6 +78,7 @@ async function verify() {
     const closed = await window.api.video.info(session.id).then(() => false, () => true);
     return { ...output, closed };
   })()`);
+  assert.equal(result.failed, true, 'Expected the first analysis to fail');
   assert.equal(result.backend, 'ffmpeg');
   assert.equal(result.model, 'yolo11n-ball');
   assert.ok(result.frameCount > 0);

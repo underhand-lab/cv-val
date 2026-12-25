@@ -62,8 +62,6 @@ export function registerAnalysis(cli: DesktopCli, native?: NativeVideo & { clien
         : path.join(app.getAppPath(), 'public/external/models');
       const progress = (current: number) => { if (!sender.isDestroyed()) sendVideoEvent(sender, videoIpc.progress, current); };
       if (native) {
-        await native.ensurePlugins();
-
         if (!cache) {
           temporary ??= await mkdtemp(path.join(tmpdir(), 'cv-val-video-'));
           const decoder = native.createDecoder();
@@ -73,6 +71,7 @@ export function registerAnalysis(cli: DesktopCli, native?: NativeVideo & { clien
         const source = cache;
         return await cli.sequence(async () => {
           controller.signal.throwIfAborted();
+          await native.ensurePlugins();
           const marker = native.legacy && source.complete ? source.file + '.end' : undefined;
           if (marker) await publishCacheEnd(source.file);
           try {
