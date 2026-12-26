@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import PoloManagementTabs from './PoloManagementTabs';
 import PoloSettingsListRow from './PoloSettingsListRow';
@@ -12,13 +13,16 @@ interface Props {
     onImport?(): void;
     title?: string;
     emptyMessage?: string;
+    importLabel?: string;
+    status?: ReactNode;
 }
 
-export default function PoloModuleSettings({ modules, catalog, onRemove, onRestore, onImport, title, emptyMessage }: Props) {
+export default function PoloModuleSettings({ modules, catalog, onRemove, onRestore, onImport, title, emptyMessage, importLabel, status }: Props) {
     const { t } = useTranslation();
     const removeLabel = t('settings.removeModule');
     return <PoloManagementTabs title={title ?? t('settings.moduleManagement')}
-        actions={onImport && <button type="button" className="polo-glass-action" onClick={onImport}>{t('settings.registerModule')}</button>}
+        actions={onImport && <button type="button" className="polo-glass-action" onClick={onImport}>{importLabel ?? t('settings.registerModule')}</button>}
+        status={status}
         installed={<div className="polo-settings-list-items">
             {modules.length === 0 && <p>{emptyMessage ?? t('settings.noInstalledModules')}</p>}
             {modules.map(({ id, name, icon, available }) => <PoloSettingsListRow key={id} icon={<PoloIcon name={icon} />}

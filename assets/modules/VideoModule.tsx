@@ -2,8 +2,8 @@ import { useVideoFrame } from './video/hooks/useVideoFrame';
 import { overlayRequirementLocales } from './video/OverlayRequirementNotice';
 import { OverlaySettings } from './video/OverlaySettings';
 import { isOverlayVisible, overlaySettings } from './video/overlay-visibility';
-import type { OverlayRequirements } from './video/overlay-requirements';
-import { useDisabledOverlays } from './types/disabled-overlays';
+import { incompatibleResults, type OverlayRequirements } from './video/overlay-requirements';
+import { useOverlayCatalog, type OverlayCatalog } from './types/overlay-catalog';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import CanvasRenderer, { CanvasRendererHandle }
     from "@shared/components/ui-brick/react-web/custom/CanvasRenderer";
@@ -68,9 +68,10 @@ export function createVideoModule(
     };
     
     const drawOverlays = (ctx: CanvasRenderingContext2D, frameIdx: number, data: any, settings: Record<string, any>,
-        contexts: any[], disabled: readonly string[]) => {
-        plugins.forEach((p, i) => {
+        contexts: any[], { disabled, external, targetSchemas }: OverlayCatalog) => {
+        [...plugins, ...external].forEach((p, i) => {
             if (disabled.includes(p.type) || !isOverlayVisible(settings, p)) return;
+            if (data && p.requires && incompatibleResults(data, p.requires, targetSchemas).length) return;
             p.drawOverlay(ctx, frameIdx, data, overlaySettings(settings, p), contexts[i]);
         });
     };
@@ -78,7 +79,7 @@ export function createVideoModule(
     const VideoView: React.FC<AnalysisViewProps<Record<string, any>>> = ({ data, currentFrame, settings }) => {
         const rendererRef = useRef<CanvasRendererHandle>(null);
         const backgroundImage = useVideoFrame(data, currentFrame);
-        const disabled = useDisabledOverlays();
+        const catalog = useOverlayCatalog();
         
         // 각 플러그인의 훅을 순서대로 호출하여 컨텍스트 획득
         const contexts = plugins.map(p => 
@@ -105,10 +106,10 @@ export function createVideoModule(
             }
             
             // 모든 플러그인의 오버레이를 순차적으로 그림
-            drawOverlays(ctx, frameIdx, data, settings, contexts, disabled);
+            drawOverlays(ctx, frameIdx, data, settings, contexts, catalog);
 
             return compositeCanvas;
-        }, [data, settings, contexts, backgroundImage, disabled]);
+        }, [data, settings, contexts, backgroundImage, catalog]);
 
         useEffect(() => {
             if (!data || !rendererRef.current) return;
@@ -130,7 +131,7 @@ export function createVideoModule(
         const { t } = useTranslation();
         const { data, settings, onSettingsChange } = props;
         const [isExporting, setIsExporting] = useState(false);
-        const disabled = useDisabledOverlays();
+        const catalog = useOverlayCatalog();
         const moduleSettings = settings.moduleSettings || defaultModuleSettings;
 
         const contexts = plugins.map(p => 
@@ -156,7 +157,7 @@ export function createVideoModule(
                     ctx.fillRect(0, 0, compositeCanvas.width, compositeCanvas.height);
                 }
             } finally { frame?.release(); }
-            drawOverlays(ctx, frameIdx, data, settings, contexts, disabled);
+            drawOverlays(ctx, frameIdx, data, settings, contexts, catalog);
             return compositeCanvas;
         };
 
@@ -193,7 +194,7 @@ export function createVideoModule(
                     })}
                     style={{ fontWeight: 'bold', }}
                 />
-                {plugins.filter(p => !disabled.includes(p.type)).map(p => (
+                {[...plugins, ...catalog.external].filter(p => !catalog.disabled.includes(p.type)).map(p => (
                     <OverlaySettings key={p.type} overlay={p} {...props} />
                 ))}
             </Div>
@@ -210,12 +211,12 @@ export function createVideoModule(
         en: {
             ...overlayRequirementLocales.en,
             analysisTools: { "common-video": "Video" },
-            settings: { showBackground: "Show Background Image", showOverlay: "Show on Video" }
+            settings: { showBackground: "Show Background Image", showOverlay: "Show on Video", shapeColor: "Color" }
         },
         ko: {
             ...overlayRequirementLocales.ko,
             analysisTools: { "common-video": "동영상" },
-            settings: { showBackground: "배경 이미지 표시", showOverlay: "영상에 표시" }
+            settings: { showBackground: "배경 이미지 표시", showOverlay: "영상에 표시", shapeColor: "색상" }
         }
     };
 

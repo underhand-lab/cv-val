@@ -126,7 +126,10 @@
   "overlays": {
     "management": "오버레이 관리",
     "title": "오버레이",
-    "empty": "설치된 오버레이 없음"
+    "empty": "설치된 오버레이 없음",
+    "register": "오버레이 등록 (.json)",
+    "failed": "오버레이를 처리하지 못했습니다.",
+    "confirmReplace": "{{label}} {{previous}} 버전을 {{next}} 버전으로 바꾸시겠습니까?"
   },
   "settings": {
     "moduleManagement": "모듈 관리",

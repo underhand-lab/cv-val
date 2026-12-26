@@ -14,6 +14,8 @@ import { PoseData } from ${modulePath('frontend/shared/packages/cv-val-ui/compat
 import { TrackBallData } from ${modulePath('frontend/shared/packages/cv-val-ui/compat/track-ball/data/track-ball-data.ts')};
 import { TrackBatData } from ${modulePath('frontend/shared/packages/cv-val-ui/compat/track-bat/data/track-bat-data.ts')};
 import { CVValData } from ${modulePath('backend/javascript/packages/cv-val/core/data/cvval-data.ts')};
+import { readFileSync } from 'node:fs';
+import { parseOverlayDefinition } from ${modulePath('assets/modules/video/external/definition.ts')};
 
 const metadata = [{ fps: 30, width: 640, height: 480, duration: 1 }];
 const image = { width: 640, height: 480 };
@@ -53,6 +55,19 @@ await roundTrip(TrackBatData, 'bat.cvbt', (data) => {
   assert.equal(data.getFrameCnt(), 1);
   assert.deepEqual(data.getSelectedBatAt(0)?.bbox, [11, 21, 31, 41]);
 });
+
+const overlayDocument = readFileSync(${modulePath('docs/analysis/overlay-definition.md')}, 'utf8');
+const overlay = JSON.parse(overlayDocument.split('\`\`\`json')[1].split('\`\`\`')[0]);
+const parseOverlay = changes => parseOverlayDefinition(JSON.stringify({ ...overlay, ...changes }));
+const [vector] = overlay.shapes;
+assert.equal(parseOverlay({}).id, 'grf-arrows');
+assert.throws(() => parseOverlay({ shapes: [vector, vector] }), /Duplicate shape ID/);
+assert.throws(() => parseOverlay({ requires: { targets: overlay.requires.targets } }), /not listed in requires: pose-grf/);
+assert.throws(() => parseOverlay({ requires: { targets: { player: ['x'] } } }), /Unsupported target/);
+assert.throws(() => parseOverlay({ shapes: [{ type: 'rect', id: 'box', target: 'pose' }] }), /needs a joint reference/);
+assert.throws(() => parseOverlay({ shapes: [{ ...vector, color: 'url(x)' }] }), /color/);
+assert.throws(() => parseOverlay({ script: 'x' }), /additional properties/);
+assert.throws(() => parseOverlayDefinition(' '.repeat(64 * 1024 + 1)), /64 KiB/);
 
 const cvval = new CVValData();
 const ball = new TrackBallData();

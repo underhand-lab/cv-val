@@ -126,7 +126,10 @@
   "overlays": {
     "management": "Overlay management",
     "title": "Overlays",
-    "empty": "No installed overlays"
+    "empty": "No installed overlays",
+    "register": "Register overlay (.json)",
+    "failed": "Could not update the overlay.",
+    "confirmReplace": "Replace {{label}} {{previous}} with {{next}}?"
   },
   "settings": {
     "moduleManagement": "Module management",
