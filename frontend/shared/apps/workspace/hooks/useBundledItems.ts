@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-type Kind = 'models' | 'modules' | 'plugins';
+type Kind = 'models' | 'modules' | 'plugins' | 'overlays';
 const temporary = new Map<Kind, string[]>();
 const key = (kind: Kind) => `cvval_disabled_bundled_${kind}`;
 

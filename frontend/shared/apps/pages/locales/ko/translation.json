@@ -19,7 +19,7 @@
     },
     "helpNoResults": "일치하는 명령어가 없습니다.",
     "helpDetails": {
-      "settingOpen": "설정 패널을 열고 appearance, package, plugins, module 중 한 영역으로 이동합니다.",
+      "settingOpen": "설정 패널을 열고 appearance, package, plugins, module, overlays 중 한 영역으로 이동합니다.",
       "settingFont": "앱 글꼴을 변경합니다. 글꼴 이름에 공백이 있으면 큰따옴표로 묶습니다.",
       "settingTheme": "앱 테마를 light 또는 dark로 변경합니다.",
       "settingLanguage": "앱 표시 언어를 한국어(ko) 또는 영어(en)로 변경합니다.",
@@ -122,6 +122,11 @@
     "register": "플러그인 등록",
     "remove": "삭제",
     "close": "닫기"
+  },
+  "overlays": {
+    "management": "오버레이 관리",
+    "title": "오버레이",
+    "empty": "설치된 오버레이 없음"
   },
   "settings": {
     "moduleManagement": "모듈 관리",

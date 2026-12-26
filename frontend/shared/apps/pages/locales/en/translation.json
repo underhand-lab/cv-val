@@ -19,7 +19,7 @@
     },
     "helpNoResults": "No matching commands.",
     "helpDetails": {
-      "settingOpen": "Open Settings and go to appearance, package, plugins, or module.",
+      "settingOpen": "Open Settings and go to appearance, package, plugins, module, or overlays.",
       "settingFont": "Change the app font. Wrap font names containing spaces in double quotes.",
       "settingTheme": "Change the app theme to light or dark.",
       "settingLanguage": "Change the app language to Korean (ko) or English (en).",
@@ -122,6 +122,11 @@
     "register": "Register plugin",
     "remove": "Remove",
     "close": "Close"
+  },
+  "overlays": {
+    "management": "Overlay management",
+    "title": "Overlays",
+    "empty": "No installed overlays"
   },
   "settings": {
     "moduleManagement": "Module management",

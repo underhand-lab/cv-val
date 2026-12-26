@@ -30,9 +30,11 @@ import { poloPanelRegistry, poloPanelTypes, usePoloPanelContent, type PoloPanelT
 import type { GenericPanelLayoutHandle } from '@underhand-lab/panel-layout';
 import type { AnalysisModule } from '@modules/types/analysis-module';
 import { PluginRunnerContext } from '@modules/types/plugin-runner';
+import { DisabledOverlaysContext } from '@modules/types/disabled-overlays';
 
 import { useAppLogic, VIDEO_EXTENSIONS } from '@apps/workspace/hooks/useAppLogic';
 import { usePoloModuleCatalog } from '@apps/workspace/hooks/usePoloModuleCatalog';
+import { usePoloOverlayCatalog } from '@apps/workspace/hooks/usePoloOverlayCatalog';
 import { modelFavoriteId, usePoloModels, type ModelSelection } from '@apps/workspace/hooks/usePoloModels';
 import { usePoloPlayback } from '@apps/workspace/hooks/usePoloPlayback';
 
@@ -82,6 +84,7 @@ const AppPage: React.FC = () => {
 	const playback = usePoloPlayback(logic);
 	const { favorites, toggle, remove: removeFavorite } = usePoloFavorites();
 	const { catalog, installedModules, bundledModules, restoreModule, addModule, loadModule, removeModule } = usePoloModuleCatalog(logic.handleAddModule, logic.setActiveModules);
+	const { overlays, disabled: disabledOverlays, setEnabled: setOverlayEnabled } = usePoloOverlayCatalog();
 	const moduleRegistry = { ...Object.fromEntries(bundledModules.filter(module => module.available)
 		.map(({ id }) => [id, ALL_AVAILABLE_MODULES[id]])), ...poloPanelRegistry };
 	const searchModules = catalog.filter(module => module.available);
@@ -168,6 +171,7 @@ const AppPage: React.FC = () => {
 				toolButtons={searchModules.map(({ id, name }) => ({ name: `${name} ${t('common.add', '추가')}`, action: () => execute(['Module.Add', id]) }))}
 			/>
 			<PluginRunnerContext.Provider value={logic.pluginRunner}>
+			<DisabledOverlaysContext.Provider value={disabledOverlays}>
 			<PanelModuleContainer
 				modules={logic.activeModules}
 				moduleRegistry={moduleRegistry}
@@ -186,6 +190,7 @@ const AppPage: React.FC = () => {
 				onReorderModules={logic.setActiveModules}
 				onAddModule={requestModule}
 			/>
+			</DisabledOverlaysContext.Provider>
 			</PluginRunnerContext.Provider>
 			<PoloPlayback data={logic.processedData} index={logic.currentIdx} playing={playback.playing} speed={playback.speed}
 				onPrevious={playback.previous} onTogglePlay={playback.toggle} onNext={playback.next}
@@ -214,6 +219,9 @@ const AppPage: React.FC = () => {
 				moduleSettings={<PoloModuleSettings modules={[...bundledModules.filter(module => module.available), ...installedModules]}
 					catalog={bundledModules} onRestore={id => execute(['Module.Restore', id])}
 					onRemove={id => execute(['Module.Remove', id])} onImport={() => execute(['Module.Import'])} />}
+				overlaySettings={<PoloModuleSettings title={t('overlays.management')} emptyMessage={t('overlays.empty')}
+					modules={overlays.filter(overlay => overlay.available)} catalog={overlays}
+					onRestore={id => setOverlayEnabled(id, true)} onRemove={id => setOverlayEnabled(id, false)} />}
 			/>
 		</Wrapper>
 	);

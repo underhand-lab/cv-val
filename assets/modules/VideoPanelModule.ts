@@ -1,14 +1,8 @@
 import { VideoModuleBuilder } from '@modules/VideoModule';
-import { PoseVideoPlugin } from './video/PoseVideoPlugin';
-import { GRFVideoPlugin } from './video/GRFVideoPlugin';
-import { TrackBallVideoPlugin } from './video/TrackBallVideoPlugin';
-import { TrackBatVideoPlugin } from './video/TrackBatVideoPlugin';
+import { VIDEO_OVERLAYS } from './OverlayRegistry';
 
-const VideoPanelModule = new VideoModuleBuilder()
-    .addPlugin(new PoseVideoPlugin())
-    .addPlugin(new GRFVideoPlugin())
-    .addPlugin(new TrackBallVideoPlugin())
-    .addPlugin(new TrackBatVideoPlugin())
+const VideoPanelModule = VIDEO_OVERLAYS
+    .reduce((builder, overlay) => builder.addPlugin(overlay), new VideoModuleBuilder())
     .build();
 
 export default VideoPanelModule;

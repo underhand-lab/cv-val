@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { PoseData } from '@cv-val-ui/compat/pose/core/pose-data.ts';
 import { usePoseFrame, SkeletonSettings } from "./pose/hooks/usePoseFrame.ts";
 
-import { Div, InputNumber, InputColor, InputCheckbox, Select }
+import { Div, InputNumber, InputColor, Select }
     from '@shared/bridges/UIBridge.ts';
 import { AnalysisSettingsProps } from '@modules/types/analysis-module.ts';
 import { useTranslation } from 'react-i18next';
@@ -41,12 +41,12 @@ export class PoseVideoPlugin extends VideoModulePlugin<SkeletonSettings> {
     title = 'pose-video'; // Use ID as title for translation key lookup
     defaultSettings = defaultSettings; // Update defaultSettings to match SkeletonSettings
     requires = { targets: ['pose'] };
+    visibilityKey = 'showPose';
 
     locales = {
         en: {
             analysisTools: { "pose-video": "Pose" },
             settings: {
-                showJoints: "Show Joints",
                 lineWidth: "Line Width",
                 jointShape: "Joint Shape",
                 jointRadius: "Joint Size",
@@ -69,7 +69,6 @@ export class PoseVideoPlugin extends VideoModulePlugin<SkeletonSettings> {
         ko: {
             analysisTools: { "pose-video": "자세" },
             settings: {
-                showJoints: "관절 표시 여부",
                 lineWidth: "선 굵기",
                 jointShape: "관절 모양",
                 jointRadius: "관절 크기",
@@ -114,11 +113,6 @@ export class PoseVideoPlugin extends VideoModulePlugin<SkeletonSettings> {
 
         return (
             <>
-                <InputCheckbox
-                    label={t('settings.showJoints')}
-                    checked={settings.showPose !== false}
-                    onChange={(e) => onSettingsChange({ ...settings, showPose: e.target.checked })}
-                />
                 <Div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', width: '80px' }}>{t('settings.lineWidth')}</label>
                     <InputNumber

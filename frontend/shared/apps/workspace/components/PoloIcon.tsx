@@ -11,6 +11,7 @@ const paths = {
     save: 'M4 4h13l3 3v13H4V4Zm4 0v5h8V4M8 20v-7h8v7',
     savePipeline: 'M5 13v6h14v-6M12 4v10m-4-4 4 4 4-4',
     module: 'M4 4h16v16H4V4Zm0 5h16M9 9v11',
+    overlays: 'M3 5h18v14H3V5Zm4 10 4-6 3 4 3-3',
     table: 'M4 5h16v14H4V5Zm0 5h16M4 15h16M10 10v9',
     ball: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM6 7a8 8 0 0 1 0 10m12-10a8 8 0 0 0 0 10',
     bat: 'm5 19 2 2 12-12a3 3 0 0 0-4-4L5 19Zm3-4 2 2',

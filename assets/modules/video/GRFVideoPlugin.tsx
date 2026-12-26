@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { grfRequirements, useGRFFrame, GRFSettings } from "./pose/hooks/useGRFFrame";
 
-import { Div, InputNumber, InputCheckbox }
+import { Div, InputNumber }
     from '@shared/bridges/UIBridge.ts';
 import { AnalysisSettingsProps } from '@modules/types/analysis-module.ts';
 import { useTranslation } from 'react-i18next';
@@ -18,19 +18,18 @@ export class GRFVideoPlugin extends VideoModulePlugin<GRFSettings> {
     title = 'grf-video'; // Use ID as title for translation key lookup
     defaultSettings = defaultSettings;
     requires = grfRequirements;
+    visibilityKey = 'showGRF';
 
     locales = {
         en: {
             analysisTools: { "grf-video": "Ground Reaction Force" },
             settings: {
-                showGRFArrows: "Show GRF Arrows",
                 arrowScale: "Arrow Scale"
             }
         },
         ko: {
             analysisTools: { "grf-video": "지면반력" },
             settings: {
-                showGRFArrows: "GRF 화살표 표시",
                 arrowScale: "화살표 배율"
             }
         }
@@ -60,11 +59,6 @@ export class GRFVideoPlugin extends VideoModulePlugin<GRFSettings> {
         const { t } = useTranslation();
         return (
             <>
-                <InputCheckbox
-                    label={t('settings.showGRFArrows')}
-                    checked={settings.showGRF === true}
-                    onChange={(e) => onSettingsChange({ ...settings, showGRF: e.target.checked })}
-                />
                 <Div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', width: '80px' }}>{t('settings.arrowScale')}</label>
                     <InputNumber
