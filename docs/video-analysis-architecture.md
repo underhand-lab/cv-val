@@ -257,7 +257,9 @@ GUI의 분석 대상 선택지는 지원되는 v3 pipeline 패키지의 `targets
 | --- | --- | --- |
 | `pose` | `pose.joints.v2` | 화면 좌표와 world 좌표 `{x, y, z}`, visibility를 담는 `joints` |
 | `ball` | `ball.bbox.v2` | bbox 좌상단 `x`, `y`, 양수 `width`, `height`, 선택적 `confidence` |
-| `bat` | `bat.bbox.v1` | 경계 상자의 `x`, `y`, 양수 `width`, `height`, 선택적 `confidence` |
+| `bat` | `bat.mask.v1` | 경계 상자의 `x`, `y`, 양수 `width`, `height`, 선택적 `confidence`, 배트 마스크의 `outline` |
+
+`bat.mask.v1`의 `outline`은 원본 영상 픽셀 좌표 `[x, y]`를 시계 방향으로 나열한 닫힌 다각형이다. 점은 최대 256개이며, 마스크가 없으면 빈 배열이다. 마스크 전체 대신 가장 큰 영역의 외곽선만 저장해 결과 크기를 줄인다. 3.0.0 이하 배트 패키지의 `bat.bbox.v1` 결과에는 `outline`이 없으며, 배트 궤적 오버레이는 이 결과를 상자로 표시한다.
 
 위 스키마는 현재 내장 패키지의 출력 예시이며 `pose`, `ball`, `bat` target ID에 고정된 계약이 아니다. 각 패키지는 target ID에 맞는 버전 스키마와 JSON Schema 정의를 함께 선언할 수 있다. 같은 schema ID를 쓰는 패키지는 동일한 정의를 공유해야 한다. 좌표 단위와 항목 의미는 각 스키마 정의가 정한다. 사용자 정의 target은 `club.pitching-rubber`처럼 네임스페이스 ID를 사용하며, 모든 schema ID는 target ID로 시작하고 `.v1` 같은 버전으로 끝나야 한다. 패키지에서 여러 대상을 선언할 수 있다.
 
