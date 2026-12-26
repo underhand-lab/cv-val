@@ -15,7 +15,7 @@
 
 | 명령 | 동작 |
 | --- | --- |
-| `Setting.Open [<section>]` | 설정을 엽니다. 영역은 `appearance`, `package`, `plugins`, `module` 중 하나입니다. `Setting.Open package`는 패키지 관리를 엽니다. |
+| `Setting.Open [<section>]` | 설정을 엽니다. 영역은 `appearance`, `package`, `plugins`, `module`, `overlays` 중 하나입니다. `Setting.Open package`는 패키지 관리를 엽니다. |
 | `Setting.Font <font>` | 앱 글꼴을 바꿉니다. 예: `Setting.Font "Avenir Next"`. |
 | `Setting.Theme <mode>` | 테마를 `light` 또는 `dark`로 바꿉니다. |
 | `Setting.Language <language>` | 표시 언어를 `ko` 또는 `en`으로 바꿉니다. |
