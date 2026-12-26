@@ -22,3 +22,4 @@
 - [오버레이 의존성 선언과 누락 플러그인 실행](tasks/018-overlay-requirements.md) · 완료
 - [플러그인 실패 시 다른 결과 유지](tasks/019-plugin-failure-isolation.md) · 완료
 - [오버레이 목록 분리와 관리 기능](tasks/020-overlay-management.md) · 완료
+- [외부 오버레이 설치와 표시](tasks/021-external-overlays.md) · 완료
