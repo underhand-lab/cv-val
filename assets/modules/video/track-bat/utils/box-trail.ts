@@ -1,6 +1,6 @@
 import type { TrackBatData } from '@cv-val-ui/compat/track-bat/data/track-bat-data';
 
-interface BoxTrailOptions { batColor: string; trailColor: string; trailLen: number }
+export interface BoxTrailOptions { batColor: string; trailColor: string; trailLen: number }
 
 /** 마스크가 없는 결과에서 상자 중심의 이동 궤적과 현재 상자를 그립니다. */
 export function drawBoxTrail(ctx: CanvasRenderingContext2D, frameIdx: number, data: TrackBatData, options: BoxTrailOptions) {

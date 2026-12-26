@@ -15,7 +15,7 @@ const definitions = [
   ['pose-joint-height', 'Height Analysis', { pose: ['pose.joints.v2'] }],
   ['pose-grf', 'Ground Reaction Force (GRF)', { pose: ['pose.joints.v2'] }],
   ['ball-speed-angle', 'Ball Analysis', { ball: ['ball.bbox.v2'] }, '1.1.0'],
-  ['bat-bbox-series', 'Bat Bounding Box', { bat: ['bat.bbox.v1'] }],
+  ['bat-bbox-series', 'Bat Bounding Box', { bat: ['bat.bbox.v1', 'bat.mask.v1'] }, '1.1.0'],
 ];
 
 execFileSync('cargo', ['build', '--manifest-path', path.join(crate, 'Cargo.toml'), '--offline', '--target', 'wasm32-unknown-unknown', '--release'], {

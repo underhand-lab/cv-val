@@ -12,7 +12,11 @@ IMPORT("input_read") int input_read(int, void *, int);
 
 #define COUNT 8400
 static float detections[CHANNELS][COUNT], transform[6];
+#ifdef BAT
+static char output[32768];
+#else
 static char output[1024];
+#endif
 static int length;
 
 typedef struct { float x, y, width, height, confidence; } Box;
@@ -24,18 +28,21 @@ static void text(const char *value) {
     while (*value) output[length++] = *value++;
 }
 
-static void number(float value) {
-    unsigned scaled = (unsigned)(value * 1000 + 0.5f);
-    unsigned whole = scaled / 1000;
+static void number(float value, int place) {
+    int unit = place * 10;
+    unsigned scaled = (unsigned)(value * unit + 0.5f);
+    unsigned whole = scaled / unit;
     char digits[12];
     int count = 0;
     do { digits[count++] = '0' + whole % 10; whole /= 10; } while (whole);
     while (count) output[length++] = digits[--count];
     output[length++] = '.';
-    for (int place = 100; place; place /= 10) output[length++] = '0' + scaled / place % 10;
+    for (; place; place /= 10) output[length++] = '0' + scaled / place % 10;
 }
 
 #ifdef BAT
+#include "yolo-v3-mask.h"
+
 static float overlap(Box a, Box b) {
     float width = min(a.x + a.width, b.x + b.width) - max(a.x, b.x);
     float height = min(a.y + a.height, b.y + b.height) - max(a.y, b.y);
@@ -59,7 +66,13 @@ static Box box_at(int index) {
 
 EXPORT("cv_stage_process") int process(void) {
     if (input_read(0, detections, sizeof detections) != sizeof detections ||
+#ifdef BAT
+        input_read(1, prototypes, sizeof prototypes) != sizeof prototypes ||
+        input_read(2, transform, sizeof transform) != sizeof transform) return 1;
+    int indices[5];
+#else
         input_read(1, transform, sizeof transform) != sizeof transform) return 1;
+#endif
     Box selected[5];
     int count = 0;
     for (; count < 5; count++) {
@@ -85,6 +98,9 @@ EXPORT("cv_stage_process") int process(void) {
         }
         if (best < 0) break;
         selected[count] = box_at(best);
+#ifdef BAT
+        indices[count] = best;
+#endif
         detections[SCORE_CHANNEL][best] = 0;
     }
 
@@ -94,11 +110,14 @@ EXPORT("cv_stage_process") int process(void) {
     for (int i = 0; i < count; i++) {
         Box box = selected[i];
         if (i) text(",");
-        text("{\"x\":"); number(box.x);
-        text(",\"y\":"); number(box.y);
-        text(",\"width\":"); number(box.width);
-        text(",\"height\":"); number(box.height);
-        text(",\"confidence\":"); number(box.confidence);
+        text("{\"x\":"); number(box.x, 100);
+        text(",\"y\":"); number(box.y, 100);
+        text(",\"width\":"); number(box.width, 100);
+        text(",\"height\":"); number(box.height, 100);
+        text(",\"confidence\":"); number(box.confidence, 100);
+#ifdef BAT
+        text(",\"outline\":["); outline(indices[i], box); text("]");
+#endif
         text("}");
     }
     text("]}");

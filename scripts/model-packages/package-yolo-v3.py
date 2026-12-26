@@ -30,6 +30,10 @@ def schema(target):
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
     }
     required = ["x", "y"]
+    if target == "bat":
+        properties["outline"] = {"type": "array", "maxItems": 256, "items": {
+            "type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}}
+        required.append("outline")
     if target in ("ball", "bat"):
         for size in ("width", "height"):
             properties[size] = {"type": "number", "exclusiveMinimum": 0}
@@ -63,6 +67,7 @@ def package(source, root, mapper, preprocessor):
          "outputs": {name: "tensor" for name in sorted(expected)}},
         {"id": "map", "type": "wasm", "module": "assets/map.wasm",
          "inputs": {"detections": {"type": "tensor", "from": "$detect.Identity:0"},
+                    **({"prototypes": {"type": "tensor", "from": "$detect.Identity_1:0"}} if target == "bat" else {}),
                     "transform": {"type": "transform", "from": "$prepare.transform"}},
          "outputs": {"result": "result"}},
     ]
@@ -78,7 +83,7 @@ def package(source, root, mapper, preprocessor):
             for chunk in iter(lambda: file.read(1024 * 1024), b""):
                 digest.update(chunk)
         files.append({"path": name, "size": path.stat().st_size, "sha256": digest.hexdigest()})
-    schema_id = "ball.bbox.v2" if target == "ball" else "bat.bbox.v1"
+    schema_id = "ball.bbox.v2" if target == "ball" else "bat.mask.v1"
     manifest = {"schemaVersion": 3, "id": model_id, "version": "3.1.0", "label": f"YOLO11{size} {target.title()}",
                 "targets": {target: {"label": target.title(), "schemaId": schema_id, "schema": "assets/result.json"}},
                 "icon": icon, "stages": stages, "outputs": {target: "$map.result"}, "files": files}
@@ -102,7 +107,7 @@ def main():
             args_target = ["-DBAT"] if target == "bat" else []
             subprocess.run([args.clang, "--target=wasm32", "-Oz", "-ffreestanding", *args_target, "-c",
                             str(Path(__file__).with_name("yolo-v3-mapper.c")), "-o", str(obj)], check=True)
-            subprocess.run([args.wasm_ld, "--no-entry", "--export-memory", "--max-memory=8388608", "--strip-all",
+            subprocess.run([args.wasm_ld, "--no-entry", "--export-memory", "--max-memory=16777216", "--strip-all",
                             str(obj), "-o", str(mapper)], check=True)
             mappers[target] = mapper
             pre_obj = Path(temp) / f"prepare-{target}.o"
