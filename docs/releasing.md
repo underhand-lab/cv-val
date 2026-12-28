@@ -1,14 +1,18 @@
 # 릴리스 절차
 
-## 1. 릴리스 노트 준비
+## 1. 릴리스 준비
 
-`docs/release-note/latest.md`를 작성하고 변경 사항과 주의할 점을 기록합니다. 이 파일은 다음 릴리스에서 GitHub Release 본문으로 사용됩니다. 파일이 없으면 GitHub가 커밋 기록을 바탕으로 노트를 자동 생성합니다.
+작업 브랜치에서 버전을 올리고 `docs/release-note/latest.md`를 작성합니다. 버전은 `package.json`에서만 정하며, 태그는 직접 만들지 않습니다.
 
-릴리스 노트 파일과 릴리스할 코드를 하나의 커밋으로 준비해 `main`에 반영합니다. 검토와 배포 태그는 모두 이 커밋을 가리켜야 합니다.
+```sh
+npm version 1.0.0 --no-git-tag-version
+```
+
+릴리스 노트 파일은 GitHub Release 본문으로 사용됩니다. 파일이 없으면 GitHub가 커밋 기록을 바탕으로 노트를 자동 생성합니다.
 
 ## 2. 검토 태그 올리기
 
-검토할 커밋에 `review/<이름>` 형식의 태그를 올립니다. 예:
+`main`에 반영하기 전에 검토할 커밋에 `review/<이름>` 형식의 태그를 올립니다. 예:
 
 ```sh
 git tag review/1.0.0 <commit>
@@ -17,16 +21,13 @@ git push origin review/1.0.0
 
 GitHub Actions는 PR 검증과 같은 자동 검사를 수행합니다. 이 태그는 배포하거나 Release를 만들지 않습니다. 검토 워크플로가 모두 성공한 것을 확인한 뒤 다음 단계로 진행합니다.
 
-## 3. 배포 태그 올리기
+## 3. `main`에 반영
 
-검토가 성공하면 같은 커밋에 버전 태그를 추가해 push합니다.
+`main`에 push되면 `v<package.json 버전>` 태그가 있는지 확인합니다. 태그가 있으면 아무것도 하지 않습니다. 없으면 웹, Windows/macOS 앱과 CLI, Android APK를 빌드하고, 모두 성공한 경우에만 GitHub Pages 배포, 태그와 GitHub Release 생성을 진행합니다.
 
-```sh
-git tag v1.0.0 <commit>
-git push origin v1.0.0
-```
+빌드가 실패하면 태그가 생기지 않으므로, 수정해 `main`에 다시 반영하면 같은 버전으로 다시 시도합니다. 일시적인 실패는 Actions에서 실패한 job만 다시 실행합니다.
 
-`v*` 태그는 GitHub Pages 배포, Windows/macOS 앱 및 CLI 빌드, GitHub Release 생성을 실행합니다. `docs/release-note/latest.md`가 태그 커밋에 있으면 Release 본문으로 사용합니다.
+Actions에서 수동 실행(`workflow_dispatch`)하면 빌드만 하고 배포하거나 태그를 만들지 않습니다.
 
 ## 검토 범위
 

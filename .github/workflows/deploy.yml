@@ -2,8 +2,7 @@ name: Build and Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -14,8 +13,50 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  # A push to main releases only when package.json names a version without a tag.
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      build: ${{ steps.version.outputs.build }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Compare package.json version with tags
+        id: version
+        shell: bash
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || status=$?
+          # 0: the tag exists, 2: it does not, anything else: the lookup failed.
+          case "$status" in
+            0) release=false ;;
+            2) release=true ;;
+            *) exit "$status" ;;
+          esac
+          build=$release
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            build=true
+            release=false
+          fi
+          {
+            echo "tag=$tag"
+            echo "build=$build"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
+          echo "$tag: build=$build release=$release" >> "$GITHUB_STEP_SUMMARY"
+
   build-web:
+    needs: check-version
+    if: needs.check-version.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -42,8 +83,8 @@ jobs:
           path: ./dist/web
 
   deploy-web:
-    needs: build-web
-    if: github.event_name != 'workflow_dispatch'
+    needs: [check-version, build-web, build-matrix]
+    if: needs.check-version.outputs.release == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -55,6 +96,8 @@ jobs:
 
   build-matrix:
     name: Build ${{ matrix.platform }}
+    needs: check-version
+    if: needs.check-version.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -257,9 +300,10 @@ jobs:
           name: app-artifacts-android
           path: frontend/mobile/android/app/build/outputs/apk/debug/*.apk
 
+  # Creating the release also creates the tag, so a failed build leaves no tag.
   create-release:
-    needs: build-matrix
-    if: github.event_name != 'workflow_dispatch'
+    needs: [check-version, build-web, build-matrix]
+    if: needs.check-version.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -275,6 +319,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.check-version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: |
             release-files/*.exe
             release-files/*.dmg
