@@ -114,7 +114,7 @@ fn executes_each_built_analysis_plugin_in_wasmtime() {
         let manifest =
             PluginManifest::parse(&fs::read(package.join("plugin.json")).unwrap()).unwrap();
         assert_eq!(manifest.id, id);
-        assert_eq!(manifest.input.targets[target], vec![schema.to_string()]);
+        assert!(manifest.input.targets[target].contains(&schema.to_string()));
         let module = fs::read(package.join("plugin.wasm")).unwrap();
         assert_eq!(manifest.files[0].size, module.len() as u64);
         assert_eq!(

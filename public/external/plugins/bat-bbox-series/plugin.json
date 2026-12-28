@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "bat-bbox-series",
   "name": "bat-bbox-series",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "label": "Bat Bounding Box",
   "abiVersion": 1,
   "module": "plugin.wasm",
@@ -13,7 +13,8 @@
     "schema": "cvval.primary-result.v1",
     "targets": {
       "bat": [
-        "bat.bbox.v1"
+        "bat.bbox.v1",
+        "bat.mask.v1"
       ]
     }
   },
@@ -27,8 +28,8 @@
   "files": [
     {
       "path": "plugin.wasm",
-      "size": 225406,
-      "sha256": "859ee91e386200479ea62026a23c3ca94c1b53a437b98187061ac77a058dcad9"
+      "size": 249990,
+      "sha256": "f3f557f5ee1741057f9fa0058f40c9776449ba7374b4566788d28f49db3d5a67"
     }
   ]
 }

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 3,
   "id": "yolo11l-bat",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "label": "YOLO11l Bat",
   "targets": {
     "bat": {
       "label": "Bat",
-      "schemaId": "bat.bbox.v1",
+      "schemaId": "bat.mask.v1",
       "schema": "assets/result.json"
     }
   },
@@ -53,6 +53,10 @@
           "type": "tensor",
           "from": "$detect.Identity:0"
         },
+        "prototypes": {
+          "type": "tensor",
+          "from": "$detect.Identity_1:0"
+        },
         "transform": {
           "type": "transform",
           "from": "$prepare.transform"
@@ -74,13 +78,13 @@
     },
     {
       "path": "assets/map.wasm",
-      "size": 1815,
-      "sha256": "7694d5fa103de4c0e903034296e36fae22106649cfdd1b940c1837e151b87058"
+      "size": 3898,
+      "sha256": "17de1dd18a2adf2f76a1b41c52c9837a9acab07ace5fda898eb7dcbcbf4a7c0d"
     },
     {
       "path": "assets/result.json",
-      "size": 326,
-      "sha256": "6d6d4d97a683d66ea9c5b8664d466a9059adc3cb2c33a6ce82aef8f8a1826eaf"
+      "size": 471,
+      "sha256": "8aacfb3c495d069158455dfe05a7d9769b597e653f893feef074e19663e4f32a"
     },
     {
       "path": "assets/model-part-00.bin",

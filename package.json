@@ -1,7 +1,7 @@
 {
   "name": "cv-val",
   "private": true,
-  "version": "0.0.3-beta",
+  "version": "0.1.0-alpha",
   "description": "Computer Vision Validation Tool",
   "author": "underhand-lab <skysea001010@gmail.com>",
   "type": "module",

@@ -122,14 +122,14 @@ fn run(bytes: &[u8], id: &str) -> Result<Value, String> {
 }
 
 fn validate_input(input: &Value, id: &str) -> Result<(), String> {
-    let (target, schema) = match id {
+    let (target, schemas): (_, &[&str]) = match id {
         "pose-angle"
         | "pose-angle-velocity"
         | "pose-joint-velocity"
         | "pose-joint-height"
-        | "pose-grf" => ("pose", "pose.joints.v2"),
-        "ball-speed-angle" => ("ball", "ball.bbox.v2"),
-        "bat-bbox-series" => ("bat", "bat.bbox.v1"),
+        | "pose-grf" => ("pose", &["pose.joints.v2"]),
+        "ball-speed-angle" => ("ball", &["ball.bbox.v2"]),
+        "bat-bbox-series" => ("bat", &["bat.bbox.v1", "bat.mask.v1"]),
         _ => return Err(format!("unsupported plugin id: {id}")),
     };
     let actual = input
@@ -137,7 +137,7 @@ fn validate_input(input: &Value, id: &str) -> Result<(), String> {
         .and_then(|targets| targets.get(target))
         .and_then(|value| value.get("id"))
         .and_then(Value::as_str);
-    if actual != Some(schema) {
+    if !actual.is_some_and(|actual| schemas.contains(&actual)) {
         return Err(format!("unsupported {target} schema"));
     }
     input_frames(input)?;
@@ -199,6 +199,7 @@ mod tests {
             ("pose-grf", "pose", "pose.joints.v2"),
             ("ball-speed-angle", "ball", "ball.bbox.v2"),
             ("bat-bbox-series", "bat", "bat.bbox.v1"),
+            ("bat-bbox-series", "bat", "bat.mask.v1"),
         ] {
             let input = json!({"targets":{target:{"id":schema}},"frames":[
                 {"frameIndex":0,"timestampUs":0,"targets":{target:{"status":"not_detected","items":[]}}},

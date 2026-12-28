@@ -19,6 +19,7 @@ export const settingsSections = [
     { id: 'package', label: 'models.packageManagement' },
     { id: 'plugins', label: 'plugins.title' },
     { id: 'module', label: 'settings.installedModules' },
+    { id: 'overlays', label: 'overlays.title' },
 ] as const;
 
 export type SettingsSection = (typeof settingsSections)[number]['id'];
@@ -33,6 +34,7 @@ interface Props {
     models: ReturnType<typeof usePoloModels>;
     modelSelection?: ModelSelection;
     moduleSettings: ReactNode;
+    overlaySettings: ReactNode;
     commandSearchRef: RefObject<SearchableSelectHandle | null>;
     section: SettingsSection;
     onSectionChange(section: SettingsSection): void;
@@ -40,7 +42,7 @@ interface Props {
     onLanguageChange(language: string): void;
 }
 
-export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange, font, onFontChange, onLanguageChange, favoriteSettings, models, modelSelection, moduleSettings, commandSearchRef, section, onSectionChange }: Props) {
+export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange, font, onFontChange, onLanguageChange, favoriteSettings, models, modelSelection, moduleSettings, overlaySettings, commandSearchRef, section, onSectionChange }: Props) {
     const { t } = useTranslation();
     const [modelError, setModelError] = useState<string | null>(null);
     const { installed, storage, refresh, analysisModels } = models;
@@ -142,6 +144,9 @@ export default function PoloAppPanels({ logic, portal, themeMode, onThemeChange,
             </section>
             <section id="polo-settings-module" aria-label={t('settings.installedModules')} hidden={section !== 'module'}>
                 {section === 'module' && moduleSettings}
+            </section>
+            <section id="polo-settings-overlays" aria-label={t('overlays.title')} hidden={section !== 'overlays'}>
+                {section === 'overlays' && overlaySettings}
             </section>
         </>)}
         {commandHelpOpen && portal(poloPanelTypes.commandHelp, <PoloCommandHelp

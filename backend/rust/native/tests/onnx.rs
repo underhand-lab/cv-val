@@ -214,10 +214,10 @@ fn runs_builtin_ball_model_on_cpu() {
     drop(cache);
     fs::write(path.join("timestamps"), 12.5_f64.to_le_bytes()).unwrap();
     fs::write(path.join("frames"), vec![64; 4 * 2 * 3]).unwrap();
-    let mut bat = cvval_native::onnx_pipeline::OnnxPipeline::open(
-        &root.join("../../../public/external/models/v3/yolo11n-bat"),
-    )
-    .unwrap();
+    let bat_root = root.join("../../../public/external/models/v3/yolo11n-bat");
+    let package = cvval_native::package::open_package(&bat_root, &Default::default()).unwrap();
+    let mut bat =
+        cvval_native::generic_pipeline::GenericPipeline::open(&bat_root, package).unwrap();
     let mut cache = FrameCache::new(
         fs::File::open(path.join("frames")).unwrap(),
         fs::File::open(path.join("timestamps")).unwrap(),
@@ -225,21 +225,19 @@ fn runs_builtin_ball_model_on_cpu() {
         2,
     )
     .unwrap();
-    let mut bat_frames = Vec::new();
-    bat.run_cache(
-        &mut cache,
-        &path.join("end"),
-        &AtomicBool::new(false),
-        4,
-        2,
-        |index, _, target, value| {
-            bat_frames.push((index, target.to_owned(), value));
-            Ok(())
-        },
-    )
-    .unwrap();
-    assert_eq!(bat_frames.len(), 1);
-    assert_eq!(bat_frames[0].1, "bat");
+    let bat_result = bat
+        .analyze_cache(
+            &mut cache,
+            &path.join("end"),
+            &AtomicBool::new(false),
+            4,
+            2,
+            |_| {},
+        )
+        .unwrap();
+    assert_eq!(bat_result.frames.len(), 1);
+    assert_eq!(bat_result.targets["bat"].id, "bat.mask.v1");
+    assert!(bat_result.frames[0].targets.contains_key("bat"));
     drop(cache);
     let mut medium = cvval_native::onnx_pipeline::OnnxPipeline::open(
         &root.join("../../../public/external/models/v3/yolo11m-ball"),

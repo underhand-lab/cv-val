@@ -14,7 +14,7 @@
 
 - 여러 실행 환경에서 사용하는 검출기와 결과 타입은 `backend/javascript/packages/cv-val/detectors`에 둔다. 백엔드 검출기에서 프론트엔드 제품 코드(`frontend/shared/apps`)를 참조하지 않는다.
 - 기존 분석 파일의 Desktop 캐시와 브라우저 파일 어댑터는 각각 `backend/javascript/packages/cv-val/compat`과 `frontend/shared/packages/cv-val-ui/compat`에 둔다. v3 결과 변환은 `frontend/shared/apps/workspace/results`에 둔다. 원본 v3 관측이 없는 파일의 기존 계산은 `cv-val-ui/compat/tools`에서 관리한다.
-- 내장 영상·편집 확장은 해당 패널 구현과 함께 `assets/modules`에 둔다. 패널 구현과 등록은 `assets/modules/ModuleRegistry.ts`에서 관리하고 `AnalysisModule` 계약은 같은 디렉터리의 `types`에 둔다.
+- 내장 영상·편집 확장은 해당 패널 구현과 함께 `assets/modules`에 둔다. 패널 구현과 등록은 `assets/modules/ModuleRegistry.ts`에서 관리하고 `AnalysisModule` 계약은 같은 디렉터리의 `types`에 둔다. 영상 모듈의 내장 오버레이는 `assets/modules/OverlayRegistry.ts`에 등록한다.
 
 ## 의존성 문서 관리
 

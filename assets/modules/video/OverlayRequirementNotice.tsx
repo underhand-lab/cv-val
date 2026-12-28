@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Button, Div } from '@shared/bridges/UIBridge.ts';
 import type { CVValData } from '@backend/cv-val/core/data/cvval-data';
 import { usePluginRunner } from '@modules/types/plugin-runner';
-import { missingRequirements, type OverlayRequirements } from './overlay-requirements';
+import { useOverlayCatalog } from '@modules/types/overlay-catalog';
+import { incompatibleResults, missingRequirements, type OverlayRequirements } from './overlay-requirements';
 
 interface Props {
     data: CVValData | null;
@@ -15,6 +16,7 @@ export const overlayRequirementLocales = {
         overlayRequirements: {
             targets: "Analysis required: {{targets}}",
             plugins: "Plugin result required: {{plugins}}",
+            incompatible: "Unsupported result format: {{results}}",
             run: "Run plugin",
             running: "Running…",
             noSource: "This file has no source analysis result. Analyze the video again.",
@@ -25,6 +27,7 @@ export const overlayRequirementLocales = {
         overlayRequirements: {
             targets: "필요한 분석: {{targets}}",
             plugins: "필요한 플러그인 결과: {{plugins}}",
+            incompatible: "지원하지 않는 결과 형식: {{results}}",
             run: "플러그인 실행",
             running: "실행 중…",
             noSource: "원본 분석 결과가 없습니다. 영상을 다시 분석해 주세요.",
@@ -37,6 +40,7 @@ export const overlayRequirementLocales = {
 export function OverlayRequirementNotice({ data, requires }: Props) {
     const { t } = useTranslation();
     const runner = usePluginRunner();
+    const { targetSchemas } = useOverlayCatalog();
     const [error, setError] = useState('');
     if (!data || !requires) return null;
 
@@ -44,6 +48,10 @@ export function OverlayRequirementNotice({ data, requires }: Props) {
     if (missing.targets.length) {
         const targets = missing.targets.map(id => t(`overlayRequirements.target.${id}`, id)).join(', ');
         return <Div role="status">{t('overlayRequirements.targets', { targets })}</Div>;
+    }
+    const incompatible = incompatibleResults(data, requires, targetSchemas);
+    if (incompatible.length) {
+        return <Div role="status">{t('overlayRequirements.incompatible', { results: incompatible.join(', ') })}</Div>;
     }
     if (!missing.plugins.length) return null;
 

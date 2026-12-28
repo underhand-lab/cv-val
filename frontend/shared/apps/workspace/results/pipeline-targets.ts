@@ -15,6 +15,7 @@ function trackCandidates(items: Items) {
     return items.map(item => ({
         bbox: [Number(item.x), Number(item.y), Number(item.width), Number(item.height)] as [number, number, number, number],
         confidence: Number(item.confidence ?? 1),
+        ...(Array.isArray(item.outline) && { outline: item.outline as [number, number][] }),
     })).sort((a, b) => b.confidence - a.confidence);
 }
 

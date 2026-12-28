@@ -272,7 +272,7 @@ CLI JSON schema, command 이름, exit code, 기본 출력 확장자, config 우�
 
 * [프론트엔드와 백엔드 의존성 그래프](docs/dependency-graphs.md)에서 내부 모듈, 주요 패키지, 플랫폼별 실행 경계를 확인할 수 있습니다.
 * 기존 분석 파일의 브라우저 호환 코드는 `frontend/shared/packages/cv-val-ui/compat`에, Desktop의 파일 캐시와 재조립은 `backend/javascript/packages/cv-val/compat`에 둡니다. 공용 검출기는 `backend/javascript/packages/cv-val/detectors`에 둡니다.
-* 내장 영상 오버레이와 편집 확장은 `assets/modules`에서 해당 패널과 함께 관리하고 `ModuleRegistry.ts`에 등록합니다.
+* 내장 영상 오버레이와 편집 확장은 `assets/modules`에서 해당 패널과 함께 관리합니다. 패널은 `ModuleRegistry.ts`에, 영상 오버레이는 `OverlayRegistry.ts`에 등록합니다.
 * 분석 계약과 실행용 JS 패키지는 `backend/javascript/packages`, 분석 UI와 패널 모듈은 `frontend/shared/packages`에 둡니다.
 * 플랫폼 차이는 `frontend/shared/apps/common/bridges`와 `frontend/shared/shared/bridges`를 통해 처리합니다.
 * `frontend/shared/src/_legacy`는 참고용 영역으로 보고, 명시적인 마이그레이션 작업이 없으면 신규 기능의 기준으로 삼지 않습니다.

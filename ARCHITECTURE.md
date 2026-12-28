@@ -131,7 +131,7 @@ Panel modules implement the `AnalysisModule` contract from `@modules/types/analy
 * `defaultSettings` seeds per-instance settings.
 * `init` and `cleanup` are optional hooks for resources such as WebGL scenes or loaded plugins.
 
-`ALL_AVAILABLE_MODULES` in [ModuleRegistry.ts](assets/modules/ModuleRegistry.ts) registers built-in panels by their persisted IDs. Place new panel implementations in `assets/modules` and register them there. Built-in video overlays and editor extensions live under the same modules directory.
+`ALL_AVAILABLE_MODULES` in [ModuleRegistry.ts](assets/modules/ModuleRegistry.ts) registers built-in panels by their persisted IDs. Place new panel implementations in `assets/modules` and register them there. Built-in video overlays and editor extensions live under the same modules directory. [OverlayRegistry.ts](assets/modules/OverlayRegistry.ts) registers the video overlays by their persisted IDs.
 
 Secondary Wasm analysis plugins follow the [analysis plugin contract](docs/analysis/wasm-plugin-contract.md).
 

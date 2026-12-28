@@ -1,12 +1,15 @@
 import { useVideoFrame } from './video/hooks/useVideoFrame';
-import { OverlayRequirementNotice, overlayRequirementLocales } from './video/OverlayRequirementNotice';
-import type { OverlayRequirements } from './video/overlay-requirements';
+import { overlayRequirementLocales } from './video/OverlayRequirementNotice';
+import { OverlaySettings } from './video/OverlaySettings';
+import { isOverlayVisible, overlaySettings } from './video/overlay-visibility';
+import { incompatibleResults, type OverlayRequirements } from './video/overlay-requirements';
+import { useOverlayCatalog, type OverlayCatalog } from './types/overlay-catalog';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import CanvasRenderer, { CanvasRendererHandle }
     from "@shared/components/ui-brick/react-web/custom/CanvasRenderer";
 import { Div, Button } from '@shared/bridges/UIBridge.ts';
 import { exportVideo } from '@shared/utils/exportVideo';
-import { InputCheckbox, Toggle } from '@shared/bridges/UIBridge.ts';
+import { InputCheckbox } from '@shared/bridges/UIBridge.ts';
 import { AnalysisViewProps, AnalysisSettingsProps, AnalysisModule }
     from '@modules/types/analysis-module.ts';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +24,8 @@ export abstract class VideoModulePlugin<TSettings, TContext = any> {
     locales?: Record<string, any>;
     /** 오버레이를 그리는 데 필요한 분석 결과 */
     requires?: OverlayRequirements;
+    /** 패널별 표시 여부를 저장하는 설정 키 */
+    visibilityKey = 'visible';
 
     /**
      * 오버레이 그리기에 필요한 상태나 훅을 관리합니다.
@@ -62,13 +67,23 @@ export function createVideoModule(
         showBackground: true,
     };
     
+    const drawOverlays = (ctx: CanvasRenderingContext2D, frameIdx: number, data: any, settings: Record<string, any>,
+        contexts: any[], { disabled, external, targetSchemas }: OverlayCatalog) => {
+        [...plugins, ...external].forEach((p, i) => {
+            if (disabled.includes(p.type) || !isOverlayVisible(settings, p)) return;
+            if (data && p.requires && incompatibleResults(data, p.requires, targetSchemas).length) return;
+            p.drawOverlay(ctx, frameIdx, data, overlaySettings(settings, p), contexts[i]);
+        });
+    };
+
     const VideoView: React.FC<AnalysisViewProps<Record<string, any>>> = ({ data, currentFrame, settings }) => {
         const rendererRef = useRef<CanvasRendererHandle>(null);
         const backgroundImage = useVideoFrame(data, currentFrame);
+        const catalog = useOverlayCatalog();
         
         // 각 플러그인의 훅을 순서대로 호출하여 컨텍스트 획득
         const contexts = plugins.map(p => 
-            p.usePluginContext(data, settings[p.type] ?? p.defaultSettings)
+            p.usePluginContext(data, overlaySettings(settings, p))
         );
 
         const drawImageAt = useCallback((frameIdx: number) => {
@@ -91,12 +106,10 @@ export function createVideoModule(
             }
             
             // 모든 플러그인의 오버레이를 순차적으로 그림
-            plugins.forEach((p, i) => {
-                p.drawOverlay(ctx, frameIdx, data, settings[p.type] ?? p.defaultSettings, contexts[i]);
-            });
+            drawOverlays(ctx, frameIdx, data, settings, contexts, catalog);
 
             return compositeCanvas;
-        }, [data, settings, contexts, backgroundImage]);
+        }, [data, settings, contexts, backgroundImage, catalog]);
 
         useEffect(() => {
             if (!data || !rendererRef.current) return;
@@ -118,10 +131,11 @@ export function createVideoModule(
         const { t } = useTranslation();
         const { data, settings, onSettingsChange } = props;
         const [isExporting, setIsExporting] = useState(false);
+        const catalog = useOverlayCatalog();
         const moduleSettings = settings.moduleSettings || defaultModuleSettings;
 
         const contexts = plugins.map(p => 
-            p.usePluginContext(data, settings[p.type] ?? p.defaultSettings)
+            p.usePluginContext(data, overlaySettings(settings, p))
         );
 
         const drawImageAt = async (frameIdx: number) => {
@@ -143,9 +157,7 @@ export function createVideoModule(
                     ctx.fillRect(0, 0, compositeCanvas.width, compositeCanvas.height);
                 }
             } finally { frame?.release(); }
-            plugins.forEach((p, i) => {
-                p.drawOverlay(ctx, frameIdx, data, settings[p.type] ?? p.defaultSettings, contexts[i]);
-            });
+            drawOverlays(ctx, frameIdx, data, settings, contexts, catalog);
             return compositeCanvas;
         };
 
@@ -182,20 +194,8 @@ export function createVideoModule(
                     })}
                     style={{ fontWeight: 'bold', }}
                 />
-                {plugins.map(p => (
-                    <React.Fragment key={p.type}> 
-                        <Toggle title={t(`analysisTools.${p.type}`, p.title) as string}>
-                            <OverlayRequirementNotice data={data} requires={p.requires} />
-                            {p.getSettingComponent({
-                                ...props,
-                                settings: settings[p.type] ?? p.defaultSettings,
-                                onSettingsChange: (newVal: any) => onSettingsChange({
-                                    ...settings,
-                                    [p.type]: newVal
-                                })
-                            } as any)}
-                        </Toggle>
-                    </React.Fragment>
+                {[...plugins, ...catalog.external].filter(p => !catalog.disabled.includes(p.type)).map(p => (
+                    <OverlaySettings key={p.type} overlay={p} {...props} />
                 ))}
             </Div>
         );
@@ -211,12 +211,12 @@ export function createVideoModule(
         en: {
             ...overlayRequirementLocales.en,
             analysisTools: { "common-video": "Video" },
-            settings: { showBackground: "Show Background Image" }
+            settings: { showBackground: "Show Background Image", showOverlay: "Show on Video", shapeColor: "Color" }
         },
         ko: {
             ...overlayRequirementLocales.ko,
             analysisTools: { "common-video": "동영상" },
-            settings: { showBackground: "배경 이미지 표시" }
+            settings: { showBackground: "배경 이미지 표시", showOverlay: "영상에 표시", shapeColor: "색상" }
         }
     };
 

@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CV-Val overlay definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "version", "label", "requires", "shapes"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/definitions/id" },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "label": { "$ref": "#/definitions/label" },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "targets": { "$ref": "#/definitions/requirements" },
+        "plugins": { "$ref": "#/definitions/requirements" }
+      }
+    },
+    "shapes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/point" },
+          { "$ref": "#/definitions/line" },
+          { "$ref": "#/definitions/vector" },
+          { "$ref": "#/definitions/rect" },
+          { "$ref": "#/definitions/text" }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "id": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$" },
+    "size": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+    "requirements": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 16,
+        "uniqueItems": true,
+        "items": { "$ref": "#/definitions/key" }
+      }
+    },
+    "position": {
+      "description": "A joint position or a corner/center of the selected box.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target", "joint"],
+          "properties": { "target": { "$ref": "#/definitions/id" }, "joint": { "$ref": "#/definitions/key" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target", "box"],
+          "properties": {
+            "target": { "$ref": "#/definitions/id" },
+            "box": { "enum": ["center", "top-left", "top-right", "bottom-left", "bottom-right"] }
+          }
+        }
+      ]
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plugin", "key"],
+      "properties": { "plugin": { "$ref": "#/definitions/id" }, "key": { "$ref": "#/definitions/key" } }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "at"],
+      "properties": {
+        "type": { "const": "point" },
+        "id": { "$ref": "#/definitions/id" },
+        "label": { "$ref": "#/definitions/label" },
+        "at": { "$ref": "#/definitions/position" },
+        "radius": { "$ref": "#/definitions/size" },
+        "color": { "$ref": "#/definitions/color" }
+      }
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "points"],
+      "properties": {
+        "type": { "const": "line" },
+        "id": { "$ref": "#/definitions/id" },
+        "label": { "$ref": "#/definitions/label" },
+        "points": { "type": "array", "minItems": 2, "maxItems": 32, "items": { "$ref": "#/definitions/position" } },
+        "width": { "$ref": "#/definitions/size" },
+        "color": { "$ref": "#/definitions/color" }
+      }
+    },
+    "vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "origin", "toward", "magnitude"],
+      "properties": {
+        "type": { "const": "vector" },
+        "id": { "$ref": "#/definitions/id" },
+        "label": { "$ref": "#/definitions/label" },
+        "origin": { "$ref": "#/definitions/position" },
+        "toward": { "$ref": "#/definitions/position" },
+        "magnitude": { "$ref": "#/definitions/value" },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "originRadius": { "$ref": "#/definitions/size" },
+        "width": { "$ref": "#/definitions/size" },
+        "color": { "$ref": "#/definitions/color" }
+      }
+    },
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "target"],
+      "properties": {
+        "type": { "const": "rect" },
+        "id": { "$ref": "#/definitions/id" },
+        "label": { "$ref": "#/definitions/label" },
+        "target": { "$ref": "#/definitions/id" },
+        "width": { "$ref": "#/definitions/size" },
+        "color": { "$ref": "#/definitions/color" }
+      }
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "at", "value"],
+      "properties": {
+        "type": { "const": "text" },
+        "id": { "$ref": "#/definitions/id" },
+        "label": { "$ref": "#/definitions/label" },
+        "at": { "$ref": "#/definitions/position" },
+        "value": { "$ref": "#/definitions/value" },
+        "digits": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "suffix": { "type": "string", "maxLength": 16 },
+        "size": { "$ref": "#/definitions/size" },
+        "color": { "$ref": "#/definitions/color" }
+      }
+    }
+  }
+}

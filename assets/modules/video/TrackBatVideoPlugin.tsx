@@ -10,6 +10,8 @@ import { VideoModulePlugin } from '@modules/VideoModule.tsx';
 
 import { TrackBatData } from '@cv-val-ui/compat/track-bat/data/track-bat-data.ts';
 import { useTrackBatFrame } from './track-bat/hooks/useTrackBatFrame.ts';
+import { drawBoxTrail } from './track-bat/utils/box-trail';
+import { drawOutlineTrail } from './track-bat/utils/outline-trail';
 
 
 export interface TrackBatSettings {
@@ -70,13 +72,16 @@ export class TrackBatVideoPlugin extends VideoModulePlugin<TrackBatSettings> {
     drawOverlay(
         ctx: CanvasRenderingContext2D,
         frameIdx: number,
-        _data: TrackBatData,
-        _settings: TrackBatSettings,
+        data: CVValData | null,
+        settings: TrackBatSettings,
         context: { getTrailLayer: (idx: number) => HTMLCanvasElement | null }
     ) {
         const trailLayer = context.getTrailLayer(frameIdx);
         if (trailLayer) {
             ctx.drawImage(trailLayer, 0, 0, ctx.canvas.width, ctx.canvas.height);
+        } else if (data?.exist('bat')) {
+            const bat = data.get('bat') as TrackBatData;
+            if (!drawOutlineTrail(ctx, frameIdx, bat, settings)) drawBoxTrail(ctx, frameIdx, bat, settings);
         }
     }
 
