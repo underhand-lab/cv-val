@@ -25,3 +25,4 @@
 - [외부 오버레이 설치와 표시](tasks/021-external-overlays.md) · 완료
 - [배트 궤적 오버레이 미표시 수정](tasks/022-bat-box-trail.md) · 완료
 - [v3 배트 모델 마스크 출력](tasks/023-bat-mask-output.md) · 완료
+- [package.json 버전 기준 릴리스](tasks/024-version-driven-release.md) · 완료
