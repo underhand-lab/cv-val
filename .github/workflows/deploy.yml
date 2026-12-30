@@ -47,6 +47,14 @@ jobs:
             build=true
             release=false
           fi
+          # A release stops before any build unless the manual names the same version.
+          if [ "$release" = true ]; then
+            guide=$(sed -nE 's/^version:[[:space:]]*"?([^"#[:space:]]+)"?.*/\1/p' docs/guide/configure.yaml)
+            if [ "v$guide" != "$tag" ]; then
+              echo "::error file=docs/guide/configure.yaml::version is '$guide', but package.json releases $tag."
+              exit 1
+            fi
+          fi
           {
             echo "tag=$tag"
             echo "build=$build"
@@ -76,20 +84,73 @@ jobs:
         env:
           VITE_WEB_MODEL_BASE_URL: ${{ vars.WEB_MODEL_BASE_URL || (github.event.repository.private == false && format('https://raw.githubusercontent.com/{0}/{1}/public/external/models', github.repository, github.sha)) || '' }}
 
-      # Upload the Web build to GitHub Pages.
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload Web build
+        uses: actions/upload-artifact@v7
         with:
+          name: web-app
           path: ./dist/web
 
+  # deploy: false only builds the manual and keeps it as the site-preview artifact.
+  build-guide:
+    needs: check-version
+    if: needs.check-version.outputs.build == 'true'
+    uses: chess-freak/outpost/.github/workflows/build.yml@v2
+    with:
+      docs_dir: docs/guide
+      deploy: false
+
+  # One repository has one Pages site, so the manual and the app are deployed together.
   deploy-web:
-    needs: [check-version, build-web, build-matrix]
+    needs: [check-version, build-web, build-guide, build-matrix]
     if: needs.check-version.outputs.release == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.check-version.outputs.tag }}
     steps:
+      # The manual is the site root and the Web app lives under app/.
+      - name: Download manual
+        uses: actions/download-artifact@v8
+        with:
+          name: site-preview
+          path: _site
+
+      # Each release keeps its manual build, which is served again under versions/<tag>/.
+      - name: Add manuals of every version
+        shell: bash
+        run: |
+          mkdir -p "versions/$TAG"
+          tar -cf - -C _site . | tar -xf - -C "versions/$TAG"
+          tags=$(gh api "repos/$GH_REPO/releases" --paginate --jq '.[] | select(.draft | not) | select(any(.assets[]; .name == "cv-val-manual.tar.gz")) | .tag_name')
+          for tag in $tags; do
+            [ "$tag" = "$TAG" ] && continue
+            mkdir "versions/$tag"
+            gh release download "$tag" --pattern cv-val-manual.tar.gz --output - | tar -xz -C "versions/$tag"
+          done
+          {
+            echo '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            echo '<title>CV-Val 설명서 버전</title><h1>설명서 버전</h1><p><a href="../">최신 설명서로 돌아가기</a></p><ul>'
+            ls versions | sort -rV | while read -r tag; do echo "<li><a href=\"./$tag/\">$tag</a></li>"; done
+            echo '</ul></html>'
+          } > index.html
+          mv index.html versions/index.html
+          mv versions _site/versions
+
+      - name: Download Web build
+        uses: actions/download-artifact@v8
+        with:
+          name: web-app
+          path: _site/app
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
@@ -302,7 +363,7 @@ jobs:
 
   # Creating the release also creates the tag, so a failed build leaves no tag.
   create-release:
-    needs: [check-version, build-web, build-matrix]
+    needs: [check-version, build-web, build-guide, build-matrix]
     if: needs.check-version.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -316,18 +377,29 @@ jobs:
           path: ./release-files
           merge-multiple: true
 
+      - name: Download manual
+        uses: actions/download-artifact@v8
+        with:
+          name: site-preview
+          path: ./manual
+
+      - name: Archive manual
+        run: tar -czf release-files/cv-val-manual.tar.gz -C manual .
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.check-version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           files: |
-            release-files/*.exe
-            release-files/*.dmg
-            release-files/*.zip
-            release-files/*.yml
+            release-files/dist/desktop/*.exe
+            release-files/dist/desktop/*.dmg
+            release-files/dist/desktop/*.zip
+            release-files/dist/desktop/latest*.yml
             release-files/*.apk
             release-files/cv-val-cli-*.tar.gz
+            release-files/cv-val-manual.tar.gz
+          fail_on_unmatched_files: true
           body_path: docs/release-note/latest.md
           generate_release_notes: ${{ hashFiles('docs/release-note/latest.md') == '' }}
         env:

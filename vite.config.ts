@@ -13,8 +13,8 @@ export default defineConfig(({ command, mode }) => {
   // 빌드 모드에 따른 base 경로 설정
   const getBase = () => {
     if (mode === 'web') {
-      // 사용자 피드백에 따라 'web' 모드일 때 '/cv-val/' 사용
-      return '/cv-val/';
+      // 웹 앱은 Pages의 app/ 아래에 배포한다. 루트는 사용 설명서다.
+      return '/cv-val/app/';
     }
     // 'mobile' (Capacitor)과 'desktop' (Electron)은 로컬 파일 시스템에서 실행되므로 상대 경로가 필수입니다.
     // 사용자 피드백에 따라 'electron'은 기존에 문제가 없었으므로 './'를 유지하고, 'capacity' 문제 해결을 위해 'mobile'도 './'로 설정합니다.

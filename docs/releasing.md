@@ -8,6 +8,8 @@
 npm version 1.0.0 --no-git-tag-version
 ```
 
+`docs/guide/`의 내용을 확인하고 `docs/guide/configure.yaml`의 `version`도 같은 값으로 올립니다. 두 값이 다르면 릴리스가 빌드 전에 실패합니다.
+
 릴리스 노트 파일은 GitHub Release 본문으로 사용됩니다. 파일이 없으면 GitHub가 커밋 기록을 바탕으로 노트를 자동 생성합니다.
 
 ## 2. 검토 태그 올리기
@@ -23,9 +25,13 @@ GitHub Actions는 PR 검증과 같은 자동 검사를 수행합니다. 이 태�
 
 ## 3. `main`에 반영
 
-`main`에 push되면 `v<package.json 버전>` 태그가 있는지 확인합니다. 태그가 있으면 아무것도 하지 않습니다. 없으면 웹, Windows/macOS 앱과 CLI, Android APK를 빌드하고, 모두 성공한 경우에만 GitHub Pages 배포, 태그와 GitHub Release 생성을 진행합니다.
+`main`에 push되면 `v<package.json 버전>` 태그가 있는지 확인합니다. 태그가 있으면 아무것도 하지 않습니다. 없으면 웹, Windows/macOS 앱과 CLI, Android APK, 사용 설명서를 빌드하고, 모두 성공한 경우에만 GitHub Pages 배포, 태그와 GitHub Release 생성을 진행합니다.
 
 빌드가 실패하면 태그가 생기지 않으므로, 수정해 `main`에 다시 반영하면 같은 버전으로 다시 시도합니다. 일시적인 실패는 Actions에서 실패한 job만 다시 실행합니다.
+
+사용 설명서는 `docs/guide/`의 Markdown을 [outpost](https://github.com/chess-freak/outpost)로 빌드해 앱과 함께 배포합니다. 소개와 설명서는 `https://underhand-lab.github.io/cv-val/`, 웹 앱은 그 아래 `app/`입니다. 릴리스마다 설명서 빌드를 `cv-val-manual.tar.gz`로 Release에 첨부합니다. 설명서는 배포할 때 모두 모아 `versions/<태그>/`에 게시합니다. 첨부 파일을 지우면 해당 버전의 설명서가 사라집니다. 설명서만 고친 경우에도 새 버전을 배포할 때 반영됩니다.
+
+로컬 미리보기는 `npx github:chess-freak/outpost#v2 preview docs/guide`입니다.
 
 Actions에서 수동 실행(`workflow_dispatch`)하면 빌드만 하고 배포하거나 태그를 만들지 않습니다.
 

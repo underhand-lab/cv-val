@@ -1,0 +1,71 @@
+/* 내려받기 버튼 */
+.downloads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.downloads a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.9rem;
+  align-items: center;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--bg-soft);
+  color: var(--fg);
+  line-height: 1.4;
+  text-decoration: none;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+/* 내려받기 화살표 */
+.downloads a::before {
+  content: "↓";
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.downloads span {
+  color: var(--fg-soft);
+  font-size: 0.82rem;
+}
+
+.downloads a:hover,
+.downloads a:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15);
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.downloads.primary a {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.downloads.primary a::before {
+  background: var(--bg);
+}
+
+.downloads.primary span {
+  color: var(--bg);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .downloads a { transition: none; }
+  .downloads a:hover { transform: none; }
+}

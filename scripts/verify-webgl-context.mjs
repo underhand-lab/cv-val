@@ -5,20 +5,20 @@ import path from 'node:path';
 import { createServer } from 'vite';
 
 const temp = await mkdtemp(path.join(os.tmpdir(), 'cvval-context-'));
-let server, browser;
+let server, browser, base;
 try {
   let finish;
   const outcome = new Promise(resolve => { finish = resolve; });
   server = await createServer({ mode: 'web', server: { host: '127.0.0.1', port: 0 }, optimizeDeps: { noDiscovery: true, include: ['@capacitor/core', 'ajv', 'onnxruntime-web/wasm', 'onnxruntime-web/webgl'] }, plugins: [{
-    name: 'webgl-context-test', configureServer({ middlewares }) {
+    name: 'webgl-context-test', configResolved(config) { base = config.base; }, configureServer({ middlewares }) {
       middlewares.use((req, res, next) => {
         if (req.url?.endsWith('/context-test')) {
           res.setHeader('Content-Type', 'text/html');
-          res.end(`<script type="module">const worker=new Worker('/cv-val/context-worker.js',{type:'module'});worker.onmessage=e=>fetch('/cv-val/context-result',{method:'POST',body:JSON.stringify(e.data)});worker.onerror=e=>fetch('/cv-val/context-result',{method:'POST',body:JSON.stringify({error:e.message||'Worker module failed'})});</script>`);
+          res.end(`<script type="module">const worker=new Worker('${base}context-worker.js',{type:'module'});worker.onmessage=e=>fetch('${base}context-result',{method:'POST',body:JSON.stringify(e.data)});worker.onerror=e=>fetch('${base}context-result',{method:'POST',body:JSON.stringify({error:e.message||'Worker module failed'})});</script>`);
         } else if (req.url?.endsWith('/context-worker.js')) {
           res.setHeader('Content-Type', 'text/javascript');
-          res.end(`import * as ort from '/cv-val/node_modules/onnxruntime-web/dist/ort.webgl.min.mjs';
-import { observeWebGLContexts } from '/cv-val/frontend/shared/apps/browser-analysis/webgl-context.ts';
+          res.end(`import * as ort from '${base}node_modules/onnxruntime-web/dist/ort.webgl.min.mjs';
+import { observeWebGLContexts } from '${base}frontend/shared/apps/browser-analysis/webgl-context.ts';
 const contextLost=observeWebGLContexts();
 const original=OffscreenCanvas.prototype.getContext;let context;
 OffscreenCanvas.prototype.getContext=function(type,...rest){const gl=original.call(this,type,...rest);if(gl&&(type==='webgl'||type==='webgl2'))context=gl;return gl};
@@ -38,7 +38,7 @@ postMessage({first:Array.from(first.y.data),lost:context.isContextLost(),detecte
   }] });
   await server.listen();
   const chrome = process.env.CV_VAL_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--user-data-dir=${temp}/profile`, `http://127.0.0.1:${server.httpServer.address().port}/cv-val/context-test`], { stdio: 'ignore' });
+  browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--user-data-dir=${temp}/profile`, `http://127.0.0.1:${server.httpServer.address().port}${base}context-test`], { stdio: 'ignore' });
   browser.once('exit', code => finish({ error: `Browser exited: ${code}` }));
   const timer = setTimeout(() => finish({ error: 'Timed out' }), 60000);
   const result = await outcome; clearTimeout(timer);

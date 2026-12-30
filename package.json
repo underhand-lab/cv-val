@@ -1,7 +1,7 @@
 {
   "name": "cv-val",
   "private": true,
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "description": "Computer Vision Validation Tool",
   "author": "underhand-lab <skysea001010@gmail.com>",
   "type": "module",
@@ -57,7 +57,23 @@
       "output": "dist/desktop",
       "buildResources": "public"
     },
-    "extraResources": [{ "from": "out/native", "to": "native", "filter": ["cvval-cli", "cvval-cli.exe", "libonnxruntime.dylib", "libonnxruntime.so", "*.dll"] }, { "from": "public/external/plugins", "to": "plugins" }],
+    "extraResources": [
+      {
+        "from": "out/native",
+        "to": "native",
+        "filter": [
+          "cvval-cli",
+          "cvval-cli.exe",
+          "libonnxruntime.dylib",
+          "libonnxruntime.so",
+          "*.dll"
+        ]
+      },
+      {
+        "from": "public/external/plugins",
+        "to": "plugins"
+      }
+    ],
     "files": [
       "out/main/**",
       "out/preload/**",

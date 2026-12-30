@@ -1,0 +1,8 @@
+title: CV-Val
+version: "0.1.1-alpha"   # 릴리스할 때 package.json의 version과 같아야 한다
+url: https://underhand-lab.github.io/cv-val/
+language: ko
+footer: |
+  [CV-Val 앱 열기](https://underhand-lab.github.io/cv-val/app/) · [이전 버전 설명서](https://underhand-lab.github.io/cv-val/versions/) · [GitHub](https://github.com/underhand-lab/cv-val)
+theme:
+  css: style.css
