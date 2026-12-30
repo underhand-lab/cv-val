@@ -99,61 +99,43 @@ jobs:
       docs_dir: docs/guide
       deploy: false
 
-  # One repository has one Pages site, so the manual and the app are deployed together.
-  deploy-web:
-    needs: [check-version, build-web, build-guide, build-matrix]
-    if: needs.check-version.outputs.release == 'true'
+  build-android:
+    name: Build android
+    needs: check-version
+    if: needs.check-version.outputs.build == 'true'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      TAG: ${{ needs.check-version.outputs.tag }}
     steps:
-      # The manual is the site root and the Web app lives under app/.
-      - name: Download manual
-        uses: actions/download-artifact@v8
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
         with:
-          name: site-preview
-          path: _site
+          node-version: 24
+          cache: 'npm'
 
-      # Each release keeps its manual build, which is served again under versions/<tag>/.
-      - name: Add manuals of every version
-        shell: bash
-        run: |
-          mkdir -p "versions/$TAG"
-          tar -cf - -C _site . | tar -xf - -C "versions/$TAG"
-          tags=$(gh api "repos/$GH_REPO/releases" --paginate --jq '.[] | select(.draft | not) | select(any(.assets[]; .name == "cv-val-manual.tar.gz")) | .tag_name')
-          for tag in $tags; do
-            [ "$tag" = "$TAG" ] && continue
-            mkdir "versions/$tag"
-            gh release download "$tag" --pattern cv-val-manual.tar.gz --output - | tar -xz -C "versions/$tag"
-          done
-          {
-            echo '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            echo '<title>CV-Val 설명서 버전</title><h1>설명서 버전</h1><p><a href="../">최신 설명서로 돌아가기</a></p><ul>'
-            ls versions | sort -rV | while read -r tag; do echo "<li><a href=\"./$tag/\">$tag</a></li>"; done
-            echo '</ul></html>'
-          } > index.html
-          mv index.html versions/index.html
-          mv versions _site/versions
+      - name: Install dependencies
+        run: npm install
 
-      - name: Download Web build
-        uses: actions/download-artifact@v8
+      - name: Set up Java
+        uses: actions/setup-java@v5
         with:
-          name: web-app
-          path: _site/app
+          distribution: temurin
+          java-version: 21
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
         with:
-          path: _site
+          packages: platform-tools
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Build Android debug APK
+        run: npm run build:mobile && npx cap sync android && cd frontend/mobile/android && ./gradlew assembleDebug
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-artifacts-android
+          path: frontend/mobile/android/app/build/outputs/apk/debug/*.apk
 
   build-matrix:
     name: Build ${{ matrix.platform }}
@@ -170,8 +152,6 @@ jobs:
             os: macos-latest
             cli_platform: macos-arm64
             rust_target: aarch64-apple-darwin
-          - platform: android
-            os: ubuntu-latest
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -187,7 +167,6 @@ jobs:
         run: npm install
 
       - name: Set up Rust
-        if: matrix.platform != 'android'
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust_target }}
@@ -297,13 +276,11 @@ jobs:
           path: out/native-build-logs/
 
       - name: Package Electron App
-        if: matrix.platform != 'android'
         run: npm run build:electron && npx electron-builder --publish never
         env:
           GH_TOKEN: ${{ secrets.TOKEN }}
 
       - name: Package CLI
-        if: matrix.platform != 'android'
         run: npm run build:cli && npm run package:cli
 
       - name: Verify Windows launcher
@@ -317,16 +294,13 @@ jobs:
         run: env PATH=/nonexistent ./out/cli-package/cv-val --help
 
       - name: Verify packaged CLI analysis
-        if: matrix.platform != 'android'
         run: node scripts/verify-cli-package.mjs
 
       - name: Archive CLI artifact
-        if: matrix.platform != 'android'
         shell: bash
         run: tar -czf "cv-val-cli-${{ matrix.cli_platform }}.tar.gz" -C out/cli-package .
 
       - name: Upload OS Artifacts
-        if: matrix.platform != 'android'
         uses: actions/upload-artifact@v5
         with:
           name: app-artifacts-${{ matrix.platform }}
@@ -337,33 +311,9 @@ jobs:
             dist/desktop/*.yml
             cv-val-cli-${{ matrix.cli_platform }}.tar.gz
 
-      - name: Set up Java
-        if: matrix.platform == 'android'
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Set up Android SDK
-        if: matrix.platform == 'android'
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Build Android debug APK
-        if: matrix.platform == 'android'
-        run: npm run build:mobile && npx cap sync android && cd frontend/mobile/android && ./gradlew assembleDebug
-
-      - name: Upload Android APK
-        if: matrix.platform == 'android'
-        uses: actions/upload-artifact@v5
-        with:
-          name: app-artifacts-android
-          path: frontend/mobile/android/app/build/outputs/apk/debug/*.apk
-
   # Creating the release also creates the tag, so a failed build leaves no tag.
   create-release:
-    needs: [check-version, build-web, build-guide, build-matrix]
+    needs: [check-version, build-web, build-guide, build-matrix, build-android]
     if: needs.check-version.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -404,3 +354,60 @@ jobs:
           generate_release_notes: ${{ hashFiles('docs/release-note/latest.md') == '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.TOKEN }}
+
+  # One repository has one Pages site, so the manual and the app are deployed together.
+  # It follows the release, so the manual never links to files that are not there yet.
+  deploy-web:
+    needs: [check-version, create-release]
+    if: needs.check-version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.check-version.outputs.tag }}
+    steps:
+      # The manual is the site root and the Web app lives under app/.
+      - name: Download manual
+        uses: actions/download-artifact@v8
+        with:
+          name: site-preview
+          path: _site
+
+      # Each release keeps its manual build, which is served again under versions/<tag>/.
+      - name: Add manuals of every version
+        shell: bash
+        run: |
+          mkdir -p "versions/$TAG"
+          tar -cf - -C _site . | tar -xf - -C "versions/$TAG"
+          tags=$(gh api "repos/$GH_REPO/releases" --paginate --jq '.[] | select(.draft | not) | select(any(.assets[]; .name == "cv-val-manual.tar.gz")) | .tag_name')
+          for tag in $tags; do
+            [ "$tag" = "$TAG" ] && continue
+            mkdir "versions/$tag"
+            gh release download "$tag" --pattern cv-val-manual.tar.gz --output - | tar -xz -C "versions/$tag"
+          done
+          {
+            echo '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            echo '<title>CV-Val 설명서 버전</title><h1>설명서 버전</h1><p><a href="../">최신 설명서로 돌아가기</a></p><ul>'
+            ls versions | sort -rV | while read -r tag; do echo "<li><a href=\"./$tag/\">$tag</a></li>"; done
+            echo '</ul></html>'
+          } > index.html
+          mv index.html versions/index.html
+          mv versions _site/versions
+
+      - name: Download Web build
+        uses: actions/download-artifact@v8
+        with:
+          name: web-app
+          path: _site/app
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

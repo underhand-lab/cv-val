@@ -25,9 +25,9 @@ GitHub Actions는 PR 검증과 같은 자동 검사를 수행합니다. 이 태�
 
 ## 3. `main`에 반영
 
-`main`에 push되면 `v<package.json 버전>` 태그가 있는지 확인합니다. 태그가 있으면 아무것도 하지 않습니다. 없으면 웹, Windows/macOS 앱과 CLI, Android APK, 사용 설명서를 빌드하고, 모두 성공한 경우에만 GitHub Pages 배포, 태그와 GitHub Release 생성을 진행합니다.
+`main`에 push되면 `v<package.json 버전>` 태그가 있는지 확인합니다. 태그가 있으면 아무것도 하지 않습니다. 없으면 웹, Windows/macOS 앱과 CLI, Android APK, 사용 설명서를 빌드하고, 모두 성공한 경우에만 태그와 GitHub Release를 만들고, 이어서 GitHub Pages에 배포합니다.
 
-빌드가 실패하면 태그가 생기지 않으므로, 수정해 `main`에 다시 반영하면 같은 버전으로 다시 시도합니다. 일시적인 실패는 Actions에서 실패한 job만 다시 실행합니다.
+빌드가 실패하면 태그가 생기지 않으므로, 수정해 `main`에 다시 반영하면 같은 버전으로 다시 시도합니다. 일시적인 실패는 Actions에서 실패한 job만 다시 실행합니다. Release를 만든 뒤 Pages 배포가 실패한 경우에도 실패한 job만 다시 실행합니다. 전체를 다시 실행하면 태그가 이미 있어 건너뜁니다.
 
 사용 설명서는 `docs/guide/`의 Markdown을 [outpost](https://github.com/chess-freak/outpost)로 빌드해 앱과 함께 배포합니다. 소개와 설명서는 `https://underhand-lab.github.io/cv-val/`, 웹 앱은 그 아래 `app/`입니다. 릴리스마다 설명서 빌드를 `cv-val-manual.tar.gz`로 Release에 첨부합니다. 설명서는 배포할 때 모두 모아 `versions/<태그>/`에 게시합니다. 첨부 파일을 지우면 해당 버전의 설명서가 사라집니다. 설명서만 고친 경우에도 새 버전을 배포할 때 반영됩니다.
 
