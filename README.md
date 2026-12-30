@@ -1,8 +1,8 @@
 # CV-Val
 
-CV-Val은 야구 영상에서 자세, 공, 배트 움직임을 추출하고 검증하기 위한 컴퓨터 비전 분석 도구입니다. 하나의 React/TypeScript 코드베이스로 웹, Electron 데스크톱, Capacitor 모바일 빌드를 지원하며, 분석 결과를 패널형 대시보드에서 영상, 그래프, 테이블, 편집 도구로 확인하는 것을 목표로 합니다.
-
 ![투구 영상을 자세 분석한 화면. 왼쪽에 관절을 겹쳐 그린 영상, 오른쪽에 3D 자세와 각도 그래프가 있다](docs/guide/images/overview.jpg)
+
+CV-Val은 야구 영상에서 자세, 공, 배트 움직임을 추출하고 검증하기 위한 컴퓨터 비전 분석 도구입니다. 하나의 React/TypeScript 코드베이스로 웹, Electron 데스크톱, Capacitor 모바일 빌드를 지원하며, 분석 결과를 패널형 대시보드에서 영상, 그래프, 테이블, 편집 도구로 확인하는 것을 목표로 합니다.
 
 [사용 설명서](https://underhand-lab.github.io/cv-val/) · [웹 앱](https://underhand-lab.github.io/cv-val/app/)
 
