@@ -6,7 +6,7 @@
 
 - [ ] 설치 문서의 Windows·macOS 차단 해제 절차를 `v0.1.1-alpha` 설치 파일로 확인한다. 내려받기 버튼 4개의 링크는 확인했다. [작업 기록](working/branch-main/tasks/037-user-guide-pages.md)
 
-- [ ] 배포된 웹 앱(`/cv-val/app/`)에서 분석이 실행되는지, 다음 릴리스에서 `versions/`에 이전 버전 설명서가 남는지 확인한다. `v0.1.1-alpha`의 설명서와 앱 화면 배포는 확인했다. [작업 기록](working/branch-main/tasks/037-user-guide-pages.md)
+- [ ] 배포된 웹 앱의 공·배트 분석이 실행되는지(자세 분석은 확인), 다음 릴리스에서 `versions/`에 이전 버전 설명서가 남는지 확인한다. `v0.1.1-alpha`의 설명서와 앱 화면 배포는 확인했다. [작업 기록](working/branch-main/tasks/037-user-guide-pages.md)
 
 - [ ] 프론트 명령의 실제 저장 대화상자와 Windows·Linux 상대 경로, 모바일 파일 선택기를 확인한다. macOS Web·Electron 자동화는 임시 저장 대상과 실제 파일 왕복을 사용했다. [작업 기록](working/branch-feat%252Ffront-by-command/tasks/001-frontend-commands.md)
 
