@@ -71,3 +71,7 @@
 - [푸른 색조 제거](tasks/045-remove-blue-tint.md) · 완료
 
 - [이전 프로젝트 로고 삭제](tasks/046-remove-legacy-icons.md) · 완료
+
+- [헤더·입력창 변경의 문서 반영](tasks/047-docs-for-header-and-colors.md) · 완료
+
+- [설명서 스크린샷 갱신](tasks/048-guide-screenshots.md) · 완료
