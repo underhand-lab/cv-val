@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 import { electronApp, optimizer, is } from "@electron-toolkit/utils";
 import updater from "electron-updater";
+import appIconPath from "../../../icons/cv-val.png?asset";
 import { registerWorkspaceFiles } from "./workspace-files";
 import { registerModelStorage } from "./models/ipc";
 
@@ -75,8 +76,7 @@ function createWindow(filePath?: string): void {
 			height: 36 // Navigation의 height와 맞춤
 		},
 		autoHideMenuBar: true,
-		icon: path.join(__dirname, 'public/favicon.ico'),
-		...(process.platform === "linux" ? {} : {}), //app-icon
+		icon: appIconPath,
 		webPreferences: {
 			preload: preloadPath,
 			contextIsolation: true,

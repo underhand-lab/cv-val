@@ -1,3 +1,4 @@
+import { appIcon } from './scripts/app-icon';
 import { sourceAliases } from './scripts/source-aliases';
 import { bundledModelManifests } from './scripts/bundled-model-manifests';
 import { copyV3Public } from './scripts/copy-v3-public';
@@ -42,6 +43,6 @@ export default defineConfig({
     resolve: {
       alias: sourceAliases(__dirname, 'renderer'),
     },
-    plugins: [react(), bundledModelManifests(publicDir, true), copyV3Public(publicDir, 'all', true)],
+    plugins: [react(), appIcon(), bundledModelManifests(publicDir, true), copyV3Public(publicDir, 'all', true)],
   },
 });

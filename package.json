@@ -16,7 +16,8 @@
     "build:native": "node scripts/build-native.mjs",
     "ensure:ffmpeg-build-tools": "node scripts/ensure-ffmpeg-build-tools.mjs",
     "build:electron": "electron-vite build --mode desktop && node scripts/build-cli.mjs --desktop",
-    "build:mobile": "npx capacitor-assets generate & vite build --mode mobile",
+    "icons:mobile": "node scripts/generate-mobile-icons.mjs",
+    "build:mobile": "npm run icons:mobile && vite build --mode mobile",
     "build:ios": "npm run build:mobile && npx cap sync ios && npx cap open ios",
     "build:android": "npm run build:mobile && npx cap sync android && npx cap open android",
     "dist": "npm run package:electron",
@@ -85,9 +86,8 @@
       "out/renderer/external/models/v3/**",
       "out/desktop-cli/**"
     ],
-    "icon": "desktop-ico.png",
+    "icon": "icons/cv-val.png",
     "win": {
-      "icon": "desktop-ico.png",
       "artifactName": "${productName}.${ext}"
     },
     "mac": {
