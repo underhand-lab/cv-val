@@ -58,4 +58,6 @@ Windows에서는 `cv-val.exe --help`로 실행합니다. macOS에서 실행이 �
 | `validate --input sample.cvbl` | 분석 파일을 검증합니다 |
 | `export --input sample.cvbl --format csv` | CSV로 내보냅니다 |
 
+AI 에이전트에게 맡길 때는 [AI 에이전트용 CLI 안내](ai-agents.md)를 함께 전달합니다. 배포본에는 `AGENTS.md`로 들어 있습니다.
+
 `--json`을 붙이면 결과를 JSON 하나로 출력합니다. 실패하면 `ok: false`와 `error.code`가 나옵니다.

@@ -14,6 +14,7 @@ const env = { ...process.env, PATH: path.join(temp, 'empty-path'), CV_VAL_MODEL_
 const run = (...args) => JSON.parse(execFileSync(executable, [...argv, ...args, '--json'], { cwd: temp, env, encoding: 'utf8' }));
 
 try {
+  assert.match(await readFile(path.join(packageRoot, 'AGENTS.md'), 'utf8'), /CV-Val CLI/);
   assert.equal(run('models').summary.available, 12);
   const input = path.join(root, 'scripts/fixtures/cli-video.webm');
   for (const type of ['ball', 'pose']) {

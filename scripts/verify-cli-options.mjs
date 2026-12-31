@@ -16,4 +16,12 @@ for (const token of ['inspect', 'validate', 'export', 'models', 'analyze', 'deco
   }
 }
 
+const analyzeHelp = spawnSync(process.execPath, ['scripts/run-cli.mjs', 'analyze', '--help'], {
+  encoding: 'utf8',
+});
+if (analyzeHelp.status !== 0 || !analyzeHelp.stdout.startsWith('Usage: cv-val analyze')) {
+  console.error('missing analyze help');
+  process.exit(1);
+}
+
 console.log('cli options smoke test passed');

@@ -16,6 +16,8 @@ mod analysis_input;
 mod frame_service;
 #[path = "cvval_cli/gpu_fallback.rs"]
 mod gpu_fallback;
+#[path = "cvval_cli/help.rs"]
+mod help;
 #[path = "cvval_cli/plugins.rs"]
 mod plugins;
 #[path = "cvval_cli/service.rs"]
@@ -574,7 +576,7 @@ fn main() {
     let start = Instant::now();
     let args: Vec<_> = env::args().skip(1).collect();
     if args.is_empty() || args.iter().any(|arg| arg == "--help" || arg == "-h") {
-        println!("Usage: cv-val <inspect|validate|export|models|plugins|analyze|decode> [options]\n\nOptions: --input --output --format --type --model --add-model --remove-model --add-plugin --remove-plugin --plugin --exclude-plugin --frames --frames-dir --mock --json --quiet --verbose --config --cwd --model-root --help --version");
+        println!("{}", help::text(args.first().map_or("", String::as_str)));
         return;
     }
     if args.iter().any(|arg| arg == "--version" || arg == "-v") {

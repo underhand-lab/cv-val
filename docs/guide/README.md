@@ -60,4 +60,5 @@ CV-Val은 야구 영상에서 자세, 공, 배트의 움직임을 추출하고 �
 - [모델 관리](models.md)
 - [파일과 명령](files-and-commands.md)
 - [CLI](cli.md)
+- [AI 에이전트용 CLI 안내](ai-agents.md)
 - [문제 해결](troubleshooting.md)
