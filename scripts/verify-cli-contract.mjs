@@ -41,5 +41,29 @@ if (!exported.ok || exported.summary.format !== 'csv' || exported.outputs.length
   throw new Error('export JSON contract failed');
 }
 
+const pipelineFile = path.join(tempDir, 'ball.pipeline.json');
+const pipeline = JSON.stringify({
+  schemaVersion: 1,
+  packageId: 'yolo11n-ball',
+  packageVersion: '1.0.0',
+  targets: { ball: { id: 'ball', label: null, sha256: '', definition: { type: 'object', required: ['x'] } } },
+  frames: [{ frameIndex: 0, timestampUs: 0, targets: { ball: { status: 'detected', items: [{ x: 1 }] } } }],
+  analysisTools: {},
+  pluginErrors: [],
+});
+await writeFile(pipelineFile, pipeline);
+
+const pipelineInspected = run(['inspect', '--input', pipelineFile, '--json']);
+if (pipelineInspected.summary.frameCount !== 1 || pipelineInspected.summary.detectedFrames.ball !== 1) {
+  throw new Error('pipeline inspect contract failed');
+}
+if (run(['validate', '--input', pipelineFile, '--json']).summary.valid !== true) {
+  throw new Error('pipeline validate contract failed');
+}
+for (const format of ['csv', 'json']) {
+  const [output] = run(['export', '--input', pipelineFile, '--format', format, '--json']).outputs;
+  if (output === pipelineFile) throw new Error('pipeline export overwrote its input');
+}
+
 await rm(tempDir, { recursive: true, force: true });
 console.log('cli contract smoke test passed');

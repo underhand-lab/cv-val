@@ -35,6 +35,18 @@ Windows에서는 `cv-val.exe --help`로 실행합니다. macOS에서 실행이 �
 
 `--type`은 `pose`, `ball`, `bat` 중 하나입니다. `--model`을 생략하면 각각 `mediapipe-pose-lite`, `yolo11n-ball`, `yolo11n-bat`을 씁니다. 결과는 `.pipeline.json` 파일이며 앱의 **불러오기**로 열 수 있습니다. `--frames`로 처리할 프레임 수를 제한합니다.
 
+## 분석 결과 확인
+
+`analyze`가 만든 `.pipeline.json`은 `inspect`, `validate`, `export`로 읽습니다.
+
+```sh
+./cv-val inspect --input sample.pipeline.json --json
+./cv-val validate --input sample.pipeline.json --json
+./cv-val export --input sample.pipeline.json --format csv
+```
+
+`inspect`는 모델, 프레임 수, 대상별 검출 프레임 수(`detectedFrames`)를 보여줍니다. CSV는 프레임과 대상마다 한 줄이며, JSON으로 내보내면 `.pipeline.export.json` 파일을 만듭니다.
+
 ## 그 밖의 명령
 
 | 명령 | 하는 일 |

@@ -15,8 +15,17 @@ fn word(bytes: &[u8], offset: usize, big: bool) -> Option<u32> {
 fn warning(warnings: &mut Vec<Value>, code: &str, message: String) {
     warnings.push(json!({"code":code,"message":message}));
 }
-fn csv_escape(value: &str) -> String {
+pub(crate) fn csv_escape(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
+}
+
+pub(crate) fn write_export(destination: PathBuf, content: String) -> Result<PathBuf, String> {
+    let destination = std::path::absolute(destination).map_err(|e| e.to_string())?;
+    if let Some(parent) = destination.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    fs::write(&destination, content).map_err(|e| e.to_string())?;
+    Ok(destination)
 }
 
 pub fn run(
@@ -36,6 +45,7 @@ pub fn run(
         "cvbl" => "ball",
         "cvbt" => "bat",
         "cvval" => "unified",
+        "json" => return crate::cli_pipeline_file::run(command, path, input, output, format),
         _ => return Err(format!("Unsupported analysis extension: .{ext}")),
     };
     let bytes = fs::read(path).map_err(|error| error.to_string())?;
@@ -162,16 +172,6 @@ pub fn run(
         let destination = output
             .map(PathBuf::from)
             .unwrap_or_else(|| path.with_extension(format));
-        let destination = if destination.is_absolute() {
-            destination
-        } else {
-            std::env::current_dir()
-                .map_err(|e| e.to_string())?
-                .join(destination)
-        };
-        if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
         let content = if format == "json" {
             format!(
                 "{}\n",
@@ -195,7 +195,7 @@ pub fn run(
         } else {
             format!("value\n{}\n", csv_escape(&payload.to_string()))
         };
-        fs::write(&destination, content).map_err(|e| e.to_string())?;
+        let destination = write_export(destination, content)?;
         result["outputs"] = json!([destination]);
         result["summary"]["format"] = json!(format);
     }

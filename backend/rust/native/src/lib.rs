@@ -2,6 +2,7 @@ pub mod analysis_result;
 pub mod assets;
 pub mod binary_stage;
 pub mod cli_analysis_file;
+mod cli_pipeline_file;
 pub mod contract;
 pub mod frame_buffer;
 pub mod frame_cache;

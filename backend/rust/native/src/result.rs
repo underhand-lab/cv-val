@@ -1,4 +1,4 @@
-use crate::contract::{PipelineManifest, PipelineResult};
+use crate::contract::{PipelineManifest, PipelineResult, ResultFrame};
 use jsonschema::{Draft, JSONSchema};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -34,16 +34,23 @@ pub fn validate_result(
             .map_err(|error| format!("Invalid target schema: {error}"))?;
         validators.insert(id, validator);
     }
+    validate_frames(&result.frames, &validators)
+}
+
+pub(crate) fn validate_frames(
+    frames: &[ResultFrame],
+    validators: &BTreeMap<&String, JSONSchema>,
+) -> Result<(), String> {
     let mut previous = None;
-    for (index, frame) in result.frames.iter().enumerate() {
+    for (index, frame) in frames.iter().enumerate() {
         if frame.frame_index != index as u64
             || frame.extra.contains_key("inferenceTimestampMs")
             || previous.is_some_and(|timestamp| frame.timestamp_us < timestamp)
-            || frame.targets.len() != schemas.len()
+            || frame.targets.len() != validators.len()
         {
             return Err("Invalid pipeline result frame".into());
         }
-        for (id, validator) in &validators {
+        for (id, validator) in validators {
             let observation = frame.targets.get(*id).ok_or("Missing target result")?;
             let valid = match observation.status.as_str() {
                 "detected" => {

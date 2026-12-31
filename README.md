@@ -239,7 +239,7 @@ CV_VAL_MODEL_STORE="/path/to/electron-app-data/models" npm run cli -- models --a
 * 공·배트 모델은 네이티브 ONNX Runtime에서 실행됩니다. 자세 모델은 패키지가 제공하는 Wasm 실행기를 사용합니다.
 * `--type pose|ball|bat`의 기본 모델은 각각 `mediapipe-pose-lite`, `yolo11n-ball`, `yolo11n-bat`입니다. 모든 분석은 `.pipeline.json`을 출력합니다.
 * `batch` 명령은 아직 구현되지 않았습니다.
-* `inspect`, `validate`, `export`는 `.cvval`, `.cvp`, `.cvbl`, `.cvbt` 데이터 파일 중심으로 동작합니다.
+* `inspect`, `validate`, `export`는 `.pipeline.json` 분석 결과와 `.cvval`, `.cvp`, `.cvbl`, `.cvbt` 데이터 파일을 읽습니다. `.json` 입력은 분석 결과로 처리합니다.
 * YAML config, stdin 입력, frame range 옵션, overwrite 정책은 후속 작업 범위입니다.
 * `--json` 모드에서 stdout은 최종 JSON object 하나만 출력하고, 일반 로그는 stderr를 사용합니다.
 
