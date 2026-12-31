@@ -76,3 +76,5 @@
 - [헤더·입력창 변경의 문서 반영](tasks/047-docs-for-header-and-colors.md) · 완료
 
 - [설명서 스크린샷 갱신](tasks/048-guide-screenshots.md) · 완료
+
+- [v0.1.2-beta 버전 갱신](tasks/049-version-0.1.2-beta.md) · 완료
