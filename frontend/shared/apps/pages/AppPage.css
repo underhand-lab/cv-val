@@ -202,6 +202,11 @@
     right: 2px;
 }
 
+/* Keep at 16px or more: mobile browsers zoom the page when a focused input has smaller text. */
+.polo-module-search.searchable-select input {
+    font-size: 16px;
+}
+
 .polo-desktop-titlebar {
     height: max(28px, env(titlebar-area-height, 36px));
     flex-shrink: 0;
