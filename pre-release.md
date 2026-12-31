@@ -94,3 +94,7 @@
 - [x] 분석 플러그인 하나가 실패할 때 함께 실행한 다른 플러그인 결과까지 버려지는 동작을 계약에 맞게 고친다. 네이티브와 브라우저 Worker 모두 해당한다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/019-plugin-failure-isolation.md)
 
 - [x] v3 배트 분석 결과에서 내장 배트 궤적 오버레이가 표시되도록 고친다. [작업 기록](working/branch-fix%252Fimprove-12-25/tasks/022-bat-box-trail.md)
+
+- [ ] 모바일 실기기(iOS)에서 명령어 입력창 포커스 시 화면이 확대되지 않는지 확인 ([작업 040](working/branch-main/tasks/040-command-input-font-size.md))
+
+- [ ] 모바일 실기기(iOS)에서 접힌 명령어 창을 눌렀을 때 펼쳐지며 키보드가 뜨고, 바깥을 누르면 접히는지 확인 ([작업 042](working/branch-main/tasks/042-header-collapsible-search.md))

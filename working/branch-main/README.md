@@ -57,3 +57,15 @@
 - [CLI에서 분석 결과 읽기](tasks/038-cli-read-pipeline-result.md) · 완료
 
 - [CLI AI 지원 보완과 v0.1.2-alpha 릴리스](tasks/039-cli-ai-support-release.md) · 진행 중
+
+- [명령어 입력창 글자 크기 16px 지정](tasks/040-command-input-font-size.md) · 완료
+
+- [좁은 화면의 즐겨찾기 최소 폭 보장](tasks/041-header-favorites-min-width.md) · 완료
+
+- [좁은 화면의 명령어 창 접기](tasks/042-header-collapsible-search.md) · 완료
+
+- [키 컬러를 #d64545로 변경](tasks/043-key-color-red.md) · 완료
+
+- [푸른 색조 제거](tasks/045-remove-blue-tint.md) · 완료
+
+- [이전 프로젝트 로고 삭제](tasks/046-remove-legacy-icons.md) · 완료
