@@ -126,9 +126,9 @@ export const createEditorModule = (
         </Div>
         <Div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <Div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <Button onClick={() => handleSelect(-1)} style={{ backgroundColor: selectedIdx === -1 ? '#007bff' : undefined, color: selectedIdx === -1 ? 'white' : undefined }}>{t('common.none')}</Button>
+            <Button onClick={() => handleSelect(-1)} style={{ backgroundColor: selectedIdx === -1 ? '#d64545' : undefined, color: selectedIdx === -1 ? 'white' : undefined }}>{t('common.none')}</Button>
             {candidates.length > 0 ? candidates.map((_, idx) => (
-              <Button key={`${currentFrame}-${idx}`} onClick={() => handleSelect(idx)} style={{ backgroundColor: selectedIdx === idx ? '#007bff' : undefined, color: selectedIdx === idx ? 'white' : undefined }}>{idx + 1}</Button>
+              <Button key={`${currentFrame}-${idx}`} onClick={() => handleSelect(idx)} style={{ backgroundColor: selectedIdx === idx ? '#d64545' : undefined, color: selectedIdx === idx ? 'white' : undefined }}>{idx + 1}</Button>
             )) : <Div style={{ padding: '8px 2px', color: '#888', fontSize: '13px' }}>{emptyState}</Div>}
           </Div>
         </Div>

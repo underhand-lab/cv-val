@@ -367,7 +367,7 @@ img.polo-action-icon {
 
 .polo-settings-sections button[aria-pressed="true"] {
     background: var(--cv-primary);
-    color: var(--cv-secondary);
+    color: #fff;
 }
 
 .polo-module-search {
@@ -404,7 +404,7 @@ img.polo-action-icon {
 
 .polo-favorite-tabs button[aria-selected="true"] {
     background: var(--cv-primary);
-    color: var(--cv-secondary);
+    color: #fff;
 }
 
 .polo-settings-list {
@@ -539,4 +539,14 @@ img.polo-action-icon {
         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5-5 5'/%3E%3Cpath d='M13 17h6'/%3E%3C/svg%3E") center / 18px no-repeat;
         pointer-events: none;
     }
+}
+
+/* Replace the browser's blue focus ring and control accent with the key color. */
+.polo-app :is(input, textarea, select):focus-visible {
+    outline: 2px solid var(--cv-primary);
+    outline-offset: 0;
+}
+
+.polo-app {
+    accent-color: var(--cv-primary);
 }

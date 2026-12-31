@@ -160,12 +160,12 @@ export const useTrackBallFrame = (trackData: CVValData | null) => {
 			const isSelected = selectedIdx === i;
 			const [bx, by, bw, bh] = cand.bbox;
 
-			ctx.strokeStyle = isSelected ? '#007bff' : 'rgba(255, 255, 255, 0.8)';
+			ctx.strokeStyle = isSelected ? '#d64545' : 'rgba(255, 255, 255, 0.8)';
 			ctx.lineWidth = (isSelected ? 6 : 3) * uiScale;
 			ctx.strokeRect(bx, by, bw, bh);
 
 			// 라벨 배경
-			ctx.fillStyle = isSelected ? '#007bff' : 'rgba(0, 0, 0, 0.6)';
+			ctx.fillStyle = isSelected ? '#d64545' : 'rgba(0, 0, 0, 0.6)';
 			const labelH = 30 * uiScale;
 			const labelW = 45 * uiScale;
 			ctx.fillRect(bx, by - labelH, labelW, labelH);

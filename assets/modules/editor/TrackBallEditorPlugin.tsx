@@ -40,10 +40,10 @@ export const TrackBallEditorPlugin: EditorModulePlugin<any> = {
     if (!ctx) return null;
     boxes.forEach((box, idx) => {
       const isSelected = idx === selectedIdx;
-      ctx.strokeStyle = isSelected ? '#007bff' : 'rgba(255, 255, 0, 0.7)';
+      ctx.strokeStyle = isSelected ? '#d64545' : 'rgba(255, 255, 0, 0.7)';
       ctx.lineWidth = isSelected ? 4 : 2;
       ctx.strokeRect(box.x, box.y, box.w, box.h);
-      ctx.fillStyle = isSelected ? '#007bff' : 'rgba(0, 0, 0, 0.5)';
+      ctx.fillStyle = isSelected ? '#d64545' : 'rgba(0, 0, 0, 0.5)';
       ctx.fillRect(box.x, box.y - 25, 35, 25);
       ctx.fillStyle = 'white';
       ctx.font = 'bold 16px Arial';

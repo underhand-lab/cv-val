@@ -12,9 +12,9 @@ export interface ThemeVars {
 }
 
 const brand = {
-    primary: '#6799fa',
-    secondary: 'rgb(28, 36, 74)',
-    navText: '#c6cbdc',
+    primary: '#d64545',
+    secondary: 'rgb(39, 39, 39)',
+    navText: '#cbcbcb',
 };
 
 const glassBlur = 'blur(36px)';
@@ -26,16 +26,16 @@ export const uiTokens = {
     radius: { sm: 5, md: 10 },
     button: {
         text: '#fff',
-        hover: '#5a8be0',
-        shadow: '0 4px 6px rgb(103 153 250 / 30%)',
-        hoverShadow: '0 6px 10px rgb(103 153 250 / 60%)',
+        hover: '#bd3b3b',
+        shadow: '0 4px 6px rgb(214 69 69 / 30%)',
+        hoverShadow: '0 6px 10px rgb(214 69 69 / 60%)',
         hoverTransform: 'translateY(-3px)',
         transition: 'background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease',
         navTransition: 'color 0.2s linear',
         disabledOpacity: 0.45,
         focus: '2px solid currentColor',
     },
-    update: { background: '#e74c3c', text: '#111827' },
+    update: { background: '#e74c3c', text: '#181818' },
     glass: {
         background: 'var(--cv-glass-panel, var(--cv-surface))',
         boxShadow: '0 4px 30px rgb(0 0 0 / 10%)',
@@ -54,22 +54,22 @@ export const uiTokens = {
 
 export const lightTheme: ThemeVars = {
     ...brand,
-    background: '#e9edf5',
-    surface: '#f3f6fc',
+    background: '#ededed',
+    surface: '#f6f6f6',
     box: '#fff',
-    playbackBackground: '#dae4f5',
-    sliderTrack: '#70829f',
-    text: '#1c244a',
+    playbackBackground: '#e3e3e3',
+    sliderTrack: '#818181',
+    text: '#272727',
     font: "'Default', Arial, sans-serif",
 };
 
 export const darkTheme: ThemeVars = {
     ...brand,
-    background: '#0c0f17',
-    surface: '#242b39',
-    box: '#151923',
-    playbackBackground: '#26334c',
-    sliderTrack: '#7185a6',
+    background: '#0f0f0f',
+    surface: '#2b2b2b',
+    box: '#191919',
+    playbackBackground: '#333333',
+    sliderTrack: '#848484',
     text: '#ddd',
     font: "'Default', Arial, sans-serif",
 };

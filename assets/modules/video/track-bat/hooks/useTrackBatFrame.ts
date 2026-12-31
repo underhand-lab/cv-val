@@ -142,11 +142,11 @@ export const useTrackBatFrame = (trackData: CVValData | null) => {
 			if (!box) return;
 
 			const [bx, by, bw, bh] = box;
-			ctx.strokeStyle = isSelected ? '#007bff' : 'rgba(255, 255, 0, 0.7)';
+			ctx.strokeStyle = isSelected ? '#d64545' : 'rgba(255, 255, 0, 0.7)';
 			ctx.lineWidth = isSelected ? 4 : 2;
 			ctx.strokeRect(bx, by, bw, bh);
 
-			ctx.fillStyle = isSelected ? '#007bff' : 'rgba(0, 0, 0, 0.5)';
+			ctx.fillStyle = isSelected ? '#d64545' : 'rgba(0, 0, 0, 0.5)';
 			ctx.fillRect(bx, by - 25, 35, 25);
 			ctx.fillStyle = 'white';
 			ctx.font = 'bold 16px Arial';

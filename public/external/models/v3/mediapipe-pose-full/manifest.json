@@ -233,7 +233,7 @@
     {
       "path": "assets/icon.svg",
       "size": 237,
-      "sha256": "64475b81bc49557a63150b488fb3ded2fee3aaf4bc3d0d8fa0ebed8f8dee6c9e"
+      "sha256": "071dc0be195540f40758c11631e68a7bebd63fef0fd6246aa97e32ccc73bd108"
     },
     {
       "path": "assets/pose/assets/pose-onnx-engine.wasm",
