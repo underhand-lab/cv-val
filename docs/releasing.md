@@ -10,6 +10,14 @@ npm version 1.0.0 --no-git-tag-version
 
 `docs/guide/`의 내용을 확인하고 `docs/guide/configure.yaml`의 `version`도 같은 값으로 올립니다. 두 값이 다르면 릴리스가 빌드 전에 실패합니다.
 
+`latest.md`를 새로 쓰기 전에, 이전 버전의 노트를 그 노트의 버전 이름으로 복사해 보관합니다. 예를 들어 `0.1.2-alpha`에서 `0.1.2-beta`로 올린다면 다음과 같이 합니다.
+
+```sh
+cp docs/release-note/latest.md docs/release-note/v0.1.2-alpha.md
+```
+
+보관한 파일은 배포에 쓰이지 않습니다.
+
 릴리스 노트 파일은 GitHub Release 본문으로 사용됩니다. 파일이 없으면 GitHub가 커밋 기록을 바탕으로 노트를 자동 생성합니다.
 
 ## 2. 검토 태그 올리기
