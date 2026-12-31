@@ -117,7 +117,7 @@
     display: grid;
     flex: 1;
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr) minmax(0, min(50%, 24rem)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(50%, 24rem)) minmax(12rem, 1fr);
     align-items: center;
     gap: 8px;
 }
@@ -496,4 +496,47 @@ img.polo-action-icon {
     color: var(--cv-text);
     background: var(--cv-surface);
     overflow-wrap: anywhere;
+}
+
+/* Narrow screens: the command search collapses to an icon and covers the whole header while open. */
+@media (max-width: 600px) {
+    .polo-header {
+        position: relative;
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+
+    .polo-header .polo-module-search {
+        grid-column: 1;
+    }
+
+    .polo-header .polo-workspace-toolbar {
+        grid-column: 2;
+    }
+
+    .polo-header .polo-module-search:has(input[aria-expanded="true"]) {
+        position: absolute;
+        z-index: 3;
+        inset-inline: 0;
+        grid-column: 1 / -1;
+    }
+
+    .polo-header .polo-module-search:not(:has(input[aria-expanded="true"])) input {
+        padding-inline: 0;
+        color: transparent;
+        caret-color: transparent;
+        cursor: pointer;
+    }
+
+    .polo-header .polo-module-search:not(:has(input[aria-expanded="true"])) input::placeholder {
+        color: transparent;
+    }
+
+    .polo-header .polo-module-search:not(:has(input[aria-expanded="true"]))::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--cv-text);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5-5 5'/%3E%3Cpath d='M13 17h6'/%3E%3C/svg%3E") center / 18px no-repeat;
+        pointer-events: none;
+    }
 }
