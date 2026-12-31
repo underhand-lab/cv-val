@@ -56,3 +56,4 @@
 - [Polo 설정 목록 규격 통일](tasks/054-polo-settings-list-unification.md) — 완료
 - [Polo 글꼴과 즐겨찾기 사이 여백](tasks/055-polo-favorites-section-spacing.md) — 완료
 - [Polo 작업별 커밋](tasks/056-polo-commit-groups.md) — 완료
+- [Polo 브랜치 리베이스와 원격 갱신](tasks/057-polo-rebase-and-update-remote.md) — 완료

@@ -16,6 +16,7 @@
 - [디자인 시스템 문서 위치 및 릴리스 노트 문체 정리](tasks/010-design-system-doc-location-and-release-note.md) · 완료
 - [디자인 문서 범위 구분](tasks/011-design-document-scope.md) · 완료
 - [Windows 배포 실패 원인 조사](tasks/012-windows-release-failures.md) · 완료
+- [PR 테스트 SIGILL 원인 진단](tasks/012-pr-test-sigill-diagnosis.md) · 진단 보완
 - [Windows Electron·CLI 배포 빌드 수정](tasks/013-windows-release-fixes.md) · 완료
 - [OS별 공통 네이티브 산출물 배포](tasks/014-unified-os-builds.md) · 완료
 - [Android 배포 빌드 추가](tasks/015-android-release-build.md) · 완료
