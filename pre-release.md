@@ -20,6 +20,8 @@
 
 ## 3단계
 
+- [ ] 배포된 Windows 앱과 Android·iOS 실기기에서 새 CV-Val 아이콘 표시를 확인한다. [작업 기록](working/branch-main/tasks/044-project-icon.md)
+
 - [ ] `verify-wasm-backend.mjs`의 v2 설치용 테스트 데이터를 현행 v3 설치 계약에 맞춘다. CLI와 Chrome의 대표 v3 분석은 통과했다. [작업 기록](working/branch-docs%252Fdependency-docs/tasks/017-project-structure-plan.md)
 
 - [ ] 웹 분석에서 모델 전송 중 취소가 일반 오류와 함께 표시되는 경로를 확인한다. 분석은 중단되며 다시 시작할 수 있다. [작업 기록](working/branch-feat%252Fpolo-ui-system/tasks/005-polo-glass-controls.md)

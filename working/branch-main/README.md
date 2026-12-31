@@ -66,6 +66,8 @@
 
 - [키 컬러를 #d64545로 변경](tasks/043-key-color-red.md) · 완료
 
+- [프로젝트 아이콘 교체](tasks/044-project-icon.md) · 완료
+
 - [푸른 색조 제거](tasks/045-remove-blue-tint.md) · 완료
 
 - [이전 프로젝트 로고 삭제](tasks/046-remove-legacy-icons.md) · 완료
