@@ -55,3 +55,5 @@
 - [사용 설명서 추가와 앱 동시 배포](tasks/037-user-guide-pages.md) · 완료
 
 - [CLI에서 분석 결과 읽기](tasks/038-cli-read-pipeline-result.md) · 완료
+
+- [CLI AI 지원 보완과 v0.1.2-alpha 릴리스](tasks/039-cli-ai-support-release.md) · 진행 중
